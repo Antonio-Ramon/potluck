@@ -25,6 +25,15 @@ describe('subida do servidor', () => {
     expect(stderr).toContain('SUPABASE_SECRET_KEY');
   });
 
+  it('em produção exige as variáveis de login e sessão', async () => {
+    const server = startServer({ NODE_ENV: 'production' });
+    expect(await server.exited).not.toBe(0);
+    const { stderr } = server.output();
+    for (const key of ['GOOGLE_CLIENT_ID', 'GOOGLE_CLIENT_SECRET', 'SESSION_SECRET', 'PUBLIC_BASE_URL']) {
+      expect(stderr).toContain(key);
+    }
+  });
+
   it('sobe com a config padrão e responde', async () => {
     const server = startServer({ PORT: '0' });
     try {

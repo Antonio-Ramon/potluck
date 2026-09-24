@@ -418,9 +418,9 @@ Pontos de atenção:
 | Variável | Uso |
 |---|---|
 | `SUPABASE_URL`, `SUPABASE_SECRET_KEY` | cliente Supabase (nunca vai ao front) |
-| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | OAuth |
-| `SESSION_SECRET` | assinatura do cookie |
-| `PUBLIC_BASE_URL` | URL pública da Vercel (monta o callback do OAuth e os Share links) |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | OAuth. Obrigatórias em produção; sem elas, fora de produção, o login fica desligado (`/auth/google` responde 503) |
+| `SESSION_SECRET` | assinatura do cookie (mín. 32 caracteres). Obrigatória em produção; em desenvolvimento há um padrão |
+| `PUBLIC_BASE_URL` | URL pública da Vercel (monta o callback do OAuth e os Share links). Obrigatória em produção; padrão em desenvolvimento: `http://localhost:4200` |
 | `CORS_ORIGIN` | origem da Vercel, liberada **só** nas rotas `/sse/*` |
 | `MAX_LISTS_PER_HOST` (5), `MAX_ITEMS_PER_LIST` (100) | limites |
 | `PORT` (3000) | porta HTTP (o Cloud Run define sozinho) |
@@ -428,9 +428,11 @@ Pontos de atenção:
 | `ENABLE_API_DOCS` | `true`/`false`; Swagger em `/docs`. Padrão: ligado fora de produção (`NODE_ENV=production`) |
 
 ### 6.2 Sessão e login
-- `cookie-session` com cookie `sid` `httpOnly`, `secure`, `SameSite=Lax`, assinado com `SESSION_SECRET`, validade de 30 dias. Conteúdo: `{ hostId }`.
-- Passport Google com os escopos `openid email profile`. No callback, faz upsert em `hosts` por `google_sub` e redireciona para `/minhas-listas`.
-- Nas rotas `POST`/`PATCH`/`PUT`/`DELETE`, confere se o cabeçalho `Origin` é o `PUBLIC_BASE_URL` (defesa extra contra CSRF, além do `SameSite`).
+- `cookie-session` com cookie `sid` `httpOnly`, `secure`, `SameSite=Lax`, assinado com `SESSION_SECRET`, validade de 30 dias. Conteúdo: `{ hostId }`. O `secure` segue o protocolo da requisição: o app usa `trust proxy = 1`, então atrás do Cloud Run (HTTPS, `X-Forwarded-Proto`) o cookie sai `secure`; em `http://localhost`, não.
+- Passport Google com os escopos `openid email profile`, numa instância própria do Passport e sem a sessão dele (a sessão é o cookie acima). No callback, faz upsert em `hosts` por `google_sub` (atualizando e-mail, nome e foto) e redireciona para `/minhas-listas`; login recusado volta para `/`.
+- A estratégia do Google entra em `createApp` como dependência (`googleStrategy`); os testes passam uma estratégia simulada (`test/helpers.ts`, `signInAsHost`) que atravessa o mesmo callback.
+- Guarda `requireHost` (`src/auth/session.ts`): 401 sem sessão de um Host existente; o Host fica disponível por `currentHost(res)`.
+- Nas rotas `POST`/`PATCH`/`PUT`/`DELETE`, confere se o cabeçalho `Origin` é o `PUBLIC_BASE_URL` (defesa extra contra CSRF, além do `SameSite`); sem `Origin`, recusa. Fora de produção e com `ENABLE_API_DOCS` ligado, a origem do próprio back-end também vale, para o Swagger fazer escritas. Recusa com 403.
 
 ### 6.3 Rotas
 

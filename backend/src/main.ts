@@ -1,4 +1,5 @@
 import { createApp } from './app.js';
+import { createGoogleStrategy } from './auth/google.js';
 import { ConfigError, loadConfig, type StoreConfig } from './config.js';
 import { createMemoryStore } from './store/memory.js';
 import type { Store } from './store/store.js';
@@ -11,7 +12,9 @@ function createStore(config: StoreConfig): Store {
 
 try {
   const config = loadConfig(process.env);
-  const app = createApp({ config, store: createStore(config.store) });
+  const googleStrategy = config.google ? createGoogleStrategy(config.google, config.publicBaseUrl) : null;
+  if (!googleStrategy) console.warn('GOOGLE_CLIENT_ID/GOOGLE_CLIENT_SECRET ausentes: o login com Google fica desligado.');
+  const app = createApp({ config, store: createStore(config.store), googleStrategy });
   const server = app.listen(config.port, () => {
     const address = server.address();
     const port = typeof address === 'object' && address ? address.port : config.port;

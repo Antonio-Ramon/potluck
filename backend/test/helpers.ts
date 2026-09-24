@@ -1,9 +1,50 @@
+import { Strategy } from 'passport';
+import type { Request } from 'express';
+import type TestAgent from 'supertest/lib/agent.js';
 import { createApp } from '../src/app.js';
 import { createMemoryStore } from '../src/store/memory.js';
 import type { Config } from '../src/config.js';
+import type { GoogleProfile, Store } from '../src/store/store.js';
 
-// Monta o app como os testes o enxergam: tudo em memória.
-export function buildTestApp(overrides: Partial<Config> = {}) {
-  const config: Config = { port: 0, enableApiDocs: true, store: { driver: 'memory' }, ...overrides };
-  return createApp({ config, store: createMemoryStore() });
+export const TEST_BASE_URL = 'https://potluck.test';
+
+// Login simulado, só para testes: faz o papel do Google e devolve o perfil que vier na query do callback.
+// Callback sem perfil equivale a um login recusado no Google.
+class FakeGoogleStrategy extends Strategy {
+  override name = 'google';
+
+  override authenticate(req: Request) {
+    if (req.path === '/auth/google') return this.redirect('https://accounts.google.test/login');
+    const { sub, email, name, avatarUrl } = req.query as Record<string, string | undefined>;
+    if (!sub || !email) return this.fail();
+    const profile: GoogleProfile = { sub, email, name: name ?? null, avatarUrl: avatarUrl ?? null };
+    this.success(profile);
+  }
+}
+
+export function testConfig(overrides: Partial<Config> = {}): Config {
+  return {
+    port: 0,
+    production: false,
+    enableApiDocs: true,
+    store: { driver: 'memory' },
+    publicBaseUrl: TEST_BASE_URL,
+    sessionSecret: 'segredo-de-teste',
+    google: null,
+    ...overrides,
+  };
+}
+
+// Monta o app como os testes o enxergam: tudo em memória e login simulado.
+export function buildTestApp(overrides: Partial<Config> = {}, store: Store = createMemoryStore()) {
+  return createApp({ config: testConfig(overrides), store, googleStrategy: new FakeGoogleStrategy() });
+}
+
+// Inicia uma sessão de Host no agent, passando pelo callback de login de verdade.
+export async function signInAsHost(agent: TestAgent, profile: Partial<GoogleProfile> & { sub: string }) {
+  const res = await agent
+    .get('/auth/google/callback')
+    .query({ email: `${profile.sub}@example.com`, ...profile });
+  if (res.status !== 302) throw new Error(`login simulado falhou: ${res.status}`);
+  return res;
 }
