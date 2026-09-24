@@ -5,3 +5,4 @@ dist/
 .env.*
 .scratch/
 *.log
+!.env.example

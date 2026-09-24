@@ -1,0 +1,9 @@
+{
+  "name": "potluck",
+  "private": true,
+  "workspaces": ["shared", "backend"],
+  "scripts": {
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "test": "npm test --workspaces --if-present"
+  }
+}

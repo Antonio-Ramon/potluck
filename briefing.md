@@ -45,9 +45,11 @@ Decisões estruturais (ver ADRs):
 ├── backend/
 │   ├── db/001_schema.sql     # rodado no SQL Editor do Supabase
 │   ├── src/
-│   │   ├── server.ts         # Express, trust proxy, rotas
+│   │   ├── main.ts           # subida: lê a config, escolhe as implementações e escuta a porta
+│   │   ├── app.ts            # fábrica do Express a partir das dependências (seam de teste)
+│   │   ├── openapi.ts        # documento OpenAPI servido pelo Swagger UI em /docs
 │   │   ├── config.ts         # leitura e validação das variáveis de ambiente
-│   │   ├── supabase.ts       # cliente com a chave secreta
+│   │   ├── store/            # interface de armazenamento + implementações em memória e Supabase
 │   │   ├── auth/             # Passport Google, cookie de sessão, guarda requireHost
 │   │   ├── routes/           # public.ts, host.ts, auth.ts, sse.ts
 │   │   ├── realtime.ts       # escuta o Realtime do Supabase e distribui aos streams SSE
@@ -421,6 +423,9 @@ Pontos de atenção:
 | `PUBLIC_BASE_URL` | URL pública da Vercel (monta o callback do OAuth e os Share links) |
 | `CORS_ORIGIN` | origem da Vercel, liberada **só** nas rotas `/sse/*` |
 | `MAX_LISTS_PER_HOST` (5), `MAX_ITEMS_PER_LIST` (100) | limites |
+| `PORT` (3000) | porta HTTP (o Cloud Run define sozinho) |
+| `STORE_DRIVER` (`memory`) | `memory` ou `supabase`; as variáveis do Supabase só são exigidas com `supabase` |
+| `ENABLE_API_DOCS` | `true`/`false`; Swagger em `/docs`. Padrão: ligado fora de produção (`NODE_ENV=production`) |
 
 ### 6.2 Sessão e login
 - `cookie-session` com cookie `sid` `httpOnly`, `secure`, `SameSite=Lax`, assinado com `SESSION_SECRET`, validade de 30 dias. Conteúdo: `{ hostId }`.
@@ -430,6 +435,14 @@ Pontos de atenção:
 ### 6.3 Rotas
 
 Todas passam pela Vercel (`/api`, `/auth`), exceto `/sse`.
+
+**Sistema**
+| Método | Rota | O que faz |
+|---|---|---|
+| GET | `/api/health` | `{ ok: true }` (checagem de saúde) |
+| GET | `/docs`, `/docs/openapi.json` | Swagger UI e documento OpenAPI, só com `ENABLE_API_DOCS` |
+
+Convenção: routers são montados sem prefixo e declaram o caminho completo, para o teste de cobertura do OpenAPI enxergar todas as rotas.
 
 **Auth**
 | Método | Rota | O que faz |
