@@ -102,6 +102,12 @@ export class HostListService {
     await firstValueFrom(this.http.delete(`/api/items/${id}`));
   }
 
+  // Reduction feita pelo Host (regra 24): sem token, vale também com a List Closed.
+  // Na última unidade o Claim é apagado (Cancellation).
+  async reduceClaim(claimId: string): Promise<void> {
+    await firstValueFrom(this.http.post(`/api/claims/${claimId}/reduce`, null));
+  }
+
   // -1 sobe, 1 desce; na ponta, não muda nada
   async moveItem(id: string, direction: -1 | 1): Promise<void> {
     await firstValueFrom(this.http.post(`/api/items/${id}/move`, { direction }));

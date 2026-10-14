@@ -45,6 +45,16 @@ describe('GuestDeviceService', () => {
     expect(JSON.parse(localStorage.getItem(CLAIMS_KEY)!)).toEqual({ c1: 't1', c2: 't2' });
   });
 
+  it('esquece o token de um Claim apagado (Cancellation)', () => {
+    const device = create();
+    device.saveClaim('c1', 't1');
+    device.saveClaim('c2', 't2');
+    device.forgetClaim('c1');
+
+    expect(device.cancelToken('c1')).toBeNull();
+    expect(JSON.parse(localStorage.getItem(CLAIMS_KEY)!)).toEqual({ c2: 't2' });
+  });
+
   it('ignora tokens corrompidos no localStorage', () => {
     localStorage.setItem(CLAIMS_KEY, 'não é JSON');
     const device = create();

@@ -13,7 +13,8 @@ import { NzProgressModule } from 'ng-zorro-antd/progress';
 import { NzTagModule } from 'ng-zorro-antd/tag';
 import { NzTypographyModule } from 'ng-zorro-antd/typography';
 import { apiErrorMessage } from '../../api-error';
-import type { ItemStatus, PublicList } from '../../api-types';
+import type { ClaimGroup, ItemStatus, PublicList } from '../../api-types';
+import { ClaimChip } from '../../claims/claim-chip';
 import { GuestDeviceService, isValidGuestName } from '../../guest/guest-device.service';
 import { PublicListService } from '../../guest/public-list.service';
 import { ClaimForm } from './claim-form';
@@ -39,6 +40,7 @@ type NameAsk = 'open' | 'claim' | 'change';
     NzProgressModule,
     NzTagModule,
     NzTypographyModule,
+    ClaimChip,
     ClaimForm,
   ],
   templateUrl: './guest-list-page.html',
@@ -67,6 +69,10 @@ export class GuestListPage {
   protected readonly claimBusy = signal(false);
   protected readonly claimError = signal<string | null>(null);
 
+  // "−1"/"Desfazer": uma Reduction por vez; o erro aparece no card do Item
+  protected readonly reducing = signal(false);
+  protected readonly reduceError = signal<{ itemId: string; message: string } | null>(null);
+
   constructor() {
     void this.load();
   }
@@ -74,8 +80,10 @@ export class GuestListPage {
   protected async load() {
     this.loadError.set(null);
     try {
-      this.list.set(await this.lists.load(this.shareCode));
-      if (!this.guestName()) this.askName('open');
+      const list = await this.lists.load(this.shareCode);
+      this.list.set(list);
+      // Numa List Closed não há Claim a fazer: não pergunta o nome
+      if (!this.guestName() && !list.closed) this.askName('open');
     } catch (error) {
       this.showLoadError(error);
     }
@@ -84,7 +92,10 @@ export class GuestListPage {
   // Relê a List (saldo atualizado). Uma falha passageira mantém a tela como está.
   private async refresh() {
     try {
-      this.list.set(await this.lists.load(this.shareCode));
+      const list = await this.lists.load(this.shareCode);
+      this.list.set(list);
+      // Encerrada enquanto o formulário estava aberto: a faixa explica, o formulário fecha
+      if (list.closed) this.closeClaim();
     } catch (error) {
       if (isGone(error)) this.showLoadError(error);
     }
@@ -158,6 +169,29 @@ export class GuestListPage {
     // Com sucesso ou erro, o card mostra o saldo real
     await this.refresh();
     this.claimBusy.set(false);
+  }
+
+  // --- Reduction e Cancellation (regras 20, 21 e 5)
+
+  // Unidades do chip que este aparelho pode reduzir; nenhuma numa List Closed
+  protected reducible(group: ClaimGroup): number {
+    return this.list()?.closed ? 0 : this.device.ownedUnits(group);
+  }
+
+  // Reduz o Claim mais recente deste aparelho no chip
+  protected async reduce(item: ItemStatus, group: ClaimGroup) {
+    const target = this.device.reduceTarget(group);
+    if (!target || this.reducing()) return;
+    this.reducing.set(true);
+    this.reduceError.set(null);
+    try {
+      await this.lists.reduce(target);
+    } catch (error) {
+      // Ex.: a List foi encerrada nesse meio-tempo (409)
+      this.reduceError.set({ itemId: item.id, message: apiErrorMessage(error) });
+    }
+    await this.refresh();
+    this.reducing.set(false);
   }
 }
 

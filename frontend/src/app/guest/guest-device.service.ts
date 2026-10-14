@@ -38,6 +38,12 @@ export class GuestDeviceService {
     write(CLAIMS_KEY, JSON.stringify(this.tokens));
   }
 
+  // Claim apagado (Cancellation): o token não serve mais
+  forgetClaim(claimId: string) {
+    delete this.tokens[claimId];
+    write(CLAIMS_KEY, JSON.stringify(this.tokens));
+  }
+
   cancelToken(claimId: string): string | null {
     return Object.hasOwn(this.tokens, claimId) ? this.tokens[claimId]! : null;
   }

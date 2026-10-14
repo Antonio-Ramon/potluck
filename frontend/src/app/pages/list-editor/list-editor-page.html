@@ -97,6 +97,18 @@
                 <button nz-button nzSize="small" nzDanger (click)="confirmDeleteItem(item)">Apagar</button>
               </div>
             </div>
+            @if (item.groups.length) {
+              <div class="chips">
+                @for (group of item.groups; track group.guest_name_key) {
+                  <app-claim-chip
+                    [group]="group"
+                    [reducible]="group.quantity"
+                    [disabled]="reducing()"
+                    (reduce)="reduceClaim(item, group)"
+                  />
+                }
+              </div>
+            }
             @if (rowError()?.itemId === item.id) {
               <nz-alert nzType="error" nzShowIcon [nzMessage]="rowError()!.message" />
             }

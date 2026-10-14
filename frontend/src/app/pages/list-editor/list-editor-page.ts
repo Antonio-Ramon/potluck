@@ -10,7 +10,8 @@ import { NzModalModule, NzModalService } from 'ng-zorro-antd/modal';
 import { NzTagModule } from 'ng-zorro-antd/tag';
 import { NzTypographyModule } from 'ng-zorro-antd/typography';
 import { apiErrorMessage } from '../../api-error';
-import type { ItemStatus } from '../../api-types';
+import type { ClaimGroup, ItemStatus } from '../../api-types';
+import { ClaimChip } from '../../claims/claim-chip';
 import { fromLocalInput, toLocalInput } from '../../host/datetime-local';
 import { HostList, HostListService, ItemFields } from '../../host/host-list.service';
 import { ItemForm } from './item-form';
@@ -28,6 +29,7 @@ import { ItemForm } from './item-form';
     NzModalModule,
     NzTagModule,
     NzTypographyModule,
+    ClaimChip,
     ItemForm,
   ],
   templateUrl: './list-editor-page.html',
@@ -62,6 +64,8 @@ export class ListEditorPage {
   // Erro de apagar ou mover, mostrado no próprio Item
   protected readonly rowError = signal<{ itemId: string; message: string } | null>(null);
   protected readonly busyItemId = signal<string | null>(null);
+  // "−1"/"Desfazer" do Host: uma Reduction por vez
+  protected readonly reducing = signal(false);
 
   // Apagar a List: o OK só libera com o título digitado
   protected readonly deletingList = signal(false);
@@ -257,6 +261,28 @@ export class ListEditorPage {
     } catch (error) {
       // Ex.: Item com Claims (proteção dos Claims)
       this.rowError.set({ itemId: item.id, message: apiErrorMessage(error) });
+    }
+  }
+
+  // Reduction feita pelo Host (regra 24): qualquer chip, sem token, mesmo com a List Closed.
+  // Reduz o Claim mais recente do chip (os Claims vêm do mais antigo para o mais novo).
+  protected async reduceClaim(item: ItemStatus, group: ClaimGroup) {
+    const target = group.claims.at(-1);
+    if (!target || this.reducing()) return;
+    this.rowError.set(null);
+    this.reducing.set(true);
+    try {
+      await this.hostLists.reduceClaim(target.id);
+    } catch (error) {
+      // Ex.: o Guest desfez a escolha nesse meio-tempo (404)
+      this.rowError.set({ itemId: item.id, message: apiErrorMessage(error) });
+    }
+    try {
+      await this.refreshItems();
+    } catch {
+      // Falha passageira ao reler: a tela fica como está
+    } finally {
+      this.reducing.set(false);
     }
   }
 

@@ -255,6 +255,80 @@ describe('ListEditorPage', () => {
     expect(itemNames()).toEqual(['Pratos', 'Copos']);
   });
 
+  describe('chips de Claims com "−1"/"Desfazer" (regra 24)', () => {
+    const claimed = () =>
+      item({
+        quantity_claimed: 3,
+        quantity_remaining: 0,
+        groups: [
+          { guest_name: 'Maria', guest_name_key: 'maria', quantity: 2, claims: [{ id: 'c1', quantity: 1 }, { id: 'c2', quantity: 1 }] },
+          { guest_name: 'José', guest_name_key: 'jose', quantity: 1, claims: [{ id: 'c3', quantity: 1 }] },
+        ],
+      });
+    const chip = (label: string) =>
+      [...page.querySelectorAll<HTMLElement>('.chip')].find((c) => c.querySelector('.chip-label')?.textContent?.trim() === label)!;
+
+    it('o Host vê "−1" ou "Desfazer" em todos os chips, sem token no aparelho', async () => {
+      await open([claimed()]);
+      expect([...page.querySelectorAll('.chip-label')].map((c) => c.textContent?.trim())).toEqual(['Maria (2)', 'José (1)']);
+      expect(buttons(chip('Maria (2)'), '−1')).toHaveLength(1);
+      expect(buttons(chip('José (1)'), 'Desfazer')).toHaveLength(1);
+    });
+
+    it('"−1" reduz o Claim mais recente do chip pela rota do Host e relê os Items', async () => {
+      await open([claimed()]);
+      button(chip('Maria (2)'), '−1').click();
+
+      const reduce = http.expectOne('/api/claims/c2/reduce');
+      expect(reduce.request.method).toBe('POST');
+      reduce.flush(null, NO_CONTENT);
+      await flushItems([
+        item({
+          quantity_claimed: 2,
+          quantity_remaining: 1,
+          groups: [
+            { guest_name: 'Maria', guest_name_key: 'maria', quantity: 1, claims: [{ id: 'c1', quantity: 1 }] },
+            { guest_name: 'José', guest_name_key: 'jose', quantity: 1, claims: [{ id: 'c3', quantity: 1 }] },
+          ],
+        }),
+      ]);
+
+      expect(buttons(chip('Maria (1)'), 'Desfazer')).toHaveLength(1);
+      expect(page.textContent).toContain('2 de 3 escolhido(s)');
+    });
+
+    it('vale também com a List Closed', async () => {
+      const closed = { ...LIST, closed: true };
+      await open([claimed()], closed);
+      button(chip('José (1)'), 'Desfazer').click();
+
+      http.expectOne('/api/claims/c3/reduce').flush(null, NO_CONTENT);
+      await flushItems(
+        [
+          item({
+            quantity_claimed: 2,
+            quantity_remaining: 1,
+            groups: [{ guest_name: 'Maria', guest_name_key: 'maria', quantity: 2, claims: [{ id: 'c1', quantity: 1 }, { id: 'c2', quantity: 1 }] }],
+          }),
+        ],
+        closed,
+      );
+
+      expect(page.querySelectorAll('.chip')).toHaveLength(1);
+      expect(buttons(chip('Maria (2)'), '−1')).toHaveLength(1);
+    });
+
+    it('erro na Reduction aparece no próprio Item, que relê os Items', async () => {
+      await open([claimed()]);
+      button(chip('José (1)'), 'Desfazer').click();
+
+      http.expectOne('/api/claims/c3/reduce').flush({ error: 'Escolha não encontrada.' }, { status: 404, statusText: 'Not Found' });
+      await flushItems([claimed()]);
+
+      expect(page.querySelector('.item')?.textContent).toContain('Escolha não encontrada.');
+    });
+  });
+
   it('List de outro Host ou inexistente mostra a mensagem do back-end', async () => {
     TestBed.configureTestingModule({
       providers: [

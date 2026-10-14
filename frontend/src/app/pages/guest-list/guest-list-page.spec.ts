@@ -15,6 +15,7 @@ registerLocaleData(localePt);
 const CODE = 'abcdefghij012345';
 const LIST_URL = `/api/public/lists/${CODE}`;
 const GONE = 'Esta lista não existe ou o link mudou. Peça o link novo a quem te convidou.';
+const NO_CONTENT = { status: 204, statusText: 'No Content' };
 
 function item(overrides: Partial<ItemStatus>): ItemStatus {
   return {
@@ -229,8 +230,163 @@ describe('GuestListPage', () => {
 
       expect(JSON.parse(localStorage.getItem(CLAIMS_KEY)!)).toEqual({ c9: 'segredo' });
       expect(card('Copos').querySelector('form')).toBeNull();
-      expect(card('Copos').querySelector('.chip')?.textContent?.trim()).toBe('Maria (2)');
+      expect(card('Copos').querySelector('.chip-label')?.textContent?.trim()).toBe('Maria (2)');
       expect(card('Copos').textContent).toContain('2 de 3 já escolhido(s)');
+    });
+
+    describe('"−1"/"Desfazer" nos chips (regras 20 e 21)', () => {
+      const maria = (claims: { id: string; quantity: number }[]) => ({
+        guest_name: 'Maria',
+        guest_name_key: 'maria',
+        quantity: claims.reduce((sum, c) => sum + c.quantity, 0),
+        claims,
+      });
+      const chip = (root: ParentNode, label: string) =>
+        [...root.querySelectorAll<HTMLElement>('.chip')].find((c) => c.querySelector('.chip-label')?.textContent?.trim() === label)!;
+
+      it('chip com 2+ unidades do aparelho mostra "−1", que reduz o Claim mais recente do aparelho', async () => {
+        localStorage.setItem(CLAIMS_KEY, JSON.stringify({ c1: 't1', c2: 't2' }));
+        await open(
+          publicList([
+            item({
+              quantity_claimed: 3,
+              quantity_remaining: 0,
+              groups: [maria([{ id: 'c1', quantity: 1 }, { id: 'c2', quantity: 1 }, { id: 'c3', quantity: 1 }])],
+            }),
+          ]),
+        );
+
+        const maria3 = chip(card('Copos'), 'Maria (3)');
+        expect(buttons(maria3, 'Desfazer')).toHaveLength(0);
+        button(maria3, '−1').click();
+
+        const reduce = http.expectOne('/api/public/claims/c2/reduce');
+        expect(reduce.request.method).toBe('POST');
+        expect(reduce.request.body).toEqual({ cancelToken: 't2' });
+        reduce.flush(null, NO_CONTENT);
+        await flushList(
+          publicList([
+            item({
+              quantity_claimed: 2,
+              quantity_remaining: 1,
+              groups: [maria([{ id: 'c1', quantity: 1 }, { id: 'c3', quantity: 1 }])],
+            }),
+          ]),
+        );
+
+        expect(chip(card('Copos'), 'Maria (2)')).toBeDefined();
+        expect(card('Copos').textContent).toContain('2 de 3 já escolhido(s)');
+        // O Claim c2 foi apagado: o token sai do aparelho
+        expect(JSON.parse(localStorage.getItem(CLAIMS_KEY)!)).toEqual({ c1: 't1' });
+      });
+
+      it('com 1 unidade do aparelho, o botão vira "Desfazer", mesmo que o chip tenha mais de outro aparelho', async () => {
+        localStorage.setItem(CLAIMS_KEY, JSON.stringify({ c2: 't2' }));
+        await open(
+          publicList([
+            item({ quantity_claimed: 2, quantity_remaining: 1, groups: [maria([{ id: 'c1', quantity: 1 }, { id: 'c2', quantity: 1 }])] }),
+          ]),
+        );
+
+        const maria2 = chip(card('Copos'), 'Maria (2)');
+        expect(buttons(maria2, '−1')).toHaveLength(0);
+        button(maria2, 'Desfazer').click();
+
+        const reduce = http.expectOne('/api/public/claims/c2/reduce');
+        expect(reduce.request.body).toEqual({ cancelToken: 't2' });
+        reduce.flush(null, NO_CONTENT);
+        await flushList(publicList([item({ quantity_claimed: 1, quantity_remaining: 2, groups: [maria([{ id: 'c1', quantity: 1 }])] })]));
+
+        // O que sobrou é do outro aparelho: sem botões
+        const left = chip(card('Copos'), 'Maria (1)');
+        expect(left.querySelectorAll('button')).toHaveLength(0);
+      });
+
+      it('Claim de 2 unidades: "−1" tira 1 e mantém o token, porque o Claim continua existindo', async () => {
+        localStorage.setItem(CLAIMS_KEY, JSON.stringify({ c1: 't1' }));
+        await open(publicList([item({ quantity_claimed: 2, quantity_remaining: 1, groups: [maria([{ id: 'c1', quantity: 2 }])] })]));
+
+        button(chip(card('Copos'), 'Maria (2)'), '−1').click();
+        http.expectOne('/api/public/claims/c1/reduce').flush(null, NO_CONTENT);
+        await flushList(publicList([item({ quantity_claimed: 1, quantity_remaining: 2, groups: [maria([{ id: 'c1', quantity: 1 }])] })]));
+
+        expect(button(chip(card('Copos'), 'Maria (1)'), 'Desfazer')).toBeDefined();
+        expect(JSON.parse(localStorage.getItem(CLAIMS_KEY)!)).toEqual({ c1: 't1' });
+      });
+
+      it('chips de outro aparelho não mostram "−1" nem "Desfazer"', async () => {
+        await open(
+          publicList([
+            item({
+              quantity_claimed: 3,
+              quantity_remaining: 0,
+              groups: [maria([{ id: 'c1', quantity: 2 }]), { ...maria([{ id: 'c2', quantity: 1 }]), guest_name: 'José', guest_name_key: 'jose' }],
+            }),
+          ]),
+        );
+        expect(card('Copos').querySelectorAll('.chip')).toHaveLength(2);
+        expect(card('Copos').querySelectorAll('.chip button')).toHaveLength(0);
+      });
+
+      it('erro na Reduction aparece no card, que relê a List', async () => {
+        localStorage.setItem(CLAIMS_KEY, JSON.stringify({ c1: 't1' }));
+        await open(publicList([item({ quantity_claimed: 1, quantity_remaining: 2, groups: [maria([{ id: 'c1', quantity: 1 }])] })]));
+
+        button(chip(card('Copos'), 'Maria (1)'), 'Desfazer').click();
+        http
+          .expectOne('/api/public/claims/c1/reduce')
+          .flush({ error: 'Você não pode alterar esta escolha.' }, { status: 403, statusText: 'Forbidden' });
+        await flushList(publicList([item({ quantity_claimed: 1, quantity_remaining: 2, groups: [maria([{ id: 'c1', quantity: 1 }])] })]));
+
+        expect(card('Copos').textContent).toContain('Você não pode alterar esta escolha.');
+        expect(JSON.parse(localStorage.getItem(CLAIMS_KEY)!)).toEqual({ c1: 't1' });
+      });
+    });
+
+    describe('List Closed (regra 5)', () => {
+      const closedList = () =>
+        publicList(
+          [
+            item({
+              quantity_claimed: 2,
+              quantity_remaining: 1,
+              groups: [{ guest_name: 'Maria', guest_name_key: 'maria', quantity: 2, claims: [{ id: 'c1', quantity: 2 }] }],
+            }),
+          ],
+          { closed: true },
+        );
+
+      it('mostra a faixa de encerrada e esconde "Vou levar", "−1" e "Desfazer"', async () => {
+        localStorage.setItem(CLAIMS_KEY, JSON.stringify({ c1: 't1' }));
+        await open(closedList());
+
+        expect(page.textContent).toContain('Esta lista foi encerrada pelo anfitrião.');
+        const copos = card('Copos');
+        expect(copos.querySelector('.chip-label')?.textContent?.trim()).toBe('Maria (2)');
+        expect(buttons(copos, 'Vou levar')).toHaveLength(0);
+        expect(copos.querySelectorAll('.chip button')).toHaveLength(0);
+      });
+
+      it('List aberta não mostra a faixa', async () => {
+        await open(publicList([item({})]));
+        expect(page.textContent).not.toContain('Esta lista foi encerrada pelo anfitrião.');
+      });
+
+      it('se a List foi encerrada enquanto o formulário estava aberto, o Claim recusado fecha o formulário e mostra a faixa', async () => {
+        await open(publicList([item({})]));
+        button(card('Copos'), 'Vou levar').click();
+        await settle();
+        button(card('Copos'), 'Confirmar').click();
+
+        http
+          .expectOne(`${LIST_URL}/items/i1/claims`)
+          .flush({ error: 'Esta lista foi encerrada.' }, { status: 409, statusText: 'Conflict' });
+        await flushList(publicList([item({})], { closed: true }));
+
+        expect(page.textContent).toContain('Esta lista foi encerrada pelo anfitrião.');
+        expect(card('Copos').querySelector('form')).toBeNull();
+        expect(buttons(card('Copos'), 'Vou levar')).toHaveLength(0);
+      });
     });
 
     it('erro no Claim fica no formulário, que continua aberto, e o card mostra o saldo atualizado', async () => {
@@ -266,6 +422,12 @@ describe('GuestListPage', () => {
 
       expect(localStorage.getItem(NAME_KEY)).toBe('Maria');
       expect(page.querySelector('.greeting')?.textContent).toContain('Olá, Maria');
+    });
+
+    it('numa List Closed, não pergunta o nome ao abrir (não há Claim a fazer)', async () => {
+      await open(publicList([item({})], { closed: true }));
+      expect(modal()).toBeNull();
+      expect(page.textContent).toContain('Esta lista foi encerrada pelo anfitrião.');
     });
 
     it('o nome precisa de 2 a 80 caracteres', async () => {
