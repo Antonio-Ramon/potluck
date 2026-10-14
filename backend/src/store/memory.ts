@@ -70,6 +70,12 @@ export function createMemoryStore(): Store {
       return host ? { ...host } : null;
     },
 
+    async deleteHost(id) {
+      hosts.delete(id);
+      // Mesmo efeito do `on delete cascade` em lists.host_id: cada List sai como no deleteList (Items e Claims juntos)
+      for (const list of [...lists.values()]) if (list.hostId === id) await this.deleteList(list.id);
+    },
+
     async createList(input) {
       // Mesmo efeito do `unique` em lists.share_code
       if ([...lists.values()].some((l) => l.shareCode === input.shareCode)) throw new ShareCodeTakenError();

@@ -293,6 +293,19 @@ export const openApiDocument: OpenAPIV3.Document = {
           '401': unauthorized,
         },
       },
+      delete: {
+        tags: ['Auth'],
+        summary: 'Exclui a conta do Host',
+        description:
+          'Apaga as imagens de todas as Lists do Host e depois o Host, com as Lists, os Items e os Claims. ' +
+          'Encerra a sessão; os Share links das Lists apagadas passam a responder 404. Não tem volta.',
+        security: [{ session: [] }],
+        responses: {
+          '204': { description: 'Conta excluída e sessão encerrada' },
+          '401': unauthorized,
+          '403': forbiddenOrigin,
+        },
+      },
     },
     '/api/lists': {
       get: {

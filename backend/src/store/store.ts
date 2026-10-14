@@ -4,6 +4,8 @@ export interface Store {
   // Cria o Host no primeiro login ou atualiza nome, e-mail e foto nos seguintes
   upsertHost(profile: GoogleProfile): Promise<Host>;
   findHost(id: string): Promise<Host | null>;
+  // Exclusão da conta: apaga o Host com as Lists, os Items e os Claims dele (o banco não apaga o Storage)
+  deleteHost(id: string): Promise<void>;
 
   // Lança ShareCodeTakenError se o código já pertence a outra List
   createList(input: NewList): Promise<List>;

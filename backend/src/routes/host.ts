@@ -1,6 +1,6 @@
 import { Router, type Request, type Response } from 'express';
 import { z } from 'zod';
-import { currentHost, requireHost } from '../auth/session.js';
+import { currentHost, endSession, requireHost } from '../auth/session.js';
 import { coverImagePath, itemImagePath, listImagesPrefix, type ImageStorage } from '../images/storage.js';
 import { receiveImage } from '../images/upload.js';
 import { withFreshShareCode } from '../share-code.js';
@@ -157,6 +157,17 @@ export function hostRouter(
     res.status(404).json(ITEM_NOT_FOUND);
     return null;
   }
+
+  // Exclusão da conta: a confirmação fica no front ("Excluir minha conta")
+  router.delete('/api/me', requireHost(store), async (req, res) => {
+    const hostId = currentHost(res).id;
+    // Apagar no banco não apaga o Storage: as imagens de cada List saem antes, enquanto as Lists ainda existem
+    for (const list of await store.listsOfHost(hostId)) await images.removePrefix(listImagesPrefix(list.id));
+    // Lists, Items e Claims vão junto com o Host (cascata)
+    await store.deleteHost(hostId);
+    endSession(req);
+    res.status(204).end();
+  });
 
   router.get('/api/lists', requireHost(store), async (_req, res) => {
     const lists = await store.listsOfHost(currentHost(res).id);
