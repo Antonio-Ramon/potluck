@@ -35,7 +35,7 @@ export function createMemoryStore(): Store {
     async createList(input) {
       // Mesmo efeito do `unique` em lists.share_code
       if ([...lists.values()].some((l) => l.shareCode === input.shareCode)) throw new ShareCodeTakenError();
-      const list: List = { ...input, id: randomUUID(), closedAt: null, createdAt: new Date() };
+      const list: List = { ...input, id: randomUUID(), closedAt: null, coverImagePath: null, createdAt: new Date() };
       lists.set(list.id, list);
       return copyList(list);
     },
@@ -71,7 +71,13 @@ export function createMemoryStore(): Store {
       // Mesmo efeito da FK items.list_id
       if (!lists.has(input.listId)) throw new Error(`List ${input.listId} não existe`);
       const last = sortedItems(input.listId).at(-1);
-      const item: Item = { ...input, id: randomUUID(), sortOrder: (last?.sortOrder ?? 0) + 1, createdAt: new Date() };
+      const item: Item = {
+        ...input,
+        id: randomUUID(),
+        sortOrder: (last?.sortOrder ?? 0) + 1,
+        imagePath: null,
+        createdAt: new Date(),
+      };
       items.set(item.id, item);
       return copyItem(item);
     },
@@ -117,6 +123,20 @@ export function createMemoryStore(): Store {
     // Mesmo efeito da view item_status. Sem Claims ainda: Claimed é 0 e não há chips.
     async itemStatusesOfList(listId) {
       return sortedItems(listId).map((item) => ({ ...copyItem(item), claimed: 0, remaining: item.needed, groups: [] }));
+    },
+
+    async setListCover(id, path) {
+      const list = lists.get(id);
+      if (!list) return null;
+      list.coverImagePath = path;
+      return copyList(list);
+    },
+
+    async setItemImage(id, path) {
+      const item = items.get(id);
+      if (!item) return null;
+      item.imagePath = path;
+      return copyItem(item);
     },
   };
 }

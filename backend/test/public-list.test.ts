@@ -1,7 +1,9 @@
 import type { PublicList } from '@potluck/shared';
+import sharp from 'sharp';
 import request from 'supertest';
 import type TestAgent from 'supertest/lib/agent.js';
 import { describe, expect, it } from 'vitest';
+import { createMemoryImageStorage } from '../src/images/memory.js';
 import { createMemoryStore } from '../src/store/memory.js';
 import type { ItemStatus, Store } from '../src/store/store.js';
 import { TEST_BASE_URL, buildTestApp, signInAsHost } from './helpers.js';
@@ -218,5 +220,30 @@ describe('GET /api/public/lists/:shareCode', () => {
     expect(raw).not.toMatch(/host|email|hash|token/i);
     // Nem o id da List nem o Share code vão no cabeçalho
     expect(Object.keys(res.body).sort()).toEqual(['closed', 'cover_url', 'event_at', 'items', 'location', 'message', 'title']);
+  });
+
+  it('traz as URLs públicas da capa e das imagens dos Items enviadas pelo Host', async () => {
+    const images = createMemoryImageStorage();
+    const app = buildTestApp({}, createMemoryStore(), images);
+    const host = request.agent(app);
+    await signInAsHost(host, { sub: 'google-ana' });
+    const list = (await host.post('/api/lists').set(ORIGIN).send({ title: 'Chá da Ana' })).body as CreatedList;
+    const copos = await createItem(host, list.id, { name: 'Copos', needed: 1 });
+    await createItem(host, list.id, { name: 'Panela', needed: 1 });
+    const png = await sharp({ create: { width: 40, height: 30, channels: 3, background: '#4a9' } }).png().toBuffer();
+    const file = { filename: 'foto.png', contentType: 'image/png' };
+    const cover = await host.put(`/api/lists/${list.id}/cover`).set(ORIGIN).attach('image', png, file);
+    const image = await host.put(`/api/items/${copos.id}/image`).set(ORIGIN).attach('image', png, file);
+    expect(cover.status).toBe(200);
+    expect(image.status).toBe(200);
+
+    const res = await request(app).get(`/api/public/lists/${list.shareCode}`);
+    expect(res.status).toBe(200);
+    expect(res.body.cover_url).toBe(cover.body.coverUrl);
+    expect(res.body.cover_url).toMatch(/^memory:\/\/images\/lists\//);
+    expect(res.body.items.map((i: { name: string; image_url: string | null }) => [i.name, i.image_url])).toEqual([
+      ['Copos', image.body.imageUrl],
+      ['Panela', null],
+    ]);
   });
 });

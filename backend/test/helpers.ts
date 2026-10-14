@@ -4,6 +4,8 @@ import type TestAgent from 'supertest/lib/agent.js';
 import { createApp } from '../src/app.js';
 import { createMemoryStore } from '../src/store/memory.js';
 import type { Config } from '../src/config.js';
+import { createMemoryImageStorage } from '../src/images/memory.js';
+import type { ImageStorage } from '../src/images/storage.js';
 import type { GoogleProfile, Store } from '../src/store/store.js';
 
 export const TEST_BASE_URL = 'https://potluck.test';
@@ -38,8 +40,12 @@ export function testConfig(overrides: Partial<Config> = {}): Config {
 }
 
 // Monta o app como os testes o enxergam: tudo em memória e login simulado.
-export function buildTestApp(overrides: Partial<Config> = {}, store: Store = createMemoryStore()) {
-  return createApp({ config: testConfig(overrides), store, googleStrategy: new FakeGoogleStrategy() });
+export function buildTestApp(
+  overrides: Partial<Config> = {},
+  store: Store = createMemoryStore(),
+  images: ImageStorage = createMemoryImageStorage(),
+) {
+  return createApp({ config: testConfig(overrides), store, googleStrategy: new FakeGoogleStrategy(), images });
 }
 
 // Inicia uma sessão de Host no agent, passando pelo callback de login de verdade.

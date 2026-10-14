@@ -31,6 +31,7 @@ describe('criar List', () => {
       shareCode: expect.stringMatching(/^[a-z0-9]{16}$/),
       shareUrl: expect.stringMatching(new RegExp(`^${TEST_BASE_URL}/l/[a-z0-9]{16}$`)),
       closed: false,
+      coverUrl: null,
       createdAt: expect.any(String),
     });
     expect(res.body.shareUrl).toBe(`${TEST_BASE_URL}/l/${res.body.shareCode}`);

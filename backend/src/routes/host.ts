@@ -1,6 +1,8 @@
 import { Router, type Request, type Response } from 'express';
 import { z } from 'zod';
 import { currentHost, requireHost } from '../auth/session.js';
+import { coverImagePath, itemImagePath, listImagesPrefix, type ImageStorage } from '../images/storage.js';
+import { receiveImage } from '../images/upload.js';
 import { withFreshShareCode } from '../share-code.js';
 import type { Item, List, ListSummary, Store } from '../store/store.js';
 
@@ -86,8 +88,12 @@ function parseBody<T>(schema: z.ZodType<T>, req: Request, res: Response): T | nu
 export function hostRouter(
   store: Store,
   { publicBaseUrl, maxListsPerHost, maxItemsPerList }: { publicBaseUrl: string; maxListsPerHost: number; maxItemsPerList: number },
+  images: ImageStorage,
 ) {
   const router = Router();
+
+  // A resposta leva a URL pública da imagem, nunca o caminho no Storage
+  const imageUrl = (path: string | null) => (path ? images.publicUrl(path) : null);
 
   const toResponse = (list: List) => ({
     id: list.id,
@@ -98,6 +104,7 @@ export function hostRouter(
     shareCode: list.shareCode,
     shareUrl: `${publicBaseUrl}/l/${list.shareCode}`,
     closed: list.closedAt !== null,
+    coverUrl: imageUrl(list.coverImagePath),
     createdAt: list.createdAt.toISOString(),
   });
 
@@ -113,6 +120,7 @@ export function hostRouter(
     name: item.name,
     needed: item.needed,
     description: item.description,
+    imageUrl: imageUrl(item.imagePath),
     createdAt: item.createdAt.toISOString(),
   });
 
@@ -177,6 +185,8 @@ export function hostRouter(
       res.status(400).json({ error: 'O título digitado não confere com o da lista.' });
       return;
     }
+    // Apagar no banco não apaga o Storage: as imagens saem antes, enquanto a List ainda existe
+    await images.removePrefix(listImagesPrefix(list.id));
     await store.deleteList(list.id);
     res.status(204).end();
   });
@@ -209,6 +219,8 @@ export function hostRouter(
     const item = await ownItem(req, res);
     if (!item) return;
     await store.deleteItem(item.id);
+    // A imagem sai depois do Item: se o banco recusar apagar o Item, ela continua valendo
+    if (item.imagePath) await images.remove([item.imagePath]);
     res.status(204).end();
   });
 
@@ -218,6 +230,60 @@ export function hostRouter(
     const body = parseBody(moveItemBody, req, res);
     if (!body) return;
     await store.moveItem(item.id, body.direction);
+    res.status(204).end();
+  });
+
+  // Imagens: grava a nova, atualiza o caminho e só então apaga a antiga.
+  // Dois envios simultâneos para a mesma imagem podem deixar um arquivo órfão (risco aceito).
+  router.put('/api/lists/:id/cover', requireHost(store), async (req, res) => {
+    const list = await ownList(req, res);
+    if (!list) return;
+    const image = await receiveImage(req, res);
+    if (!image) return;
+    const path = coverImagePath(list.id);
+    await images.put(path, image, 'image/webp');
+    const updated = await store.setListCover(list.id, path);
+    if (!updated) {
+      // A List foi apagada durante o envio
+      await images.remove([path]);
+      res.status(404).json(NOT_FOUND);
+      return;
+    }
+    if (list.coverImagePath) await images.remove([list.coverImagePath]);
+    res.json(toResponse(updated));
+  });
+
+  router.delete('/api/lists/:id/cover', requireHost(store), async (req, res) => {
+    const list = await ownList(req, res);
+    if (!list) return;
+    await store.setListCover(list.id, null);
+    if (list.coverImagePath) await images.remove([list.coverImagePath]);
+    res.status(204).end();
+  });
+
+  router.put('/api/items/:id/image', requireHost(store), async (req, res) => {
+    const item = await ownItem(req, res);
+    if (!item) return;
+    const image = await receiveImage(req, res);
+    if (!image) return;
+    const path = itemImagePath(item.listId, item.id);
+    await images.put(path, image, 'image/webp');
+    const updated = await store.setItemImage(item.id, path);
+    if (!updated) {
+      // O Item foi apagado durante o envio
+      await images.remove([path]);
+      res.status(404).json(ITEM_NOT_FOUND);
+      return;
+    }
+    if (item.imagePath) await images.remove([item.imagePath]);
+    res.json(toItemResponse(updated));
+  });
+
+  router.delete('/api/items/:id/image', requireHost(store), async (req, res) => {
+    const item = await ownItem(req, res);
+    if (!item) return;
+    await store.setItemImage(item.id, null);
+    if (item.imagePath) await images.remove([item.imagePath]);
     res.status(204).end();
   });
 

@@ -70,6 +70,29 @@ const googleNotConfigured: OpenAPIV3.ResponseObject = {
   content: { 'application/json': errorBody },
 };
 
+// Upload de imagem (capa da List ou imagem do Item), igual nas duas rotas
+const imageUpload: OpenAPIV3.RequestBodyObject = {
+  required: true,
+  description:
+    'Arquivo `image/*` de até 10 MB no campo `image`. É reencodado em WebP com até 1200 px de largura, ' +
+    'na orientação do EXIF e sem metadados (EXIF, GPS). A imagem anterior, se houver, é apagada.',
+  content: {
+    'multipart/form-data': {
+      schema: { type: 'object', properties: { image: { type: 'string', format: 'binary' } }, required: ['image'] },
+    },
+  },
+};
+
+const imageRejected: OpenAPIV3.ResponseObject = {
+  description: 'Sem arquivo no campo `image`, ou arquivo que não é uma imagem',
+  content: { 'application/json': errorBody },
+};
+
+const imageTooLarge: OpenAPIV3.ResponseObject = {
+  description: 'Imagem acima de 10 MB',
+  content: { 'application/json': errorBody },
+};
+
 // Documento OpenAPI da API. Toda rota registrada precisa aparecer aqui (há teste conferindo).
 export const openApiDocument: OpenAPIV3.Document = {
   openapi: '3.0.3',
@@ -107,9 +130,10 @@ export const openApiDocument: OpenAPIV3.Document = {
           shareCode: { type: 'string', pattern: '^[a-z0-9]{16}$' },
           shareUrl: { type: 'string', format: 'uri', description: 'Share link para enviar aos Guests' },
           closed: { type: 'boolean' },
+          coverUrl: { type: 'string', format: 'uri', nullable: true, description: 'URL pública da capa' },
           createdAt: { type: 'string', format: 'date-time' },
         },
-        required: ['id', 'title', 'eventAt', 'location', 'message', 'shareCode', 'shareUrl', 'closed', 'createdAt'],
+        required: ['id', 'title', 'eventAt', 'location', 'message', 'shareCode', 'shareUrl', 'closed', 'coverUrl', 'createdAt'],
       },
       ListSummary: {
         allOf: [
@@ -143,9 +167,10 @@ export const openApiDocument: OpenAPIV3.Document = {
           name: { type: 'string', maxLength: 120 },
           needed: { type: 'integer', minimum: 1, maximum: 999, description: 'Needed: total de unidades de que a casa precisa' },
           description: { type: 'string', maxLength: 500, nullable: true },
+          imageUrl: { type: 'string', format: 'uri', nullable: true, description: 'URL pública da imagem' },
           createdAt: { type: 'string', format: 'date-time' },
         },
-        required: ['id', 'listId', 'name', 'needed', 'description', 'createdAt'],
+        required: ['id', 'listId', 'name', 'needed', 'description', 'imageUrl', 'createdAt'],
       },
       ItemInput: {
         type: 'object',
@@ -320,7 +345,7 @@ export const openApiDocument: OpenAPIV3.Document = {
       delete: {
         tags: ['Lists'],
         summary: 'Apaga a List',
-        description: 'Exige o título da List digitado em `confirmTitle`. Apaga junto os Items e os Claims.',
+        description: 'Exige o título da List digitado em `confirmTitle`. Apaga junto os Items, os Claims e as imagens.',
         security: [{ session: [] }],
         requestBody: {
           required: true,
@@ -416,6 +441,54 @@ export const openApiDocument: OpenAPIV3.Document = {
         summary: 'List vista pelo Guest',
         description: 'Sem login: basta o Share link. Traz o cabeçalho da List e os Items na ordem do Guest.',
         responses: { '200': { description: 'A List', content: json('PublicList') }, '404': publicListNotFound },
+      },
+    },
+    '/api/lists/{id}/cover': {
+      parameters: [listIdParam],
+      put: {
+        tags: ['Imagens'],
+        summary: 'Envia ou troca a capa da List',
+        security: [{ session: [] }],
+        requestBody: imageUpload,
+        responses: {
+          '200': { description: 'List com a nova `coverUrl`', content: json('List') },
+          '400': imageRejected,
+          '401': unauthorized,
+          '403': forbiddenOrigin,
+          '404': listNotFound,
+          '413': imageTooLarge,
+        },
+      },
+      delete: {
+        tags: ['Imagens'],
+        summary: 'Remove a capa da List',
+        description: 'Apaga o arquivo. Sem capa, não faz nada.',
+        security: [{ session: [] }],
+        responses: { '204': { description: 'Capa removida' }, '401': unauthorized, '403': forbiddenOrigin, '404': listNotFound },
+      },
+    },
+    '/api/items/{id}/image': {
+      parameters: [itemIdParam],
+      put: {
+        tags: ['Imagens'],
+        summary: 'Envia ou troca a imagem do Item',
+        security: [{ session: [] }],
+        requestBody: imageUpload,
+        responses: {
+          '200': { description: 'Item com a nova `imageUrl`', content: json('Item') },
+          '400': imageRejected,
+          '401': unauthorized,
+          '403': forbiddenOrigin,
+          '404': itemNotFound,
+          '413': imageTooLarge,
+        },
+      },
+      delete: {
+        tags: ['Imagens'],
+        summary: 'Remove a imagem do Item',
+        description: 'Apaga o arquivo. Sem imagem, não faz nada.',
+        security: [{ session: [] }],
+        responses: { '204': { description: 'Imagem removida' }, '401': unauthorized, '403': forbiddenOrigin, '404': itemNotFound },
       },
     },
     '/api/health': {

@@ -30,6 +30,10 @@ export interface Store {
   findListByShareCode(shareCode: string): Promise<List | null>;
   // Items da List com Claimed, Remaining e chips por Guest name, na ordem do Host (a view item_status)
   itemStatusesOfList(listId: string): Promise<ItemStatus[]>;
+  // Grava o caminho da capa no Storage (null = sem capa). Devolve null se a List não existe
+  setListCover(id: string, path: string | null): Promise<List | null>;
+  // Grava o caminho da imagem do Item no Storage (null = sem imagem). Devolve null se o Item não existe
+  setItemImage(id: string, path: string | null): Promise<Item | null>;
 }
 
 // O que o login com Google entrega sobre a pessoa
@@ -68,6 +72,8 @@ export interface List extends NewList {
   id: string;
   // null = aberta; data = Closed
   closedAt: Date | null;
+  // Caminho da capa no Storage (`lists/<listId>/cover-<uuid>.webp`); as respostas levam a URL pública
+  coverImagePath: string | null;
   createdAt: Date;
 }
 
@@ -96,6 +102,8 @@ export interface Item extends NewItem {
   id: string;
   // Posição na ordem do Host (crescente). Pode ter buracos: só a ordem relativa importa.
   sortOrder: number;
+  // Caminho da imagem no Storage (`lists/<listId>/items/<itemId>-<uuid>.webp`); as respostas levam a URL pública
+  imagePath: string | null;
   createdAt: Date;
 }
 

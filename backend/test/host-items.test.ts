@@ -55,6 +55,7 @@ describe('criar Item', () => {
       name: 'Jogo de copos',
       needed: 2,
       description: null,
+      imageUrl: null,
       createdAt: expect.any(String),
     });
   });

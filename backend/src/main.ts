@@ -1,6 +1,7 @@
 import { createApp } from './app.js';
 import { createGoogleStrategy } from './auth/google.js';
 import { ConfigError, loadConfig, type StoreConfig } from './config.js';
+import { createMemoryImageStorage } from './images/memory.js';
 import { createMemoryStore } from './store/memory.js';
 import type { Store } from './store/store.js';
 
@@ -14,7 +15,8 @@ try {
   const config = loadConfig(process.env);
   const googleStrategy = config.google ? createGoogleStrategy(config.google, config.publicBaseUrl) : null;
   if (!googleStrategy) console.warn('GOOGLE_CLIENT_ID/GOOGLE_CLIENT_SECRET ausentes: o login com Google fica desligado.');
-  const app = createApp({ config, store: createStore(config.store), googleStrategy });
+  // Imagens em memória até o Supabase Storage entrar (somem quando o processo reinicia)
+  const app = createApp({ config, store: createStore(config.store), googleStrategy, images: createMemoryImageStorage() });
   const server = app.listen(config.port, () => {
     const address = server.address();
     const port = typeof address === 'object' && address ? address.port : config.port;
