@@ -26,6 +26,19 @@ const listNotFound: OpenAPIV3.ResponseObject = {
   content: { 'application/json': errorBody },
 };
 
+// Item inexistente ou de List de outro Host: mesma ideia do listNotFound
+const itemNotFound: OpenAPIV3.ResponseObject = {
+  description: 'Item não encontrado (também quando é de List de outro Host)',
+  content: { 'application/json': errorBody },
+};
+
+const itemIdParam: OpenAPIV3.ParameterObject = {
+  name: 'id',
+  in: 'path',
+  required: true,
+  schema: { type: 'string', format: 'uuid' },
+};
+
 const listIdParam: OpenAPIV3.ParameterObject = {
   name: 'id',
   in: 'path',
@@ -105,6 +118,27 @@ export const openApiDocument: OpenAPIV3.Document = {
           eventAt: { type: 'string', format: 'date-time', nullable: true, example: '2026-11-20T19:00:00-03:00' },
           location: { type: 'string', maxLength: 200, nullable: true },
           message: { type: 'string', maxLength: 1000, nullable: true },
+        },
+      },
+      Item: {
+        type: 'object',
+        properties: {
+          id: { type: 'string', format: 'uuid' },
+          listId: { type: 'string', format: 'uuid' },
+          name: { type: 'string', maxLength: 120 },
+          needed: { type: 'integer', minimum: 1, maximum: 999, description: 'Needed: total de unidades de que a casa precisa' },
+          description: { type: 'string', maxLength: 500, nullable: true },
+          createdAt: { type: 'string', format: 'date-time' },
+        },
+        required: ['id', 'listId', 'name', 'needed', 'description', 'createdAt'],
+      },
+      ItemInput: {
+        type: 'object',
+        description: 'Descrição em branco vira null. No PATCH, só os campos enviados mudam, e null apaga a descrição.',
+        properties: {
+          name: { type: 'string', minLength: 1, maxLength: 120 },
+          needed: { type: 'integer', minimum: 1, maximum: 999 },
+          description: { type: 'string', maxLength: 500, nullable: true },
         },
       },
     },
@@ -222,6 +256,76 @@ export const openApiDocument: OpenAPIV3.Document = {
           '401': unauthorized,
           '403': forbiddenOrigin,
           '404': listNotFound,
+        },
+      },
+    },
+    '/api/lists/{id}/items': {
+      parameters: [listIdParam],
+      post: {
+        tags: ['Items'],
+        summary: 'Cria um Item no fim da ordem da List',
+        security: [{ session: [] }],
+        requestBody: {
+          required: true,
+          content: {
+            'application/json': {
+              schema: { allOf: [{ $ref: '#/components/schemas/ItemInput' }, { type: 'object', required: ['name', 'needed'] }] },
+            },
+          },
+        },
+        responses: {
+          '201': { description: 'Item criado', content: json('Item') },
+          '400': badRequest,
+          '401': unauthorized,
+          '403': forbiddenOrigin,
+          '404': listNotFound,
+          '409': { description: 'Limite de Items por List atingido (`MAX_ITEMS_PER_LIST`)', content: { 'application/json': errorBody } },
+        },
+      },
+    },
+    '/api/items/{id}': {
+      parameters: [itemIdParam],
+      patch: {
+        tags: ['Items'],
+        summary: 'Edita o Item',
+        security: [{ session: [] }],
+        requestBody: { required: true, content: json('ItemInput') },
+        responses: {
+          '200': { description: 'Item editado', content: json('Item') },
+          '400': badRequest,
+          '401': unauthorized,
+          '403': forbiddenOrigin,
+          '404': itemNotFound,
+        },
+      },
+      delete: {
+        tags: ['Items'],
+        summary: 'Apaga o Item',
+        security: [{ session: [] }],
+        responses: { '204': { description: 'Item apagado' }, '401': unauthorized, '403': forbiddenOrigin, '404': itemNotFound },
+      },
+    },
+    '/api/items/{id}/move': {
+      parameters: [itemIdParam],
+      post: {
+        tags: ['Items'],
+        summary: 'Move o Item uma posição (↑/↓)',
+        description: 'Troca de lugar com o vizinho: `-1` sobe, `1` desce. Na ponta, não faz nada.',
+        security: [{ session: [] }],
+        requestBody: {
+          required: true,
+          content: {
+            'application/json': {
+              schema: { type: 'object', properties: { direction: { type: 'integer', enum: [-1, 1] } }, required: ['direction'] },
+            },
+          },
+        },
+        responses: {
+          '204': { description: 'Ordem atualizada (ou nada a fazer, na ponta)' },
+          '400': badRequest,
+          '401': unauthorized,
+          '403': forbiddenOrigin,
+          '404': itemNotFound,
         },
       },
     },

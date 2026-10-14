@@ -16,6 +16,7 @@ const envSchema = z
     SESSION_SECRET: z.string().min(32).optional(),
     PUBLIC_BASE_URL: z.url().optional(),
     MAX_LISTS_PER_HOST: z.coerce.number().int().min(1).default(5),
+    MAX_ITEMS_PER_LIST: z.coerce.number().int().min(1).default(100),
   })
   .superRefine((env, ctx) => {
     // As credenciais do Supabase só são exigidas quando ele é o armazenamento escolhido
@@ -61,6 +62,7 @@ export interface Config {
   // null quando o login com Google não está configurado (só em desenvolvimento)
   google: GoogleConfig | null;
   maxListsPerHost: number;
+  maxItemsPerList: number;
 }
 
 export class ConfigError extends Error {}
@@ -88,5 +90,6 @@ export function loadConfig(env: NodeJS.ProcessEnv): Config {
         ? { clientId: vars.GOOGLE_CLIENT_ID, clientSecret: vars.GOOGLE_CLIENT_SECRET }
         : null,
     maxListsPerHost: vars.MAX_LISTS_PER_HOST,
+    maxItemsPerList: vars.MAX_ITEMS_PER_LIST,
   };
 }

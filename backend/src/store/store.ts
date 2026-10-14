@@ -14,6 +14,17 @@ export interface Store {
   updateList(id: string, changes: ListChanges): Promise<List | null>;
   // Apaga a List com seus Items e Claims
   deleteList(id: string): Promise<void>;
+
+  // Cria o Item no fim da ordem da List (sortOrder = máximo + 1). A List precisa existir.
+  createItem(input: NewItem): Promise<Item>;
+  // Items da List na ordem definida pelo Host
+  itemsOfList(listId: string): Promise<Item[]>;
+  findItem(id: string): Promise<Item | null>;
+  // Devolve null se o Item não existe
+  updateItem(id: string, changes: ItemChanges): Promise<Item | null>;
+  deleteItem(id: string): Promise<void>;
+  // Troca a posição com o vizinho na direção (-1 = subir, 1 = descer); na ponta, não faz nada
+  moveItem(id: string, direction: MoveDirection): Promise<void>;
 }
 
 // O que o login com Google entrega sobre a pessoa
@@ -60,3 +71,27 @@ export interface ListSummary extends List {
   itemCount: number;
   completeItemCount: number;
 }
+
+// Campos que o Host edita no Item
+export interface ItemFields {
+  name: string;
+  // Needed: inteiro de 1 a 999
+  needed: number;
+  description: string | null;
+}
+
+// Campo ausente (ou undefined) não muda
+export type ItemChanges = { [K in keyof ItemFields]?: ItemFields[K] | undefined };
+
+export interface NewItem extends ItemFields {
+  listId: string;
+}
+
+export interface Item extends NewItem {
+  id: string;
+  // Posição na ordem do Host (crescente). Pode ter buracos: só a ordem relativa importa.
+  sortOrder: number;
+  createdAt: Date;
+}
+
+export type MoveDirection = -1 | 1;

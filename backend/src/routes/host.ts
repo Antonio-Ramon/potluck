@@ -2,7 +2,7 @@ import { Router, type Request, type Response } from 'express';
 import { z } from 'zod';
 import { currentHost, requireHost } from '../auth/session.js';
 import { withFreshShareCode } from '../share-code.js';
-import type { List, ListSummary, Store } from '../store/store.js';
+import type { Item, List, ListSummary, Store } from '../store/store.js';
 
 // Corpo que não é um objeto JSON (array, texto solto...)
 const NOT_AN_OBJECT = { error: 'Envie os dados como um objeto JSON.' };
@@ -49,7 +49,30 @@ const deleteListBody = z.object(
   NOT_AN_OBJECT,
 );
 
+// Campos editáveis do Item, com as mesmas regras do banco
+const NEEDED_ERROR = 'Informe a quantidade: um número inteiro de 1 a 999.';
+const itemFields = {
+  name: z
+    .string({ error: 'Informe o nome.' })
+    .trim()
+    .min(1, 'Informe o nome.')
+    .max(120, 'O nome pode ter até 120 caracteres.'),
+  needed: z.number({ error: NEEDED_ERROR }).int(NEEDED_ERROR).min(1, NEEDED_ERROR).max(999, NEEDED_ERROR),
+  description: optionalText(500, 'A descrição'),
+};
+
+const createItemBody = z.object({ ...itemFields, description: itemFields.description.default(null) }, NOT_AN_OBJECT);
+
+// No PATCH, só muda o que vier; null apaga a descrição
+const updateItemBody = z.object(itemFields, NOT_AN_OBJECT).partial();
+
+const moveItemBody = z.object(
+  { direction: z.union([z.literal(-1), z.literal(1)], { error: 'Informe a direção: -1 para subir ou 1 para descer.' }) },
+  NOT_AN_OBJECT,
+);
+
 const NOT_FOUND = { error: 'Lista não encontrada.' };
+const ITEM_NOT_FOUND = { error: 'Item não encontrado.' };
 
 // Valida o corpo; em caso de erro, responde 400 com a primeira mensagem e devolve null
 function parseBody<T>(schema: z.ZodType<T>, req: Request, res: Response): T | null {
@@ -60,7 +83,10 @@ function parseBody<T>(schema: z.ZodType<T>, req: Request, res: Response): T | nu
 }
 
 // Rotas do Host: exigem sessão e só enxergam as Lists do próprio Host
-export function hostRouter(store: Store, { publicBaseUrl, maxListsPerHost }: { publicBaseUrl: string; maxListsPerHost: number }) {
+export function hostRouter(
+  store: Store,
+  { publicBaseUrl, maxListsPerHost, maxItemsPerList }: { publicBaseUrl: string; maxListsPerHost: number; maxItemsPerList: number },
+) {
   const router = Router();
 
   const toResponse = (list: List) => ({
@@ -81,12 +107,31 @@ export function hostRouter(store: Store, { publicBaseUrl, maxListsPerHost }: { p
     completeItemCount: list.completeItemCount,
   });
 
+  const toItemResponse = (item: Item) => ({
+    id: item.id,
+    listId: item.listId,
+    name: item.name,
+    needed: item.needed,
+    description: item.description,
+    createdAt: item.createdAt.toISOString(),
+  });
+
   // A List do id da rota, se for do Host da sessão. List de outro Host responde igual a inexistente.
   async function ownList(req: Request, res: Response): Promise<List | null> {
     const id = req.params.id as string;
     const list = z.uuid().safeParse(id).success ? await store.findList(id) : null;
     if (list && list.hostId === currentHost(res).id) return list;
     res.status(404).json(NOT_FOUND);
+    return null;
+  }
+
+  // O Item do id da rota, se a List dele for do Host da sessão. Item de outro Host responde igual a inexistente.
+  async function ownItem(req: Request, res: Response): Promise<Item | null> {
+    const id = req.params.id as string;
+    const item = z.uuid().safeParse(id).success ? await store.findItem(id) : null;
+    const list = item ? await store.findList(item.listId) : null;
+    if (item && list && list.hostId === currentHost(res).id) return item;
+    res.status(404).json(ITEM_NOT_FOUND);
     return null;
   }
 
@@ -133,6 +178,46 @@ export function hostRouter(store: Store, { publicBaseUrl, maxListsPerHost }: { p
       return;
     }
     await store.deleteList(list.id);
+    res.status(204).end();
+  });
+
+  router.post('/api/lists/:id/items', requireHost(store), async (req, res) => {
+    const list = await ownList(req, res);
+    if (!list) return;
+    const fields = parseBody(createItemBody, req, res);
+    if (!fields) return;
+    // Checagem no Node: duas criações simultâneas podem passar do limite (risco aceito)
+    if ((await store.itemsOfList(list.id)).length >= maxItemsPerList) {
+      res.status(409).json({ error: `A lista atingiu o limite de ${maxItemsPerList} Items. Apague um para adicionar outro.` });
+      return;
+    }
+    const item = await store.createItem({ ...fields, listId: list.id });
+    res.status(201).json(toItemResponse(item));
+  });
+
+  router.patch('/api/items/:id', requireHost(store), async (req, res) => {
+    const item = await ownItem(req, res);
+    if (!item) return;
+    const changes = parseBody(updateItemBody, req, res);
+    if (!changes) return;
+    const updated = await store.updateItem(item.id, changes);
+    if (updated) res.json(toItemResponse(updated));
+    else res.status(404).json(ITEM_NOT_FOUND);
+  });
+
+  router.delete('/api/items/:id', requireHost(store), async (req, res) => {
+    const item = await ownItem(req, res);
+    if (!item) return;
+    await store.deleteItem(item.id);
+    res.status(204).end();
+  });
+
+  router.post('/api/items/:id/move', requireHost(store), async (req, res) => {
+    const item = await ownItem(req, res);
+    if (!item) return;
+    const body = parseBody(moveItemBody, req, res);
+    if (!body) return;
+    await store.moveItem(item.id, body.direction);
     res.status(204).end();
   });
 

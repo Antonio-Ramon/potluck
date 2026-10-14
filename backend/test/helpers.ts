@@ -32,6 +32,7 @@ export function testConfig(overrides: Partial<Config> = {}): Config {
     sessionSecret: 'segredo-de-teste',
     google: null,
     maxListsPerHost: 5,
+    maxItemsPerList: 100,
     ...overrides,
   };
 }
