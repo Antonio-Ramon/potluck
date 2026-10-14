@@ -32,6 +32,14 @@ const itemNotFound: OpenAPIV3.ResponseObject = {
   content: { 'application/json': errorBody },
 };
 
+// Proteção dos Claims (regra 11): baixar o Needed abaixo do Claimed ou apagar Item com Claims
+const claimsProtected: OpenAPIV3.ResponseObject = {
+  description:
+    'O Item tem Claims: "Já há X unidade(s) escolhida(s). Cancele as escolhas antes." ' +
+    '(Needed abaixo do Claimed, ou Item com Claims apagado). Renomear e editar a descrição são livres.',
+  content: { 'application/json': errorBody },
+};
+
 const itemIdParam: OpenAPIV3.ParameterObject = {
   name: 'id',
   in: 'path',
@@ -401,13 +409,20 @@ export const openApiDocument: OpenAPIV3.Document = {
           '401': unauthorized,
           '403': forbiddenOrigin,
           '404': itemNotFound,
+          '409': claimsProtected,
         },
       },
       delete: {
         tags: ['Items'],
         summary: 'Apaga o Item',
         security: [{ session: [] }],
-        responses: { '204': { description: 'Item apagado' }, '401': unauthorized, '403': forbiddenOrigin, '404': itemNotFound },
+        responses: {
+          '204': { description: 'Item apagado' },
+          '401': unauthorized,
+          '403': forbiddenOrigin,
+          '404': itemNotFound,
+          '409': claimsProtected,
+        },
       },
     },
     '/api/items/{id}/move': {
@@ -441,6 +456,62 @@ export const openApiDocument: OpenAPIV3.Document = {
         summary: 'List vista pelo Guest',
         description: 'Sem login: basta o Share link. Traz o cabeçalho da List e os Items na ordem do Guest.',
         responses: { '200': { description: 'A List', content: json('PublicList') }, '404': publicListNotFound },
+      },
+    },
+    '/api/public/lists/{shareCode}/items/{itemId}/claims': {
+      parameters: [shareCodeParam, { name: 'itemId', in: 'path', required: true, schema: { type: 'string', format: 'uuid' } }],
+      post: {
+        tags: ['Público'],
+        summary: 'Guest faz um Claim',
+        description:
+          'Sem login. O Guest vai levar `quantity` unidades do Item. Claimed nunca passa do Needed, nem com Claims simultâneos. ' +
+          'Claims com o mesmo Guest name no mesmo Item (ignorando maiúsculas, acentos e espaços extras) viram um chip só, ' +
+          'com o nome do primeiro. O `cancelToken` volta só nesta resposta (o servidor guarda só o hash SHA-256): ' +
+          'guarde-o no aparelho para a Reduction e a Cancellation.',
+        requestBody: {
+          required: true,
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                properties: {
+                  guestName: { type: 'string', minLength: 2, maxLength: 80, description: 'Guest name, sem os espaços extras' },
+                  quantity: { type: 'integer', minimum: 1, description: 'No máximo o Remaining do Item' },
+                },
+                required: ['guestName', 'quantity'],
+              },
+            },
+          },
+        },
+        responses: {
+          '201': {
+            description: 'Claim criado',
+            content: {
+              'application/json': {
+                schema: {
+                  type: 'object',
+                  properties: {
+                    claimId: { type: 'string', format: 'uuid' },
+                    cancelToken: { type: 'string', description: 'Token de Cancellation; não é devolvido de novo' },
+                  },
+                  required: ['claimId', 'cancelToken'],
+                },
+              },
+            },
+          },
+          '400': badRequest,
+          '403': forbiddenOrigin,
+          '404': {
+            description: `${publicListNotFound.description}, ou Item inexistente ou de outra List: "Item não encontrado."`,
+            content: { 'application/json': errorBody },
+          },
+          '409': {
+            description:
+              'Quantidade acima do Remaining: "Quantidade indisponível. Restam apenas X unidade(s)."; ' +
+              'ou List Closed: "Esta lista foi encerrada."',
+            content: { 'application/json': errorBody },
+          },
+        },
       },
     },
     '/api/lists/{id}/cover': {

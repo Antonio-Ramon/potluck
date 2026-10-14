@@ -5,7 +5,7 @@ import type TestAgent from 'supertest/lib/agent.js';
 import { describe, expect, it } from 'vitest';
 import { createMemoryImageStorage } from '../src/images/memory.js';
 import { createMemoryStore } from '../src/store/memory.js';
-import type { ItemStatus, Store } from '../src/store/store.js';
+import type { Store } from '../src/store/store.js';
 import { TEST_BASE_URL, buildTestApp, signInAsHost } from './helpers.js';
 
 // Escritas precisam vir da origem do app (checagem de Origin)
@@ -41,21 +41,18 @@ async function createItem(host: TestAgent, listId: string, body: Record<string, 
 
 const itemNames = (body: PublicList) => body.items.map((i) => i.name);
 
-// Store que finge Claims em alguns Items (os Claims ainda não existem no Store):
-// `claimed` diz quantas unidades de cada Item, pelo nome, já foram escolhidas.
-function storeWithClaims(claimed: Record<string, number>): Store {
-  const store = createMemoryStore();
-  return {
-    ...store,
-    async itemStatusesOfList(listId) {
-      return (await store.itemStatusesOfList(listId)).map((item): ItemStatus => {
-        const quantity = claimed[item.name] ?? 0;
-        if (!quantity) return item;
-        const group = { guestName: 'Maria', guestNameKey: 'maria', quantity, claims: [{ id: `claim-${item.id}`, quantity }] };
-        return { ...item, claimed: quantity, remaining: item.needed - quantity, groups: [group] };
-      });
-    },
-  };
+// A Maria faz Claims pela rota do Guest: `claimed` diz quantas unidades de cada Item, pelo nome, ela escolhe.
+async function claimAsMaria(guest: ReturnType<typeof request>, shareCode: string, claimed: Record<string, number>) {
+  const list = (await guest.get(`/api/public/lists/${shareCode}`)).body as PublicList;
+  for (const item of list.items) {
+    const quantity = claimed[item.name];
+    if (!quantity) continue;
+    const res = await guest
+      .post(`/api/public/lists/${shareCode}/items/${item.id}/claims`)
+      .set(ORIGIN)
+      .send({ guestName: 'Maria', quantity });
+    expect(res.status).toBe(201);
+  }
 }
 
 describe('GET /api/public/lists/:shareCode', () => {
@@ -121,8 +118,9 @@ describe('GET /api/public/lists/:shareCode', () => {
   });
 
   it('mostra Needed, Claimed, Remaining e os chips de Guest name', async () => {
-    const { host, list, guest } = await setup(storeWithClaims({ Copos: 2 }));
+    const { host, list, guest } = await setup();
     await createItem(host, list.id, { name: 'Copos', needed: 6 });
+    await claimAsMaria(guest, list.shareCode, { Copos: 2 });
 
     const res = await guest.get(`/api/public/lists/${list.shareCode}`);
     expect(res.status).toBe(200);
@@ -146,10 +144,11 @@ describe('GET /api/public/lists/:shareCode', () => {
   });
 
   it('Items com Remaining > 0 primeiro e depois os Complete, cada grupo na ordem do Host', async () => {
-    const { host, list, guest } = await setup(storeWithClaims({ Copos: 2, Talheres: 1, Panela: 1 }));
+    const { host, list, guest } = await setup();
     for (const [name, needed] of [['Copos', 2], ['Pratos', 3], ['Talheres', 4], ['Panela', 1], ['Tapete', 1]] as const) {
       await createItem(host, list.id, { name, needed });
     }
+    await claimAsMaria(guest, list.shareCode, { Copos: 2, Talheres: 1, Panela: 1 });
 
     const res = await guest.get(`/api/public/lists/${list.shareCode}`);
     expect(res.status).toBe(200);
@@ -208,8 +207,9 @@ describe('GET /api/public/lists/:shareCode', () => {
   });
 
   it('não expõe host_id, e-mail do Host nem hash de token', async () => {
-    const { store, host, list, guest } = await setup(storeWithClaims({ Copos: 1 }));
+    const { store, host, list, guest } = await setup();
     await createItem(host, list.id, { name: 'Copos', needed: 2 });
+    await claimAsMaria(guest, list.shareCode, { Copos: 1 });
     const owner = (await store.findList(list.id))!;
 
     const res = await guest.get(`/api/public/lists/${list.shareCode}`);

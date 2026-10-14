@@ -4,6 +4,7 @@ import { currentHost, requireHost } from '../auth/session.js';
 import { coverImagePath, itemImagePath, listImagesPrefix, type ImageStorage } from '../images/storage.js';
 import { receiveImage } from '../images/upload.js';
 import { withFreshShareCode } from '../share-code.js';
+import { DataRuleError } from '../store/errors.js';
 import type { Item, List, ListSummary, Store } from '../store/store.js';
 
 // Corpo que não é um objeto JSON (array, texto solto...)
@@ -82,6 +83,20 @@ function parseBody<T>(schema: z.ZodType<T>, req: Request, res: Response): T | nu
   if (parsed.success) return parsed.data;
   res.status(400).json({ error: parsed.error.issues[0]!.message });
   return null;
+}
+
+// Escrita recusada por uma regra de dados do banco (ex.: proteção dos Claims)
+const REFUSED = Symbol('refused');
+
+// Roda a escrita no Store; se o banco recusar por uma regra de dados, responde 409 com a mensagem dele
+async function refusedByDataRule<T>(res: Response, write: () => Promise<T>): Promise<T | typeof REFUSED> {
+  try {
+    return await write();
+  } catch (error) {
+    if (!(error instanceof DataRuleError)) throw error;
+    res.status(409).json({ error: error.message });
+    return REFUSED;
+  }
 }
 
 // Rotas do Host: exigem sessão e só enxergam as Lists do próprio Host
@@ -210,7 +225,8 @@ export function hostRouter(
     if (!item) return;
     const changes = parseBody(updateItemBody, req, res);
     if (!changes) return;
-    const updated = await store.updateItem(item.id, changes);
+    const updated = await refusedByDataRule(res, () => store.updateItem(item.id, changes));
+    if (updated === REFUSED) return;
     if (updated) res.json(toItemResponse(updated));
     else res.status(404).json(ITEM_NOT_FOUND);
   });
@@ -218,7 +234,7 @@ export function hostRouter(
   router.delete('/api/items/:id', requireHost(store), async (req, res) => {
     const item = await ownItem(req, res);
     if (!item) return;
-    await store.deleteItem(item.id);
+    if ((await refusedByDataRule(res, () => store.deleteItem(item.id))) === REFUSED) return;
     // A imagem sai depois do Item: se o banco recusar apagar o Item, ela continua valendo
     if (item.imagePath) await images.remove([item.imagePath]);
     res.status(204).end();

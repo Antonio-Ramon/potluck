@@ -20,8 +20,9 @@ export interface Store {
   // Items da List na ordem definida pelo Host
   itemsOfList(listId: string): Promise<Item[]>;
   findItem(id: string): Promise<Item | null>;
-  // Devolve null se o Item não existe
+  // Devolve null se o Item não existe. Lança ClaimsProtectedError se o Needed ficaria abaixo do Claimed.
   updateItem(id: string, changes: ItemChanges): Promise<Item | null>;
+  // Lança ClaimsProtectedError se o Item tem Claims
   deleteItem(id: string): Promise<void>;
   // Troca a posição com o vizinho na direção (-1 = subir, 1 = descer); na ponta, não faz nada
   moveItem(id: string, direction: MoveDirection): Promise<void>;
@@ -30,6 +31,11 @@ export interface Store {
   findListByShareCode(shareCode: string): Promise<List | null>;
   // Items da List com Claimed, Remaining e chips por Guest name, na ordem do Host (a view item_status)
   itemStatusesOfList(listId: string): Promise<ItemStatus[]>;
+
+  // Claim atômico (a função claim_item): confere e grava sem intervalo, então Claimed nunca passa do Needed.
+  // Grava o Guest name limpo e a chave do chip. Devolve o id do Claim.
+  // Lança ItemNotFoundError (Item inexistente ou de outra List), ListClosedError ou QuantityUnavailableError.
+  claimItem(input: NewClaim): Promise<string>;
   // Grava o caminho da capa no Storage (null = sem capa). Devolve null se a List não existe
   setListCover(id: string, path: string | null): Promise<List | null>;
   // Grava o caminho da imagem do Item no Storage (null = sem imagem). Devolve null se o Item não existe
@@ -127,4 +133,15 @@ export interface ItemStatus extends Item {
   remaining: number;
   // Do chip mais antigo para o mais novo
   groups: ClaimGroup[];
+}
+
+// Claim feito pelo Guest (os dados de entrada da função claim_item)
+export interface NewClaim {
+  listId: string;
+  itemId: string;
+  // Como o Guest digitou: o Store grava limpo (sem espaços extras) e calcula a chave do chip
+  guestName: string;
+  quantity: number;
+  // SHA-256 do token de Cancellation; o token em si nunca chega ao Store
+  cancelTokenHash: string;
 }

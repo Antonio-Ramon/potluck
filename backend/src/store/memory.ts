@@ -1,6 +1,21 @@
 import { randomUUID } from 'node:crypto';
 import { ShareCodeTakenError } from '../share-code.js';
 import type { Host, Item, List, Store } from './store.js';
+import { cleanGuestName, guestNameKey, guestNameLength } from '../guest-name.js';
+import { ClaimsProtectedError, ItemNotFoundError, ListClosedError, QuantityUnavailableError } from './errors.js';
+import type { ClaimGroup, ItemStatus } from './store.js';
+
+// Linha da tabela claims
+interface Claim {
+  id: string;
+  listId: string;
+  itemId: string;
+  guestName: string;
+  guestNameKey: string;
+  quantity: number;
+  cancelTokenHash: string;
+  createdAt: Date;
+}
 
 // Armazenamento em memória: precisa seguir as mesmas regras do banco real.
 export function createMemoryStore(): Store {
@@ -8,6 +23,8 @@ export function createMemoryStore(): Store {
   // Ordem de inserção = ordem de criação (o Map preserva)
   const lists = new Map<string, List>();
   const items = new Map<string, Item>();
+  // Ordem de inserção = ordem de criação, que desempata Claims feitos no mesmo milissegundo
+  const claims = new Map<string, Claim>();
 
   const copyList = (list: List): List => ({ ...list });
   const copyItem = (item: Item): Item => ({ ...item });
@@ -15,6 +32,27 @@ export function createMemoryStore(): Store {
   // Items da List na ordem do Host (sort_order crescente), sem copiar
   const sortedItems = (listId: string) =>
     [...items.values()].filter((i) => i.listId === listId).sort((a, b) => a.sortOrder - b.sortOrder);
+
+  // Claims do Item, do mais antigo para o mais novo, e a soma deles (Claimed)
+  const claimsOf = (itemId: string) => [...claims.values()].filter((c) => c.itemId === itemId);
+  const claimedOf = (itemId: string) => claimsOf(itemId).reduce((sum, c) => sum + c.quantity, 0);
+
+  // Mesmo efeito da view item_status: Claimed, Remaining e os chips agrupados por Guest name
+  const statusOf = (item: Item): ItemStatus => {
+    const groups = new Map<string, ClaimGroup>();
+    for (const claim of claimsOf(item.id)) {
+      let group = groups.get(claim.guestNameKey);
+      if (!group) {
+        // O primeiro Claim do grupo dá o nome do chip e a posição dele
+        group = { guestName: claim.guestName, guestNameKey: claim.guestNameKey, quantity: 0, claims: [] };
+        groups.set(claim.guestNameKey, group);
+      }
+      group.quantity += claim.quantity;
+      group.claims.push({ id: claim.id, quantity: claim.quantity });
+    }
+    const claimed = claimedOf(item.id);
+    return { ...copyItem(item), claimed, remaining: item.needed - claimed, groups: [...groups.values()] };
+  };
 
   // Só copia os campos definidos (undefined não muda)
   const definedOnly = (changes: object) => Object.fromEntries(Object.entries(changes).filter(([, v]) => v !== undefined));
@@ -41,11 +79,15 @@ export function createMemoryStore(): Store {
     },
 
     async listsOfHost(hostId) {
-      // Sem Claims ainda, nenhum Item está Complete (Needed é no mínimo 1)
       return [...lists.values()]
         .filter((l) => l.hostId === hostId)
         .reverse()
-        .map((l) => ({ ...copyList(l), itemCount: sortedItems(l.id).length, completeItemCount: 0 }));
+        .map((l) => {
+          const listItems = sortedItems(l.id);
+          // Complete: Remaining = 0
+          const completeItemCount = listItems.filter((i) => claimedOf(i.id) >= i.needed).length;
+          return { ...copyList(l), itemCount: listItems.length, completeItemCount };
+        });
     },
 
     async findList(id) {
@@ -65,6 +107,8 @@ export function createMemoryStore(): Store {
       lists.delete(id);
       // Mesmo efeito do `on delete cascade` em items.list_id
       for (const item of [...items.values()]) if (item.listId === id) items.delete(item.id);
+      // Mesmo efeito do `on delete cascade` em claims.list_id
+      for (const claim of [...claims.values()]) if (claim.listId === id) claims.delete(claim.id);
     },
 
     async createItem(input) {
@@ -91,17 +135,23 @@ export function createMemoryStore(): Store {
       return item ? copyItem(item) : null;
     },
 
-    // A proteção dos Claims (Needed >= Claimed) entra junto com os Claims
     async updateItem(id, changes) {
       const item = items.get(id);
       if (!item) return null;
+      // Mesmo efeito do trigger items_guard_needed: o Needed só desce até o Claimed
+      if (changes.needed !== undefined && changes.needed < item.needed) {
+        const claimed = claimedOf(id);
+        if (changes.needed < claimed) throw new ClaimsProtectedError(claimed);
+      }
       const updated: Item = { ...item, ...definedOnly(changes) };
       items.set(id, updated);
       return copyItem(updated);
     },
 
-    // Item com Claims não pode ser apagado: a checagem entra junto com os Claims
     async deleteItem(id) {
+      // Mesmo efeito da FK claims.item_id: Item com Claims não pode ser apagado
+      const claimed = claimedOf(id);
+      if (claimed > 0) throw new ClaimsProtectedError(claimed);
       items.delete(id);
     },
 
@@ -120,9 +170,35 @@ export function createMemoryStore(): Store {
       return list ? copyList(list) : null;
     },
 
-    // Mesmo efeito da view item_status. Sem Claims ainda: Claimed é 0 e não há chips.
     async itemStatusesOfList(listId) {
-      return sortedItems(listId).map((item) => ({ ...copyItem(item), claimed: 0, remaining: item.needed, groups: [] }));
+      return sortedItems(listId).map(statusOf);
+    },
+
+    // Mesmo efeito da função claim_item. Sem nenhum await entre conferir e gravar,
+    // dois Claims simultâneos não se intercalam (o papel do `for update` no banco).
+    async claimItem({ listId, itemId, guestName, quantity, cancelTokenHash }) {
+      const item = items.get(itemId);
+      if (!item || item.listId !== listId) throw new ItemNotFoundError();
+      if (lists.get(listId)?.closedAt) throw new ListClosedError();
+      const remaining = item.needed - claimedOf(itemId);
+      if (quantity < 1 || quantity > remaining) throw new QuantityUnavailableError(remaining);
+      const name = cleanGuestName(guestName);
+      // Mesmo efeito dos checks em claims.guest_name (char_length) e claims.quantity (int)
+      const nameLength = guestNameLength(name);
+      if (nameLength < 2 || nameLength > 80) throw new Error('O Guest name precisa ter de 2 a 80 caracteres');
+      if (!Number.isInteger(quantity)) throw new Error('A quantidade do Claim precisa ser inteira');
+      const claim: Claim = {
+        id: randomUUID(),
+        listId,
+        itemId,
+        guestName: name,
+        guestNameKey: guestNameKey(guestName),
+        quantity,
+        cancelTokenHash,
+        createdAt: new Date(),
+      };
+      claims.set(claim.id, claim);
+      return claim.id;
     },
 
     async setListCover(id, path) {
