@@ -1,0 +1,108 @@
+@if (loadError(); as error) {
+  @if (error.gone) {
+    <nz-alert nzType="warning" nzShowIcon [nzMessage]="error.message" />
+  } @else {
+    <nz-alert nzType="error" nzShowIcon [nzMessage]="error.message" [nzDescription]="retry" />
+    <ng-template #retry>
+      <button nz-button nzSize="small" (click)="load()">Tentar de novo</button>
+    </ng-template>
+  }
+} @else if (list(); as list) {
+  <header class="list-header">
+    @if (list.cover_url) {
+      <img class="cover" [src]="list.cover_url" alt="" />
+    }
+    <h1 nz-typography>{{ list.title }}</h1>
+    @if (list.event_at) {
+      <p class="event-at">{{ list.event_at | date: "EEEE, d 'de' MMMM 'às' HH:mm" }}</p>
+    }
+    @if (list.location) {
+      <p><span nz-typography nzType="secondary">Local:</span> {{ list.location }}</p>
+    }
+    @if (list.message) {
+      <p class="message">{{ list.message }}</p>
+    }
+    <p class="greeting">
+      @if (guestName(); as name) {
+        Olá, {{ name }} ·
+        <button nz-button nzType="link" class="inline-link" (click)="askName('change')">trocar</button>
+      } @else {
+        <button nz-button nzType="link" class="inline-link" (click)="askName('change')">Informar meu nome</button>
+      }
+    </p>
+  </header>
+
+  @for (item of list.items; track item.id) {
+    <nz-card class="item-card">
+      @if (item.image_url) {
+        <img class="item-image" [src]="item.image_url" [alt]="item.name" />
+      }
+      <div class="item-title">
+        <strong class="item-name">{{ item.name }}</strong>
+        @if (item.quantity_remaining === 0) {
+          <nz-tag nzColor="success">Completo ✓</nz-tag>
+        }
+      </div>
+      @if (item.description) {
+        <p nz-typography nzType="secondary" class="description">{{ item.description }}</p>
+      }
+      <div class="progress">
+        {{ item.quantity_claimed }} de {{ item.quantity_needed }} já escolhido(s)
+        <nz-progress [nzPercent]="percent(item)" [nzShowInfo]="false" />
+      </div>
+      @if (item.groups.length) {
+        <div class="chips">
+          @for (group of item.groups; track group.guest_name_key) {
+            <nz-tag class="chip">{{ group.guest_name }} ({{ group.quantity }})</nz-tag>
+          }
+        </div>
+      }
+
+      @if (claimingId() === item.id) {
+        <app-claim-form
+          [remaining]="item.quantity_remaining"
+          [busy]="claimBusy()"
+          [error]="claimError()"
+          (confirmed)="confirmClaim(item, $event)"
+          (cancelled)="closeClaim()"
+        />
+      } @else if (item.quantity_remaining > 0) {
+        <div class="claim-action">
+          <button nz-button nzType="primary" (click)="startClaim(item)">Vou levar</button>
+        </div>
+      }
+    </nz-card>
+  } @empty {
+    <nz-empty [nzNotFoundContent]="emptyText">
+      <ng-template #emptyText>Esta lista ainda não tem itens.</ng-template>
+    </nz-empty>
+  }
+
+  <nz-modal
+    [(nzVisible)]="askingName"
+    nzTitle="Como você se chama?"
+    [nzOkText]="nameAsk() === 'change' ? 'Salvar' : 'Continuar'"
+    [nzCancelText]="nameAsk() === 'open' ? 'Só quero olhar' : 'Cancelar'"
+    [nzOkDisabled]="!nameValid()"
+    (nzOnOk)="saveName()"
+    (nzOnCancel)="skipName()"
+  >
+    <ng-container *nzModalContent>
+      <form class="name-form" (ngSubmit)="saveName()">
+        <label for="guest-name">Seu nome aparece para todos com o link, junto do que você vai levar.</label>
+        <input
+          id="guest-name"
+          name="guestName"
+          nz-input
+          autocomplete="name"
+          placeholder="Ex.: Maria"
+          [ngModel]="nameDraft()"
+          (ngModelChange)="nameDraft.set($event)"
+        />
+        <span nz-typography nzType="secondary" class="hint">De 2 a 80 caracteres. Fica salvo neste aparelho.</span>
+      </form>
+    </ng-container>
+  </nz-modal>
+} @else {
+  <nz-card [nzLoading]="true" />
+}

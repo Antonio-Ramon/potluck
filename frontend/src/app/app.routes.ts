@@ -22,6 +22,11 @@ export const routes: Routes = [
     loadComponent: () => import('./pages/list-editor/list-editor-page').then((m) => m.ListEditorPage),
   },
   {
+    path: 'l/:shareCode',
+    title: 'Lista · Potluck',
+    loadComponent: () => import('./pages/guest-list/guest-list-page').then((m) => m.GuestListPage),
+  },
+  {
     path: 'privacidade',
     title: 'Privacidade · Potluck',
     loadComponent: () => import('./pages/privacy/privacy-page').then((m) => m.PrivacyPage),
