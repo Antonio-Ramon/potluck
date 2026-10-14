@@ -618,6 +618,27 @@ export const openApiDocument: OpenAPIV3.Document = {
         },
       },
     },
+    '/sse/lists/{shareCode}': {
+      parameters: [shareCodeParam],
+      get: {
+        tags: ['Tempo real'],
+        summary: 'Stream SSE da List',
+        description:
+          'Sem login: basta o Share link (Guest e Host usam o mesmo stream). Vai direto ao Cloud Run, sem passar pela Vercel; ' +
+          'o CORS libera só a origem `CORS_ORIGIN`, e só nas rotas `/sse/*`.\n\n' +
+          'Ao conectar, envia um evento `message` com o estado completo da List (o mesmo formato de ' +
+          '`GET /api/public/lists/{shareCode}`). A cada Claim, Reduction, Cancellation ou edição do Host, envia o novo estado ' +
+          'completo; mudanças seguidas na mesma List se juntam numa janela de ~200 ms. A cada 25 s, envia o comentário `: ping`. ' +
+          'Se o Share link for trocado ou a List for apagada, o stream é encerrado (a reconexão recebe `404`).',
+        responses: {
+          '200': {
+            description: 'Stream de eventos: `data: <PublicList em JSON>` a cada estado, e `: ping` para manter a conexão',
+            content: { 'text/event-stream': { schema: { type: 'string' } } },
+          },
+          '404': publicListNotFound,
+        },
+      },
+    },
     '/api/claims/{id}/reduce': {
       parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string', format: 'uuid' } }],
       post: {

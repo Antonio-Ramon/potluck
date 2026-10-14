@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { ShareCodeTakenError } from '../share-code.js';
-import type { Claim, Host, Item, List, Store } from './store.js';
+import type { Claim, Host, Item, List, ListChangeListener, Store } from './store.js';
 import { cleanGuestName, guestNameKey, guestNameLength } from '../guest-name.js';
 import {
   ClaimNotFoundError,
@@ -25,6 +25,18 @@ export function createMemoryStore(): Store {
   const items = new Map<string, Item>();
   // Ordem de inserção = ordem de criação, que desempata Claims feitos no mesmo milissegundo
   const claims = new Map<string, ClaimRow>();
+  // Feed de mudanças: o papel do Realtime do Supabase, que avisa cada linha gravada em lists, items e claims
+  const listeners = new Set<ListChangeListener>();
+  // A gravação já aconteceu: um ouvinte com erro não pode desfazê-la nem impedir os outros
+  const changed = (listId: string) => {
+    for (const listener of [...listeners]) {
+      try {
+        listener(listId);
+      } catch (error) {
+        console.error('Erro ao avisar mudança na List', listId, error);
+      }
+    }
+  };
 
   const copyList = (list: List): List => ({ ...list });
   const copyItem = (item: Item): Item => ({ ...item });
@@ -81,6 +93,7 @@ export function createMemoryStore(): Store {
       if ([...lists.values()].some((l) => l.shareCode === input.shareCode)) throw new ShareCodeTakenError();
       const list: List = { ...input, id: randomUUID(), closedAt: null, coverImagePath: null, createdAt: new Date() };
       lists.set(list.id, list);
+      changed(list.id);
       return copyList(list);
     },
 
@@ -106,15 +119,17 @@ export function createMemoryStore(): Store {
       if (!list) return null;
       const updated: List = { ...list, ...definedOnly(changes) };
       lists.set(id, updated);
+      changed(id);
       return copyList(updated);
     },
 
     async deleteList(id) {
-      lists.delete(id);
+      if (!lists.delete(id)) return;
       // Mesmo efeito do `on delete cascade` em items.list_id
       for (const item of [...items.values()]) if (item.listId === id) items.delete(item.id);
       // Mesmo efeito do `on delete cascade` em claims.list_id
       for (const claim of [...claims.values()]) if (claim.listId === id) claims.delete(claim.id);
+      changed(id);
     },
 
     // Mesmo efeito de `update lists set closed_at = case when closed then coalesce(closed_at, now()) end`
@@ -122,6 +137,7 @@ export function createMemoryStore(): Store {
       const list = lists.get(id);
       if (!list) return null;
       list.closedAt = closed ? (list.closedAt ?? new Date()) : null;
+      changed(id);
       return copyList(list);
     },
 
@@ -133,6 +149,7 @@ export function createMemoryStore(): Store {
       // Mesmo efeito do `unique` em lists.share_code
       if ([...lists.values()].some((l) => l.id !== id && l.shareCode === shareCode)) throw new ShareCodeTakenError();
       list.shareCode = shareCode;
+      changed(id);
       return copyList(list);
     },
 
@@ -148,6 +165,7 @@ export function createMemoryStore(): Store {
         createdAt: new Date(),
       };
       items.set(item.id, item);
+      changed(item.listId);
       return copyItem(item);
     },
 
@@ -170,6 +188,7 @@ export function createMemoryStore(): Store {
       }
       const updated: Item = { ...item, ...definedOnly(changes) };
       items.set(id, updated);
+      changed(updated.listId);
       return copyItem(updated);
     },
 
@@ -177,7 +196,10 @@ export function createMemoryStore(): Store {
       // Mesmo efeito da FK claims.item_id: Item com Claims não pode ser apagado
       const claimed = claimedOf(id);
       if (claimed > 0) throw new ClaimsProtectedError(claimed);
+      const item = items.get(id);
+      if (!item) return;
       items.delete(id);
+      changed(item.listId);
     },
 
     // Mesmo efeito da função move_item do banco
@@ -188,6 +210,7 @@ export function createMemoryStore(): Store {
       const other = siblings[siblings.indexOf(item) + direction];
       if (!other) return; // já está na ponta
       [item.sortOrder, other.sortOrder] = [other.sortOrder, item.sortOrder];
+      changed(item.listId);
     },
 
     async findListByShareCode(shareCode) {
@@ -223,6 +246,7 @@ export function createMemoryStore(): Store {
         createdAt: new Date(),
       };
       claims.set(claim.id, claim);
+      changed(listId);
       return claim.id;
     },
 
@@ -245,12 +269,14 @@ export function createMemoryStore(): Store {
       }
       if (claim.quantity > 1) claim.quantity -= 1;
       else claims.delete(claimId);
+      changed(claim.listId);
     },
 
     async setListCover(id, path) {
       const list = lists.get(id);
       if (!list) return null;
       list.coverImagePath = path;
+      changed(id);
       return copyList(list);
     },
 
@@ -258,7 +284,15 @@ export function createMemoryStore(): Store {
       const item = items.get(id);
       if (!item) return null;
       item.imagePath = path;
+      changed(item.listId);
       return copyItem(item);
+    },
+
+    subscribeToChanges(listener) {
+      // Embrulha para a mesma função poder assinar duas vezes e cancelar cada assinatura em separado
+      const subscription: ListChangeListener = (listId) => listener(listId);
+      listeners.add(subscription);
+      return () => listeners.delete(subscription);
     },
   };
 }

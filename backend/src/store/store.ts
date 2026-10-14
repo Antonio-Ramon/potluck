@@ -53,7 +53,14 @@ export interface Store {
   setListCover(id: string, path: string | null): Promise<List | null>;
   // Grava o caminho da imagem do Item no Storage (null = sem imagem). Devolve null se o Item não existe
   setItemImage(id: string, path: string | null): Promise<Item | null>;
+
+  // Feed de mudanças: avisa o id da List a cada gravação nela, nos seus Items ou nos seus Claims
+  // (inclusive quando a List é apagada ou troca de Share code). Em memória, avisa a cada método que grava;
+  // no Supabase, vem do Realtime (`postgres_changes` em lists, items e claims). Devolve a função que cancela.
+  subscribeToChanges(listener: ListChangeListener): () => void;
 }
+
+export type ListChangeListener = (listId: string) => void;
 
 // O que o login com Google entrega sobre a pessoa
 export interface GoogleProfile {

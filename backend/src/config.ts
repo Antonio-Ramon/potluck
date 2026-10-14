@@ -15,6 +15,7 @@ const envSchema = z
     GOOGLE_CLIENT_SECRET: z.string().min(1).optional(),
     SESSION_SECRET: z.string().min(32).optional(),
     PUBLIC_BASE_URL: z.url().optional(),
+    CORS_ORIGIN: z.url().optional(),
     MAX_LISTS_PER_HOST: z.coerce.number().int().min(1).default(5),
     MAX_ITEMS_PER_LIST: z.coerce.number().int().min(1).default(100),
   })
@@ -58,6 +59,8 @@ export interface Config {
   store: StoreConfig;
   // Origem pública do app (Vercel): destino do callback do OAuth e única origem aceita em escritas
   publicBaseUrl: string;
+  // Única origem liberada no CORS, e só nas rotas /sse/* (o SSE vai direto ao Cloud Run). Padrão: a do PUBLIC_BASE_URL
+  corsOrigin: string;
   sessionSecret: string;
   // null quando o login com Google não está configurado (só em desenvolvimento)
   google: GoogleConfig | null;
@@ -74,6 +77,7 @@ export function loadConfig(env: NodeJS.ProcessEnv): Config {
     throw new ConfigError(`Configuração inválida:\n${lines.join('\n')}`);
   }
   const vars = parsed.data;
+  const publicBaseUrl = new URL(vars.PUBLIC_BASE_URL ?? DEV_PUBLIC_BASE_URL).origin;
   return {
     port: vars.PORT,
     production: vars.NODE_ENV === 'production',
@@ -83,7 +87,8 @@ export function loadConfig(env: NodeJS.ProcessEnv): Config {
       vars.STORE_DRIVER === 'supabase'
         ? { driver: 'supabase', url: vars.SUPABASE_URL!, secretKey: vars.SUPABASE_SECRET_KEY! }
         : { driver: 'memory' },
-    publicBaseUrl: new URL(vars.PUBLIC_BASE_URL ?? DEV_PUBLIC_BASE_URL).origin,
+    publicBaseUrl,
+    corsOrigin: vars.CORS_ORIGIN ? new URL(vars.CORS_ORIGIN).origin : publicBaseUrl,
     sessionSecret: vars.SESSION_SECRET ?? DEV_SESSION_SECRET,
     google:
       vars.GOOGLE_CLIENT_ID && vars.GOOGLE_CLIENT_SECRET

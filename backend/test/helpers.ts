@@ -2,6 +2,7 @@ import { Strategy } from 'passport';
 import type { Request } from 'express';
 import type TestAgent from 'supertest/lib/agent.js';
 import { createApp } from '../src/app.js';
+import type { RealtimeTimings } from '../src/realtime.js';
 import { createMemoryStore } from '../src/store/memory.js';
 import type { Config } from '../src/config.js';
 import { createMemoryImageStorage } from '../src/images/memory.js';
@@ -31,6 +32,7 @@ export function testConfig(overrides: Partial<Config> = {}): Config {
     enableApiDocs: true,
     store: { driver: 'memory' },
     publicBaseUrl: TEST_BASE_URL,
+    corsOrigin: TEST_BASE_URL,
     sessionSecret: 'segredo-de-teste',
     google: null,
     maxListsPerHost: 5,
@@ -44,8 +46,9 @@ export function buildTestApp(
   overrides: Partial<Config> = {},
   store: Store = createMemoryStore(),
   images: ImageStorage = createMemoryImageStorage(),
+  realtimeTimings: Partial<RealtimeTimings> = {},
 ) {
-  return createApp({ config: testConfig(overrides), store, googleStrategy: new FakeGoogleStrategy(), images });
+  return createApp({ config: testConfig(overrides), store, googleStrategy: new FakeGoogleStrategy(), images, realtimeTimings });
 }
 
 // Inicia uma sessão de Host no agent, passando pelo callback de login de verdade.

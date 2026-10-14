@@ -6,10 +6,13 @@ import { sessionMiddleware } from './auth/session.js';
 import type { Config } from './config.js';
 import type { ImageStorage } from './images/storage.js';
 import { openApiDocument } from './openapi.js';
+import { publicListLoader } from './public-list.js';
 import { requestLimits } from './rate-limit.js';
+import { DEFAULT_REALTIME_TIMINGS, createRealtime, type RealtimeTimings } from './realtime.js';
 import { authRouter } from './routes/auth.js';
 import { hostRouter } from './routes/host.js';
 import { publicRouter } from './routes/public.js';
+import { sseRouter } from './routes/sse.js';
 import type { Store } from './store/store.js';
 
 export interface AppDeps {
@@ -19,9 +22,15 @@ export interface AppDeps {
   googleStrategy: Strategy | null;
   // Arquivos de imagem (capas e Items): em memória por enquanto, Supabase Storage na fase do banco
   images: ImageStorage;
+  // Debounce e ping do SSE; os testes encurtam. Padrão: 200 ms e 25 s
+  realtimeTimings?: Partial<RealtimeTimings>;
 }
 
-export function createApp({ config, store, googleStrategy, images }: AppDeps) {
+export function createApp({ config, store, googleStrategy, images, realtimeTimings }: AppDeps) {
+  const timings = { ...DEFAULT_REALTIME_TIMINGS, ...realtimeTimings };
+  const loadPublicList = publicListLoader(store, images);
+  const realtime = createRealtime(store, loadPublicList, timings);
+
   const app = express();
   app.disable('x-powered-by');
   // Confia só no proxy imediato (o front do Cloud Run), que informa o protocolo original
@@ -33,7 +42,8 @@ export function createApp({ config, store, googleStrategy, images }: AppDeps) {
 
   app.use(authRouter(store, googleStrategy));
   app.use(hostRouter(store, config, images));
-  app.use(publicRouter(store, images));
+  app.use(publicRouter(store, loadPublicList));
+  app.use(sseRouter(store, realtime, { corsOrigin: config.corsOrigin, pingMs: timings.pingMs }));
 
   app.get('/api/health', (_req, res) => {
     res.json({ ok: true });
