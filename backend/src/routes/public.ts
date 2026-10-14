@@ -4,7 +4,7 @@ import { createHash, randomBytes } from 'node:crypto';
 import { z } from 'zod';
 import { cleanGuestName, guestNameLength } from '../guest-name.js';
 import { inGuestOrder } from '../guest-order.js';
-import { DataRuleError, ItemNotFoundError } from '../store/errors.js';
+import { ClaimNotFoundError, ClaimNotYoursError, DataRuleError, ItemNotFoundError } from '../store/errors.js';
 import type { ImageStorage } from '../images/storage.js';
 import type { ItemStatus, List, Store } from '../store/store.js';
 
@@ -15,6 +15,9 @@ const LIST_GONE = { error: 'Esta lista não existe ou o link mudou. Peça o link
 const SHARE_CODE = /^[a-z0-9]{16}$/;
 
 const ITEM_NOT_FOUND = { error: 'Item não encontrado.' };
+const CLAIM_NOT_FOUND = { error: 'Escolha não encontrada.' };
+
+const NOT_AN_OBJECT = 'Envie os dados como um objeto JSON.';
 
 // Corpo do Claim. O Guest name é validado já limpo (sem espaços extras), como o check do banco.
 const GUEST_NAME_ERROR = 'Informe seu nome, com 2 a 80 caracteres.';
@@ -33,8 +36,18 @@ const claimBody = z.object(
     // O teto (Remaining) é conferido pelo Store, no mesmo passo que grava
     quantity: z.number({ error: QUANTITY_ERROR }).int(QUANTITY_ERROR).min(1, QUANTITY_ERROR),
   },
-  { error: 'Envie os dados como um objeto JSON.' },
+  { error: NOT_AN_OBJECT },
 );
+
+// Corpo da Reduction. Token ausente, vazio ou que não é texto vale como sem token:
+// quem responde é o Store, com "Você não pode alterar esta escolha."
+const reduceBody = z.object(
+  { cancelToken: z.string().min(1).nullish().catch(null) },
+  { error: NOT_AN_OBJECT },
+);
+
+// O Store só conhece o hash SHA-256 do token de Cancellation
+const hashCancelToken = (token: string) => createHash('sha256').update(token).digest('hex');
 
 // Caminho no Storage -> URL pública (null = sem imagem)
 type ImageUrl = (path: string | null) => string | null;
@@ -108,7 +121,7 @@ export function publicRouter(store: Store, images: ImageStorage) {
       return;
     }
     const cancelToken = randomBytes(32).toString('base64url');
-    const cancelTokenHash = createHash('sha256').update(cancelToken).digest('hex');
+    const cancelTokenHash = hashCancelToken(cancelToken);
     try {
       const claimId = await store.claimItem({ listId: list.id, itemId: item.id, ...parsed.data, cancelTokenHash });
       res.status(201).json({ claimId, cancelToken });
@@ -116,6 +129,36 @@ export function publicRouter(store: Store, images: ImageStorage) {
       // Item apagado entre a leitura e o Claim
       if (error instanceof ItemNotFoundError) res.status(404).json(ITEM_NOT_FOUND);
       // Remaining insuficiente ou List Closed: a mensagem do banco vai ao Guest
+      else if (error instanceof DataRuleError) res.status(409).json({ error: error.message });
+      else throw error;
+    }
+  });
+
+  // Reduction do Guest: tira 1 unidade do Claim feito por este aparelho (o do cancelToken).
+  // Na última unidade, o Claim é apagado (Cancellation).
+  router.post('/api/public/claims/:claimId/reduce', async (req, res) => {
+    const claimId = req.params.claimId;
+    if (!z.uuid().safeParse(claimId).success) {
+      res.status(404).json(CLAIM_NOT_FOUND);
+      return;
+    }
+    const parsed = reduceBody.safeParse(req.body ?? {});
+    if (!parsed.success) {
+      res.status(400).json({ error: parsed.error.issues[0]!.message });
+      return;
+    }
+    const cancelToken = parsed.data.cancelToken;
+    try {
+      await store.reduceClaim({
+        claimId,
+        cancelTokenHash: cancelToken ? hashCancelToken(cancelToken) : null,
+        asHost: false,
+      });
+      res.status(204).end();
+    } catch (error) {
+      if (error instanceof ClaimNotFoundError) res.status(404).json(CLAIM_NOT_FOUND);
+      else if (error instanceof ClaimNotYoursError) res.status(403).json({ error: error.message });
+      // List Closed: a mensagem do banco vai ao Guest
       else if (error instanceof DataRuleError) res.status(409).json({ error: error.message });
       else throw error;
     }

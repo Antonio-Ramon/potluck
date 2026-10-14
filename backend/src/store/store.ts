@@ -38,6 +38,12 @@ export interface Store {
   // Grava o Guest name limpo e a chave do chip. Devolve o id do Claim.
   // Lança ItemNotFoundError (Item inexistente ou de outra List), ListClosedError ou QuantityUnavailableError.
   claimItem(input: NewClaim): Promise<string>;
+  // Claim pelo id; null se não existe (ou já foi apagado)
+  findClaim(id: string): Promise<Claim | null>;
+  // Reduction atômica (a função reduce_claim): tira 1 unidade do Claim e, na última, apaga (Cancellation).
+  // Sem asHost, exige o hash do token de Cancellation do Claim e a List aberta.
+  // Lança ClaimNotFoundError, ClaimNotYoursError (token ausente ou errado) ou ListClosedError.
+  reduceClaim(input: ReduceClaim): Promise<void>;
   // Grava o caminho da capa no Storage (null = sem capa). Devolve null se a List não existe
   setListCover(id: string, path: string | null): Promise<List | null>;
   // Grava o caminho da imagem do Item no Storage (null = sem imagem). Devolve null se o Item não existe
@@ -146,4 +152,25 @@ export interface NewClaim {
   quantity: number;
   // SHA-256 do token de Cancellation; o token em si nunca chega ao Store
   cancelTokenHash: string;
+}
+
+// Claim gravado, sem o hash do token (que só o Store confere)
+export interface Claim {
+  id: string;
+  listId: string;
+  itemId: string;
+  // Como foi gravado: limpo, sem espaços extras
+  guestName: string;
+  guestNameKey: string;
+  quantity: number;
+  createdAt: Date;
+}
+
+// Reduction (os dados de entrada da função reduce_claim)
+export interface ReduceClaim {
+  claimId: string;
+  // SHA-256 do token que o Guest enviou; null = não enviou
+  cancelTokenHash: string | null;
+  // true só depois de o Node conferir que a sessão é do Host da List: dispensa token e vale com a List Closed
+  asHost: boolean;
 }

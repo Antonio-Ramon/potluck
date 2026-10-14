@@ -4,8 +4,8 @@ import { currentHost, endSession, requireHost } from '../auth/session.js';
 import { coverImagePath, itemImagePath, listImagesPrefix, type ImageStorage } from '../images/storage.js';
 import { receiveImage } from '../images/upload.js';
 import { withFreshShareCode } from '../share-code.js';
-import { DataRuleError } from '../store/errors.js';
-import type { Item, List, ListSummary, Store } from '../store/store.js';
+import { ClaimNotFoundError, DataRuleError } from '../store/errors.js';
+import type { Claim, Item, List, ListSummary, Store } from '../store/store.js';
 
 // Corpo que não é um objeto JSON (array, texto solto...)
 const NOT_AN_OBJECT = { error: 'Envie os dados como um objeto JSON.' };
@@ -76,6 +76,7 @@ const moveItemBody = z.object(
 
 const NOT_FOUND = { error: 'Lista não encontrada.' };
 const ITEM_NOT_FOUND = { error: 'Item não encontrado.' };
+const CLAIM_NOT_FOUND = { error: 'Escolha não encontrada.' };
 
 // Valida o corpo; em caso de erro, responde 400 com a primeira mensagem e devolve null
 function parseBody<T>(schema: z.ZodType<T>, req: Request, res: Response): T | null {
@@ -155,6 +156,16 @@ export function hostRouter(
     const list = item ? await store.findList(item.listId) : null;
     if (item && list && list.hostId === currentHost(res).id) return item;
     res.status(404).json(ITEM_NOT_FOUND);
+    return null;
+  }
+
+  // O Claim do id da rota, se a List dele for do Host da sessão. Claim de outro Host responde igual a inexistente.
+  async function ownClaim(req: Request, res: Response): Promise<Claim | null> {
+    const id = req.params.id as string;
+    const claim = z.uuid().safeParse(id).success ? await store.findClaim(id) : null;
+    const list = claim ? await store.findList(claim.listId) : null;
+    if (claim && list && list.hostId === currentHost(res).id) return claim;
+    res.status(404).json(CLAIM_NOT_FOUND);
     return null;
   }
 
@@ -257,6 +268,22 @@ export function hostRouter(
     const body = parseBody(moveItemBody, req, res);
     if (!body) return;
     await store.moveItem(item.id, body.direction);
+    res.status(204).end();
+  });
+
+  // Reduction feita pelo Host (regra 24): sem token e valendo também com a List Closed.
+  // Na última unidade, o Claim é apagado (Cancellation).
+  router.post('/api/claims/:id/reduce', requireHost(store), async (req, res) => {
+    const claim = await ownClaim(req, res);
+    if (!claim) return;
+    try {
+      await store.reduceClaim({ claimId: claim.id, cancelTokenHash: null, asHost: true });
+    } catch (error) {
+      // Apagado entre a leitura e a Reduction (por exemplo, pelo Guest)
+      if (!(error instanceof ClaimNotFoundError)) throw error;
+      res.status(404).json(CLAIM_NOT_FOUND);
+      return;
+    }
     res.status(204).end();
   });
 

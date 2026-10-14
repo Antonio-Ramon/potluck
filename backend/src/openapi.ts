@@ -47,6 +47,12 @@ const itemIdParam: OpenAPIV3.ParameterObject = {
   schema: { type: 'string', format: 'uuid' },
 };
 
+// Claim inexistente ou já apagado (no Host, também quando é de List de outro Host)
+const claimNotFound: OpenAPIV3.ResponseObject = {
+  description: 'Claim inexistente ou já apagado: "Escolha não encontrada."',
+  content: { 'application/json': errorBody },
+};
+
 const listIdParam: OpenAPIV3.ParameterObject = {
   name: 'id',
   in: 'path',
@@ -524,6 +530,56 @@ export const openApiDocument: OpenAPIV3.Document = {
               'ou List Closed: "Esta lista foi encerrada."',
             content: { 'application/json': errorBody },
           },
+        },
+      },
+    },
+    '/api/public/claims/{claimId}/reduce': {
+      parameters: [{ name: 'claimId', in: 'path', required: true, schema: { type: 'string', format: 'uuid' } }],
+      post: {
+        tags: ['Público'],
+        summary: 'Guest faz uma Reduction',
+        description:
+          'Sem login. Tira 1 unidade do Claim; na última, o Claim é apagado (Cancellation). ' +
+          'Só vale do aparelho que fez o Claim: exige o `cancelToken` devolvido na criação. ' +
+          'Não vale com a List Closed.',
+        requestBody: {
+          required: true,
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                properties: { cancelToken: { type: 'string', description: 'Token de Cancellation devolvido ao criar o Claim' } },
+                required: ['cancelToken'],
+              },
+            },
+          },
+        },
+        responses: {
+          '204': { description: 'Uma unidade a menos (ou Claim apagado, se era a última)' },
+          '400': badRequest,
+          '403': {
+            description: `Token ausente ou de outro Claim: "Você não pode alterar esta escolha."; ou ${forbiddenOrigin.description}`,
+            content: { 'application/json': errorBody },
+          },
+          '404': claimNotFound,
+          '409': { description: 'List Closed: "Esta lista foi encerrada."', content: { 'application/json': errorBody } },
+        },
+      },
+    },
+    '/api/claims/{id}/reduce': {
+      parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string', format: 'uuid' } }],
+      post: {
+        tags: ['Claims'],
+        summary: 'Host faz uma Reduction',
+        description:
+          'Tira 1 unidade de qualquer Claim das Lists do Host, sem token; na última, o Claim é apagado (Cancellation). ' +
+          'Vale também com a List Closed.',
+        security: [{ session: [] }],
+        responses: {
+          '204': { description: 'Uma unidade a menos (ou Claim apagado, se era a última)' },
+          '401': unauthorized,
+          '403': forbiddenOrigin,
+          '404': { ...claimNotFound, description: `${claimNotFound.description} Também quando é de List de outro Host.` },
         },
       },
     },

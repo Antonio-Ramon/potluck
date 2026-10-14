@@ -1,20 +1,20 @@
 import { randomUUID } from 'node:crypto';
 import { ShareCodeTakenError } from '../share-code.js';
-import type { Host, Item, List, Store } from './store.js';
+import type { Claim, Host, Item, List, Store } from './store.js';
 import { cleanGuestName, guestNameKey, guestNameLength } from '../guest-name.js';
-import { ClaimsProtectedError, ItemNotFoundError, ListClosedError, QuantityUnavailableError } from './errors.js';
+import {
+  ClaimNotFoundError,
+  ClaimNotYoursError,
+  ClaimsProtectedError,
+  ItemNotFoundError,
+  ListClosedError,
+  QuantityUnavailableError,
+} from './errors.js';
 import type { ClaimGroup, ItemStatus } from './store.js';
 
-// Linha da tabela claims
-interface Claim {
-  id: string;
-  listId: string;
-  itemId: string;
-  guestName: string;
-  guestNameKey: string;
-  quantity: number;
+// Linha da tabela claims: o Claim com o hash do token de Cancellation
+interface ClaimRow extends Claim {
   cancelTokenHash: string;
-  createdAt: Date;
 }
 
 // Armazenamento em memória: precisa seguir as mesmas regras do banco real.
@@ -24,7 +24,7 @@ export function createMemoryStore(): Store {
   const lists = new Map<string, List>();
   const items = new Map<string, Item>();
   // Ordem de inserção = ordem de criação, que desempata Claims feitos no mesmo milissegundo
-  const claims = new Map<string, Claim>();
+  const claims = new Map<string, ClaimRow>();
 
   const copyList = (list: List): List => ({ ...list });
   const copyItem = (item: Item): Item => ({ ...item });
@@ -193,7 +193,7 @@ export function createMemoryStore(): Store {
       const nameLength = guestNameLength(name);
       if (nameLength < 2 || nameLength > 80) throw new Error('O Guest name precisa ter de 2 a 80 caracteres');
       if (!Number.isInteger(quantity)) throw new Error('A quantidade do Claim precisa ser inteira');
-      const claim: Claim = {
+      const claim: ClaimRow = {
         id: randomUUID(),
         listId,
         itemId,
@@ -205,6 +205,27 @@ export function createMemoryStore(): Store {
       };
       claims.set(claim.id, claim);
       return claim.id;
+    },
+
+    async findClaim(id) {
+      const row = claims.get(id);
+      if (!row) return null;
+      // O hash do token não sai do Store
+      const { cancelTokenHash: _hash, ...claim } = row;
+      return claim;
+    },
+
+    // Mesmo efeito da função reduce_claim. Sem nenhum await entre conferir e gravar,
+    // duas Reductions simultâneas não se intercalam (o papel do `for update` no banco).
+    async reduceClaim({ claimId, cancelTokenHash, asHost }) {
+      const claim = claims.get(claimId);
+      if (!claim) throw new ClaimNotFoundError();
+      if (!asHost) {
+        if (cancelTokenHash === null || claim.cancelTokenHash !== cancelTokenHash) throw new ClaimNotYoursError();
+        if (lists.get(claim.listId)?.closedAt) throw new ListClosedError();
+      }
+      if (claim.quantity > 1) claim.quantity -= 1;
+      else claims.delete(claimId);
     },
 
     async setListCover(id, path) {

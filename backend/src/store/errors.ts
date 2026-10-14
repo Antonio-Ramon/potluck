@@ -9,7 +9,7 @@ export class QuantityUnavailableError extends DataRuleError {
   }
 }
 
-// claim_item: a List está Closed
+// claim_item e reduce_claim (Guest): a List está Closed
 export class ListClosedError extends DataRuleError {
   constructor() {
     super('Esta lista foi encerrada.');
@@ -27,5 +27,19 @@ export class ClaimsProtectedError extends DataRuleError {
 export class ItemNotFoundError extends Error {
   constructor() {
     super('Item não encontrado.');
+  }
+}
+
+// reduce_claim: o Claim não existe (ou já foi apagado). A rota responde 404.
+export class ClaimNotFoundError extends Error {
+  constructor() {
+    super('Escolha não encontrada.');
+  }
+}
+
+// reduce_claim: token de Cancellation ausente ou de outro aparelho. A rota responde 403.
+export class ClaimNotYoursError extends Error {
+  constructor() {
+    super('Você não pode alterar esta escolha.');
   }
 }
