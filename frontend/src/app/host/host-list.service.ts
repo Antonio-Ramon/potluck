@@ -1,6 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
+import type { ItemStatus, PublicList } from '../api-types';
 
 // List como as rotas do Host devolvem (camelCase; briefing, seção 6.3)
 export interface HostList {
@@ -22,7 +23,30 @@ export interface HostListSummary extends HostList {
   completeItemCount: number;
 }
 
-// Lists e Items do Host. Cresce com o editor da List.
+// Campos que o Host edita na List; null apaga um campo opcional
+export interface ListChanges {
+  title?: string;
+  eventAt?: string | null;
+  location?: string | null;
+  message?: string | null;
+}
+
+// Campos que o Host edita no Item
+export interface ItemFields {
+  name: string;
+  needed: number;
+  description: string | null;
+}
+
+// Item como as rotas do Host devolvem
+export interface HostItem extends ItemFields {
+  id: string;
+  listId: string;
+  imageUrl: string | null;
+  createdAt: string;
+}
+
+// Lists e Items do Host
 @Injectable({ providedIn: 'root' })
 export class HostListService {
   private readonly http = inject(HttpClient);
@@ -35,5 +59,51 @@ export class HostListService {
   // Cria a List só com o título; os outros campos se editam depois
   createList(title: string): Promise<HostList> {
     return firstValueFrom(this.http.post<HostList>('/api/lists', { title }));
+  }
+
+  getList(id: string): Promise<HostList> {
+    return firstValueFrom(this.http.get<HostList>(`/api/lists/${id}`));
+  }
+
+  updateList(id: string, changes: ListChanges): Promise<HostList> {
+    return firstValueFrom(this.http.patch<HostList>(`/api/lists/${id}`, changes));
+  }
+
+  // Apaga a List com Items, Claims e imagens; o título digitado confirma
+  async deleteList(id: string, confirmTitle: string): Promise<void> {
+    await firstValueFrom(this.http.delete(`/api/lists/${id}`, { body: { confirmTitle } }));
+  }
+
+  setClosed(id: string, closed: boolean): Promise<HostList> {
+    return firstValueFrom(this.http.post<HostList>(`/api/lists/${id}/${closed ? 'close' : 'reopen'}`, null));
+  }
+
+  // Novo Share link: o antigo para de funcionar na hora
+  newShareLink(id: string): Promise<HostList> {
+    return firstValueFrom(this.http.post<HostList>(`/api/lists/${id}/share-code`, null));
+  }
+
+  // Items da List na ordem do Host, com Claimed e os chips. Não há rota de Host para isso:
+  // o Host lê pelo Share link, como o Guest (briefing, seção 6.3), e reordena pela ordem dele.
+  async items(shareCode: string): Promise<ItemStatus[]> {
+    const list = await firstValueFrom(this.http.get<PublicList>(`/api/public/lists/${shareCode}`));
+    return [...list.items].sort((a, b) => a.sort_order - b.sort_order);
+  }
+
+  createItem(listId: string, fields: ItemFields): Promise<HostItem> {
+    return firstValueFrom(this.http.post<HostItem>(`/api/lists/${listId}/items`, fields));
+  }
+
+  updateItem(id: string, changes: Partial<ItemFields>): Promise<HostItem> {
+    return firstValueFrom(this.http.patch<HostItem>(`/api/items/${id}`, changes));
+  }
+
+  async deleteItem(id: string): Promise<void> {
+    await firstValueFrom(this.http.delete(`/api/items/${id}`));
+  }
+
+  // -1 sobe, 1 desce; na ponta, não muda nada
+  async moveItem(id: string, direction: -1 | 1): Promise<void> {
+    await firstValueFrom(this.http.post(`/api/items/${id}/move`, { direction }));
   }
 }

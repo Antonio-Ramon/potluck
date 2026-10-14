@@ -16,6 +16,12 @@ export const routes: Routes = [
     loadComponent: () => import('./pages/my-lists/my-lists-page').then((m) => m.MyListsPage),
   },
   {
+    path: 'minhas-listas/:id',
+    title: 'Editar lista · Potluck',
+    canActivate: [hostGuard],
+    loadComponent: () => import('./pages/list-editor/list-editor-page').then((m) => m.ListEditorPage),
+  },
+  {
     path: 'privacidade',
     title: 'Privacidade · Potluck',
     loadComponent: () => import('./pages/privacy/privacy-page').then((m) => m.PrivacyPage),

@@ -90,10 +90,10 @@ export class MyListsPage {
     if (!title) return;
     this.saving.set(true);
     try {
-      await this.hostLists.createList(title);
+      const list = await this.hostLists.createList(title);
       this.creating.set(false);
-      this.message.success('Lista criada.');
-      await this.reload();
+      this.message.success('Lista criada. Agora adicione os itens.');
+      await this.router.navigateByUrl(`/minhas-listas/${list.id}`);
     } catch (error) {
       this.message.error(apiErrorMessage(error));
     } finally {

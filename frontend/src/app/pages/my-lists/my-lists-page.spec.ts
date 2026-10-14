@@ -94,8 +94,9 @@ describe('MyListsPage', () => {
     expect(page.textContent).toContain('Você atingiu o limite de 2 listas. Apague uma antiga para criar outra.');
   });
 
-  it('"Nova lista" cria a List pelo título e recarrega os cards', async () => {
+  it('"Nova lista" cria a List pelo título e abre o editor dela', async () => {
     const page = await open([]);
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
     button(page, 'Nova lista')!.click();
     await fixture.whenStable();
 
@@ -108,12 +109,10 @@ describe('MyListsPage', () => {
     const create = http.expectOne('/api/lists');
     expect(create.request.method).toBe('POST');
     expect(create.request.body).toEqual({ title: 'Chá da Ana' });
-    create.flush(summary({}));
-    await settle();
-    http.expectOne('/api/lists').flush([summary({})]);
+    create.flush(summary({ id: 'nova' }));
     await settle();
 
-    expect(page.querySelectorAll('nz-card')).toHaveLength(1);
+    expect(navigate).toHaveBeenCalledWith('/minhas-listas/nova');
   });
 
   it('"Sair" encerra a sessão e volta para a página inicial', async () => {

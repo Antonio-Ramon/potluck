@@ -1,0 +1,275 @@
+import { Component, inject, signal, viewChild } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { NzAlertModule } from 'ng-zorro-antd/alert';
+import { NzButtonModule } from 'ng-zorro-antd/button';
+import { NzCardModule } from 'ng-zorro-antd/card';
+import { NzInputModule } from 'ng-zorro-antd/input';
+import { NzMessageService } from 'ng-zorro-antd/message';
+import { NzModalModule, NzModalService } from 'ng-zorro-antd/modal';
+import { NzTagModule } from 'ng-zorro-antd/tag';
+import { NzTypographyModule } from 'ng-zorro-antd/typography';
+import { apiErrorMessage } from '../../api-error';
+import type { ItemStatus } from '../../api-types';
+import { fromLocalInput, toLocalInput } from '../../host/datetime-local';
+import { HostList, HostListService, ItemFields } from '../../host/host-list.service';
+import { ItemForm } from './item-form';
+
+// Editor da List (/minhas-listas/:id): dados da List, Share link, Closed, apagar e os Items
+@Component({
+  selector: 'app-list-editor-page',
+  imports: [
+    FormsModule,
+    RouterLink,
+    NzAlertModule,
+    NzButtonModule,
+    NzCardModule,
+    NzInputModule,
+    NzModalModule,
+    NzTagModule,
+    NzTypographyModule,
+    ItemForm,
+  ],
+  templateUrl: './list-editor-page.html',
+  styleUrl: './list-editor-page.less',
+})
+export class ListEditorPage {
+  private readonly hostLists = inject(HostListService);
+  private readonly message = inject(NzMessageService);
+  private readonly modal = inject(NzModalService);
+  private readonly router = inject(Router);
+  private readonly listId = inject(ActivatedRoute).snapshot.paramMap.get('id')!;
+
+  protected readonly list = signal<HostList | null>(null);
+  // Na ordem do Host; null = carregando
+  protected readonly items = signal<ItemStatus[] | null>(null);
+  protected readonly loadError = signal<string | null>(null);
+
+  // Dados da List
+  protected title = '';
+  protected eventAt = '';
+  protected location = '';
+  protected listMessage = '';
+  protected readonly savingDetails = signal(false);
+
+  // Items: um formulário de edição aberto por vez
+  private readonly addForm = viewChild<ItemForm>('addForm');
+  protected readonly adding = signal(false);
+  protected readonly addError = signal<string | null>(null);
+  protected readonly editingId = signal<string | null>(null);
+  protected readonly savingItem = signal(false);
+  protected readonly editError = signal<string | null>(null);
+  // Erro de apagar ou mover, mostrado no próprio Item
+  protected readonly rowError = signal<{ itemId: string; message: string } | null>(null);
+  protected readonly busyItemId = signal<string | null>(null);
+
+  // Apagar a List: o OK só libera com o título digitado
+  protected readonly deletingList = signal(false);
+  protected readonly confirmTitle = signal('');
+  protected readonly removingList = signal(false);
+
+  constructor() {
+    void this.load();
+  }
+
+  protected async load() {
+    this.loadError.set(null);
+    try {
+      const list = await this.hostLists.getList(this.listId);
+      this.showList(list);
+      await this.refreshItems();
+    } catch (error) {
+      this.loadError.set(apiErrorMessage(error, 'Não foi possível carregar a lista.'));
+    }
+  }
+
+  private showList(list: HostList) {
+    this.list.set(list);
+    this.title = list.title;
+    this.eventAt = toLocalInput(list.eventAt);
+    this.location = list.location ?? '';
+    this.listMessage = list.message ?? '';
+  }
+
+  private async refreshItems() {
+    const list = this.list();
+    if (list) this.items.set(await this.hostLists.items(list.shareCode));
+  }
+
+  // --- Dados da List
+
+  protected async saveDetails() {
+    if (!this.title.trim()) return;
+    this.savingDetails.set(true);
+    try {
+      const list = await this.hostLists.updateList(this.listId, {
+        title: this.title.trim(),
+        eventAt: fromLocalInput(this.eventAt),
+        location: this.location.trim() || null,
+        message: this.listMessage.trim() || null,
+      });
+      this.showList(list);
+      this.message.success('Lista salva.');
+    } catch (error) {
+      this.message.error(apiErrorMessage(error));
+    } finally {
+      this.savingDetails.set(false);
+    }
+  }
+
+  // --- Share link
+
+  protected async copyLink() {
+    try {
+      await navigator.clipboard.writeText(this.list()!.shareUrl);
+      this.message.success('Link copiado.');
+    } catch {
+      this.message.error('Não foi possível copiar. Selecione o link e copie à mão.');
+    }
+  }
+
+  protected confirmNewLink() {
+    this.modal.confirm({
+      nzTitle: 'Gerar um novo link?',
+      nzContent: 'O link atual para de funcionar na hora. Quem só tem o link antigo vai precisar do novo.',
+      nzOkText: 'Gerar novo link',
+      nzCancelText: 'Cancelar',
+      nzOnOk: () => this.newLink(),
+    });
+  }
+
+  private async newLink() {
+    try {
+      this.list.set(await this.hostLists.newShareLink(this.listId));
+      this.message.success('Novo link gerado. Envie-o aos convidados.');
+    } catch (error) {
+      this.message.error(apiErrorMessage(error));
+    }
+  }
+
+  // --- Closed
+
+  protected toggleClosed() {
+    if (this.list()!.closed) {
+      void this.setClosed(false);
+      return;
+    }
+    this.modal.confirm({
+      nzTitle: 'Encerrar a lista?',
+      nzContent: 'Os convidados continuam vendo a lista, mas não podem mais escolher itens nem desfazer escolhas. Você pode reabrir depois.',
+      nzOkText: 'Encerrar lista',
+      nzCancelText: 'Cancelar',
+      nzOnOk: () => this.setClosed(true),
+    });
+  }
+
+  private async setClosed(closed: boolean) {
+    try {
+      this.list.set(await this.hostLists.setClosed(this.listId, closed));
+      this.message.success(closed ? 'Lista encerrada.' : 'Lista reaberta.');
+    } catch (error) {
+      this.message.error(apiErrorMessage(error));
+    }
+  }
+
+  // --- Apagar a List
+
+  protected openDeleteList() {
+    this.confirmTitle.set('');
+    this.deletingList.set(true);
+  }
+
+  protected titleConfirmed(): boolean {
+    return this.confirmTitle().trim() === this.list()?.title;
+  }
+
+  protected async deleteList() {
+    if (!this.titleConfirmed()) return;
+    this.removingList.set(true);
+    try {
+      await this.hostLists.deleteList(this.listId, this.confirmTitle().trim());
+      this.deletingList.set(false);
+      this.message.success('Lista apagada.');
+      await this.router.navigateByUrl('/minhas-listas');
+    } catch (error) {
+      this.message.error(apiErrorMessage(error));
+    } finally {
+      this.removingList.set(false);
+    }
+  }
+
+  // --- Items
+
+  protected async addItem(fields: ItemFields) {
+    this.adding.set(true);
+    this.addError.set(null);
+    try {
+      await this.hostLists.createItem(this.listId, fields);
+      this.addForm()?.reset();
+      await this.refreshItems();
+    } catch (error) {
+      this.addError.set(apiErrorMessage(error));
+    } finally {
+      this.adding.set(false);
+    }
+  }
+
+  protected startEdit(item: ItemStatus) {
+    this.editError.set(null);
+    this.rowError.set(null);
+    this.editingId.set(item.id);
+  }
+
+  protected itemFields(item: ItemStatus): ItemFields {
+    return { name: item.name, needed: item.quantity_needed, description: item.description };
+  }
+
+  protected async saveItem(item: ItemStatus, fields: ItemFields) {
+    this.savingItem.set(true);
+    this.editError.set(null);
+    try {
+      await this.hostLists.updateItem(item.id, fields);
+      this.editingId.set(null);
+      await this.refreshItems();
+    } catch (error) {
+      // Ex.: Needed abaixo do Claimed (proteção dos Claims): a mensagem fica no formulário
+      this.editError.set(apiErrorMessage(error));
+    } finally {
+      this.savingItem.set(false);
+    }
+  }
+
+  protected confirmDeleteItem(item: ItemStatus) {
+    this.modal.confirm({
+      nzTitle: `Apagar “${item.name}”?`,
+      nzOkText: 'Apagar',
+      nzOkDanger: true,
+      nzCancelText: 'Cancelar',
+      nzOnOk: () => this.deleteItem(item),
+    });
+  }
+
+  private async deleteItem(item: ItemStatus) {
+    this.rowError.set(null);
+    try {
+      await this.hostLists.deleteItem(item.id);
+      await this.refreshItems();
+    } catch (error) {
+      // Ex.: Item com Claims (proteção dos Claims)
+      this.rowError.set({ itemId: item.id, message: apiErrorMessage(error) });
+    }
+  }
+
+  protected async move(item: ItemStatus, direction: -1 | 1) {
+    this.rowError.set(null);
+    this.busyItemId.set(item.id);
+    try {
+      await this.hostLists.moveItem(item.id, direction);
+      await this.refreshItems();
+    } catch (error) {
+      this.rowError.set({ itemId: item.id, message: apiErrorMessage(error) });
+    } finally {
+      this.busyItemId.set(null);
+    }
+  }
+}

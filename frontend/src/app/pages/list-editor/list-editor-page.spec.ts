@@ -1,0 +1,276 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, TestRequest, provideHttpClientTesting } from '@angular/common/http/testing';
+import { TestBed } from '@angular/core/testing';
+import { Router, provideRouter } from '@angular/router';
+import { RouterTestingHarness } from '@angular/router/testing';
+import type { ItemStatus, PublicList } from '../../api-types';
+import { HostList } from '../../host/host-list.service';
+import { ListEditorPage } from './list-editor-page';
+
+const LIST: HostList = {
+  id: 'l1',
+  title: 'Chá da Ana',
+  eventAt: null,
+  location: 'Rua das Flores, 10',
+  message: null,
+  shareCode: 'abcdefghij012345',
+  shareUrl: 'https://potluck.test/l/abcdefghij012345',
+  closed: false,
+  coverUrl: null,
+  createdAt: '2026-10-01T12:00:00.000Z',
+};
+
+function item(overrides: Partial<ItemStatus>): ItemStatus {
+  return {
+    id: 'i1',
+    list_id: 'l1',
+    name: 'Copos',
+    description: null,
+    image_url: null,
+    quantity_needed: 3,
+    quantity_claimed: 0,
+    quantity_remaining: 3,
+    sort_order: 1,
+    groups: [],
+    ...overrides,
+  };
+}
+
+function publicList(items: ItemStatus[], list: HostList = LIST): PublicList {
+  return { title: list.title, event_at: null, location: null, message: null, cover_url: null, closed: list.closed, items };
+}
+
+const NO_CONTENT = { status: 204, statusText: 'No Content' };
+
+describe('ListEditorPage', () => {
+  let http: HttpTestingController;
+  let harness: RouterTestingHarness;
+  let page: HTMLElement;
+
+  async function settle() {
+    await new Promise((resolve) => setTimeout(resolve));
+    await harness.fixture.whenStable();
+  }
+
+  // Abre o editor da LIST com os Items dados (na ordem em que a rota pública devolve)
+  async function open(items: ItemStatus[], list: HostList = LIST) {
+    TestBed.configureTestingModule({
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        provideRouter([{ path: 'minhas-listas/:id', component: ListEditorPage }]),
+      ],
+    });
+    http = TestBed.inject(HttpTestingController);
+    harness = await RouterTestingHarness.create();
+    const navigation = harness.navigateByUrl('/minhas-listas/l1');
+    await settle();
+    http.expectOne('/api/lists/l1').flush(list);
+    await settle();
+    http.expectOne(`/api/public/lists/${list.shareCode}`).flush(publicList(items, list));
+    await navigation;
+    await settle();
+    page = harness.routeNativeElement!;
+  }
+
+  // Responde à releitura dos Items que acontece depois de cada mudança neles
+  async function flushItems(items: ItemStatus[], list: HostList = LIST) {
+    await settle();
+    http.expectOne(`/api/public/lists/${list.shareCode}`).flush(publicList(items, list));
+    await settle();
+  }
+
+  const buttons = (root: ParentNode, text: string) =>
+    [...root.querySelectorAll<HTMLButtonElement>('button, a[nz-button]')].filter((b) => b.textContent?.trim() === text);
+  const button = (root: ParentNode, text: string) => buttons(root, text)[0]!;
+  const modal = () => document.querySelector<HTMLElement>('.ant-modal')!;
+  const itemNames = () => [...page.querySelectorAll('.item strong')].map((el) => el.textContent?.trim());
+
+  function type(input: HTMLInputElement | HTMLTextAreaElement, value: string) {
+    input.value = value;
+    input.dispatchEvent(new Event('input'));
+  }
+
+  afterEach(() => {
+    http.verify();
+    document.querySelectorAll('.cdk-overlay-container').forEach((el) => el.remove());
+  });
+
+  it('mostra os dados da List e os Items na ordem do Host, mesmo que a visão do Guest seja outra', async () => {
+    // Na visão do Guest, o Item Complete vai para o fim
+    await open([
+      item({ id: 'i2', name: 'Pratos', sort_order: 2 }),
+      item({ id: 'i1', name: 'Copos', sort_order: 1, quantity_claimed: 3, quantity_remaining: 0 }),
+    ]);
+
+    expect(page.querySelector('h1')?.textContent).toContain('Chá da Ana');
+    expect(page.querySelector<HTMLInputElement>('input[name=location]')?.value).toBe('Rua das Flores, 10');
+    expect(page.textContent).toContain('Visível para todos com o link.');
+    expect(page.querySelector<HTMLInputElement>('.share-url')?.value).toBe(LIST.shareUrl);
+    expect(itemNames()).toEqual(['Copos', 'Pratos']);
+    expect(page.textContent).toContain('Completo ✓');
+    expect(button(page, 'Ver como convidado').getAttribute('href')).toBe('/l/abcdefghij012345');
+  });
+
+  it('salva título, data, local e mensagem; campo opcional vazio vira null', async () => {
+    await open([]);
+    type(page.querySelector<HTMLInputElement>('input[name=title]')!, '  Chá da Ana e do Beto ');
+    type(page.querySelector<HTMLInputElement>('input[name=eventAt]')!, '2026-11-20T19:00');
+    type(page.querySelector<HTMLInputElement>('input[name=location]')!, '   ');
+    type(page.querySelector<HTMLTextAreaElement>('textarea[name=message]')!, 'Venham!');
+    await settle();
+    button(page, 'Salvar').click();
+
+    const save = http.expectOne('/api/lists/l1');
+    expect(save.request.method).toBe('PATCH');
+    expect(save.request.body).toEqual({
+      title: 'Chá da Ana e do Beto',
+      eventAt: new Date(2026, 10, 20, 19, 0).toISOString(),
+      location: null,
+      message: 'Venham!',
+    });
+    save.flush({ ...LIST, title: 'Chá da Ana e do Beto' });
+    await settle();
+    expect(page.querySelector('h1')?.textContent).toContain('Chá da Ana e do Beto');
+  });
+
+  it('"Gerar novo link" pede confirmação e mostra o link novo', async () => {
+    await open([]);
+    button(page, 'Gerar novo link').click();
+    await settle();
+    button(modal(), 'Gerar novo link').click();
+
+    const req = http.expectOne('/api/lists/l1/share-code');
+    expect(req.request.method).toBe('POST');
+    req.flush({ ...LIST, shareCode: 'zzzzzzzzzz999999', shareUrl: 'https://potluck.test/l/zzzzzzzzzz999999' });
+    await settle();
+    expect(page.querySelector<HTMLInputElement>('.share-url')?.value).toBe('https://potluck.test/l/zzzzzzzzzz999999');
+  });
+
+  it('"Encerrar lista" pede confirmação; "Reabrir lista" não', async () => {
+    await open([]);
+    button(page, 'Encerrar lista').click();
+    await settle();
+    button(modal(), 'Encerrar lista').click();
+    http.expectOne('/api/lists/l1/close').flush({ ...LIST, closed: true });
+    await settle();
+    expect(page.textContent).toContain('Encerrada');
+
+    button(page, 'Reabrir lista').click();
+    http.expectOne('/api/lists/l1/reopen').flush(LIST);
+    await settle();
+    expect(buttons(page, 'Encerrar lista')).toHaveLength(1);
+  });
+
+  it('"Apagar lista" só libera com o título digitado e volta para Minhas listas', async () => {
+    await open([]);
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
+    button(page, 'Apagar lista').click();
+    await settle();
+
+    const ok = () => button(modal(), 'Apagar lista');
+    expect(ok().disabled).toBe(true);
+    type(document.querySelector<HTMLInputElement>('#confirm-title')!, 'Chá da Bia');
+    await settle();
+    expect(ok().disabled).toBe(true);
+    type(document.querySelector<HTMLInputElement>('#confirm-title')!, 'Chá da Ana');
+    await settle();
+    ok().click();
+
+    const remove = http.expectOne('/api/lists/l1');
+    expect(remove.request.method).toBe('DELETE');
+    expect(remove.request.body).toEqual({ confirmTitle: 'Chá da Ana' });
+    remove.flush(null, NO_CONTENT);
+    await settle();
+    expect(navigate).toHaveBeenCalledWith('/minhas-listas');
+  });
+
+  it('adiciona um Item e relê a lista', async () => {
+    await open([]);
+    const form = page.querySelector('app-item-form:last-of-type')!;
+    type(form.querySelector<HTMLInputElement>('input[name=name]')!, ' Copos ');
+    const needed = form.querySelector<HTMLInputElement>('input[name=needed]')!;
+    needed.value = '6';
+    needed.dispatchEvent(new Event('input'));
+    await settle();
+    button(form, 'Adicionar').click();
+
+    const create = http.expectOne('/api/lists/l1/items');
+    expect(create.request.body).toEqual({ name: 'Copos', needed: 6, description: null });
+    create.flush({});
+    await flushItems([item({ name: 'Copos', quantity_needed: 6, quantity_remaining: 6 })]);
+
+    expect(itemNames()).toEqual(['Copos']);
+    expect(form.querySelector<HTMLInputElement>('input[name=name]')?.value).toBe('');
+  });
+
+  it('a proteção dos Claims aparece no próprio formulário do Item', async () => {
+    await open([item({ quantity_claimed: 2, quantity_remaining: 1 })]);
+    button(page, 'Editar').click();
+    await settle();
+    const form = page.querySelector('.item app-item-form')!;
+    const needed = form.querySelector<HTMLInputElement>('input[name=needed]')!;
+    needed.value = '1';
+    needed.dispatchEvent(new Event('input'));
+    await settle();
+    button(form, 'Salvar').click();
+
+    const save = http.expectOne('/api/items/i1');
+    expect(save.request.body).toEqual({ name: 'Copos', needed: 1, description: null });
+    save.flush({ error: 'Já há 2 unidade(s) escolhida(s). Cancele as escolhas antes.' }, { status: 409, statusText: 'Conflict' });
+    await settle();
+
+    expect(form.textContent).toContain('Já há 2 unidade(s) escolhida(s). Cancele as escolhas antes.');
+    expect(page.querySelector('.item app-item-form')).not.toBeNull();
+  });
+
+  it('apagar Item com Claims mostra a recusa no próprio Item', async () => {
+    await open([item({ quantity_claimed: 1, quantity_remaining: 2 })]);
+    button(page, 'Apagar').click();
+    await settle();
+    button(modal(), 'Apagar').click();
+
+    const remove: TestRequest = http.expectOne('/api/items/i1');
+    expect(remove.request.method).toBe('DELETE');
+    remove.flush({ error: 'Já há 1 unidade(s) escolhida(s). Cancele as escolhas antes.' }, { status: 409, statusText: 'Conflict' });
+    await settle();
+
+    expect(page.querySelector('.item')?.textContent).toContain('Já há 1 unidade(s) escolhida(s)');
+  });
+
+  it('↑/↓ movem o Item; na ponta o botão fica desativado', async () => {
+    await open([item({ id: 'i1', name: 'Copos', sort_order: 1 }), item({ id: 'i2', name: 'Pratos', sort_order: 2 })]);
+    const [upFirst, upSecond] = [...page.querySelectorAll<HTMLButtonElement>('button[aria-label=Subir]')];
+    const [downFirst, downSecond] = [...page.querySelectorAll<HTMLButtonElement>('button[aria-label=Descer]')];
+    expect(upFirst!.disabled).toBe(true);
+    expect(downSecond!.disabled).toBe(true);
+    expect(downFirst!.disabled).toBe(false);
+
+    upSecond!.click();
+    const move = http.expectOne('/api/items/i2/move');
+    expect(move.request.body).toEqual({ direction: -1 });
+    move.flush(null, NO_CONTENT);
+    await flushItems([item({ id: 'i2', name: 'Pratos', sort_order: 1 }), item({ id: 'i1', name: 'Copos', sort_order: 2 })]);
+
+    expect(itemNames()).toEqual(['Pratos', 'Copos']);
+  });
+
+  it('List de outro Host ou inexistente mostra a mensagem do back-end', async () => {
+    TestBed.configureTestingModule({
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        provideRouter([{ path: 'minhas-listas/:id', component: ListEditorPage }]),
+      ],
+    });
+    http = TestBed.inject(HttpTestingController);
+    harness = await RouterTestingHarness.create();
+    const navigation = harness.navigateByUrl('/minhas-listas/l1');
+    await settle();
+    http.expectOne('/api/lists/l1').flush({ error: 'Lista não encontrada.' }, { status: 404, statusText: 'Not Found' });
+    await navigation;
+    await settle();
+
+    expect(harness.routeNativeElement?.textContent).toContain('Lista não encontrada.');
+  });
+});

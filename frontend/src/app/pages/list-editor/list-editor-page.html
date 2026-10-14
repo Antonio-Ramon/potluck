@@ -1,0 +1,148 @@
+<a routerLink="/minhas-listas" class="back">← Minhas listas</a>
+
+@if (loadError(); as error) {
+  <nz-alert nzType="error" nzShowIcon [nzMessage]="error" [nzDescription]="retry" />
+  <ng-template #retry>
+    <button nz-button nzSize="small" (click)="load()">Tentar de novo</button>
+  </ng-template>
+} @else if (list(); as list) {
+  <div class="heading">
+    <h1 nz-typography>{{ list.title }}</h1>
+    @if (list.closed) {
+      <nz-tag>Encerrada</nz-tag>
+    }
+  </div>
+
+  <nz-card nzTitle="Dados da lista" class="section">
+    <form class="fields" (ngSubmit)="saveDetails()">
+      <label>
+        Título
+        <input nz-input name="title" maxlength="120" [(ngModel)]="title" />
+      </label>
+      <label>
+        Data e hora <span class="optional">(opcional)</span>
+        <input nz-input name="eventAt" type="datetime-local" [(ngModel)]="eventAt" />
+      </label>
+      <label>
+        Local <span class="optional">(opcional)</span>
+        <input nz-input name="location" maxlength="200" [(ngModel)]="location" />
+        <span nz-typography nzType="warning" class="hint">Visível para todos com o link.</span>
+      </label>
+      <label>
+        Mensagem aos convidados <span class="optional">(opcional)</span>
+        <textarea nz-input name="message" maxlength="1000" rows="3" [(ngModel)]="listMessage"></textarea>
+      </label>
+      <div class="actions">
+        <button nz-button nzType="primary" type="submit" [disabled]="!title.trim()" [nzLoading]="savingDetails()">
+          Salvar
+        </button>
+      </div>
+    </form>
+  </nz-card>
+
+  <nz-card nzTitle="Link para os convidados" class="section">
+    <input nz-input readonly class="share-url" aria-label="Link da lista" [value]="list.shareUrl" />
+    <div class="actions wrap">
+      <button nz-button nzType="primary" (click)="copyLink()">Copiar</button>
+      <button nz-button (click)="confirmNewLink()">Gerar novo link</button>
+      <a nz-button [href]="'/l/' + list.shareCode" target="_blank" rel="noopener">Ver como convidado</a>
+    </div>
+  </nz-card>
+
+  <nz-card nzTitle="Itens" class="section">
+    @if (items(); as items) {
+      @for (item of items; track item.id; let first = $first, last = $last) {
+        <div class="item">
+          @if (editingId() === item.id) {
+            <app-item-form
+              [initial]="itemFields(item)"
+              [busy]="savingItem()"
+              [error]="editError()"
+              [cancelable]="true"
+              (save)="saveItem(item, $event)"
+              (cancelled)="editingId.set(null)"
+            />
+          } @else {
+            <div class="item-main">
+              <div class="item-text">
+                <strong>{{ item.name }}</strong>
+                @if (item.quantity_remaining === 0) {
+                  <nz-tag nzColor="success">Completo ✓</nz-tag>
+                }
+                <div class="item-progress">{{ item.quantity_claimed }} de {{ item.quantity_needed }} escolhido(s)</div>
+                @if (item.description) {
+                  <div nz-typography nzType="secondary">{{ item.description }}</div>
+                }
+              </div>
+              <div class="item-actions">
+                <button
+                  nz-button
+                  nzSize="small"
+                  aria-label="Subir"
+                  [disabled]="first || busyItemId() !== null"
+                  (click)="move(item, -1)"
+                >
+                  ↑
+                </button>
+                <button
+                  nz-button
+                  nzSize="small"
+                  aria-label="Descer"
+                  [disabled]="last || busyItemId() !== null"
+                  (click)="move(item, 1)"
+                >
+                  ↓
+                </button>
+                <button nz-button nzSize="small" (click)="startEdit(item)">Editar</button>
+                <button nz-button nzSize="small" nzDanger (click)="confirmDeleteItem(item)">Apagar</button>
+              </div>
+            </div>
+            @if (rowError()?.itemId === item.id) {
+              <nz-alert nzType="error" nzShowIcon [nzMessage]="rowError()!.message" />
+            }
+          }
+        </div>
+      } @empty {
+        <p nz-typography nzType="secondary">Nenhum item ainda. Adicione o primeiro abaixo.</p>
+      }
+    } @else {
+      <p nz-typography nzType="secondary">Carregando itens…</p>
+    }
+
+    <h3 nz-typography class="add-title">Adicionar item</h3>
+    <app-item-form #addForm submitLabel="Adicionar" [busy]="adding()" [error]="addError()" (save)="addItem($event)" />
+  </nz-card>
+
+  <nz-card nzTitle="Mais ações" class="section">
+    <div class="actions wrap start">
+      <button nz-button (click)="toggleClosed()">{{ list.closed ? 'Reabrir lista' : 'Encerrar lista' }}</button>
+      <button nz-button nzDanger (click)="openDeleteList()">Apagar lista</button>
+    </div>
+  </nz-card>
+
+  <nz-modal
+    [(nzVisible)]="deletingList"
+    nzTitle="Apagar lista"
+    nzOkText="Apagar lista"
+    nzCancelText="Cancelar"
+    nzOkDanger
+    [nzOkDisabled]="!titleConfirmed()"
+    [nzOkLoading]="removingList()"
+    (nzOnOk)="deleteList()"
+    (nzOnCancel)="deletingList.set(false)"
+  >
+    <ng-container *nzModalContent>
+      <p>Isso apaga a lista, os itens, as escolhas dos convidados e as imagens. Não tem volta.</p>
+      <label for="confirm-title">Para confirmar, digite o título da lista ({{ list.title }}):</label>
+      <input
+        id="confirm-title"
+        nz-input
+        autocomplete="off"
+        [ngModel]="confirmTitle()"
+        (ngModelChange)="confirmTitle.set($event)"
+      />
+    </ng-container>
+  </nz-modal>
+} @else {
+  <nz-card [nzLoading]="true" />
+}
