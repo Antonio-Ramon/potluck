@@ -47,6 +47,12 @@ const createListBody = z.object(
 // No PATCH, só muda o que vier; null apaga um campo opcional
 const updateListBody = z.object(listFields, NOT_AN_OBJECT).partial();
 
+// Excluir a conta pede o e-mail do Host digitado, como o título na exclusão de List
+const deleteAccountBody = z.object(
+  { confirmEmail: z.string({ error: 'Digite o seu e-mail para confirmar.' }) },
+  NOT_AN_OBJECT,
+);
+
 const deleteListBody = z.object(
   { confirmTitle: z.string({ error: 'Digite o título da lista para confirmar.' }) },
   NOT_AN_OBJECT,
@@ -171,7 +177,15 @@ export function hostRouter(
 
   // Exclusão da conta: a confirmação fica no front ("Excluir minha conta")
   router.delete('/api/me', requireHost(store), async (req, res) => {
-    const hostId = currentHost(res).id;
+    const host = currentHost(res);
+    const body = parseBody(deleteAccountBody, req, res);
+    if (!body) return;
+    // E-mail não diferencia maiúsculas
+    if (body.confirmEmail.trim().toLowerCase() !== host.email.toLowerCase()) {
+      res.status(400).json({ error: 'O e-mail digitado não confere com o da sua conta.' });
+      return;
+    }
+    const hostId = host.id;
     // Apagar no banco não apaga o Storage: as imagens de cada List saem antes, enquanto as Lists ainda existem
     for (const list of await store.listsOfHost(hostId)) await images.removePrefix(listImagesPrefix(list.id));
     // Lists, Items e Claims vão junto com o Host (cascata)

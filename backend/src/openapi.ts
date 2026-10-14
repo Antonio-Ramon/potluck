@@ -306,10 +306,20 @@ export const openApiDocument: OpenAPIV3.Document = {
         summary: 'Exclui a conta do Host',
         description:
           'Apaga as imagens de todas as Lists do Host e depois o Host, com as Lists, os Items e os Claims. ' +
-          'Encerra a sessão; os Share links das Lists apagadas passam a responder 404. Não tem volta.',
+          'Encerra a sessão; os Share links das Lists apagadas passam a responder 404. Não tem volta. ' +
+          'Exige o e-mail da conta digitado em `confirmEmail` (sem diferenciar maiúsculas).',
         security: [{ session: [] }],
+        requestBody: {
+          required: true,
+          content: {
+            'application/json': {
+              schema: { type: 'object', properties: { confirmEmail: { type: 'string', format: 'email' } }, required: ['confirmEmail'] },
+            },
+          },
+        },
         responses: {
           '204': { description: 'Conta excluída e sessão encerrada' },
+          '400': { description: 'E-mail de confirmação ausente ou diferente do da conta', content: { 'application/json': errorBody } },
           '401': unauthorized,
           '403': forbiddenOrigin,
         },

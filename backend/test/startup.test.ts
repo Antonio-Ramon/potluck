@@ -15,7 +15,8 @@ function startServer(env: Record<string, string>) {
   return { child, exited, output: () => ({ stdout, stderr }) };
 }
 
-describe('subida do servidor', () => {
+// Cada teste sobe um processo Node com tsx: com a suíte rodando em paralelo, 5 s não bastam
+describe('subida do servidor', { timeout: 30_000 }, () => {
   it('recusa subir com config inválida e explica o que falta', async () => {
     const server = startServer({ STORE_DRIVER: 'supabase' });
     expect(await server.exited).not.toBe(0);

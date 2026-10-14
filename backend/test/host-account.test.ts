@@ -58,7 +58,11 @@ async function putItemImage(agent: TestAgent, itemId: string) {
   expect(res.status).toBe(200);
 }
 
-const deleteAccount = (agent: TestAgent) => agent.delete('/api/me').set(ORIGIN);
+// Exclui a conta confirmando com o e-mail do próprio Host
+async function deleteAccount(agent: TestAgent) {
+  const { email } = (await agent.get('/api/me')).body as { email: string };
+  return agent.delete('/api/me').set(ORIGIN).send({ confirmEmail: email });
+}
 
 describe('excluir a conta do Host', () => {
   it('apaga o Host com as Lists e os Items dele, e mantém os dos outros Hosts', async () => {
@@ -189,7 +193,8 @@ describe('sessão depois de excluir a conta', () => {
     const login = await signInAsHost(request.agent(app), { sub: 'google-cris' });
     const cookies = (login.get('Set-Cookie') ?? []).map((c) => c.split(';')[0]!);
 
-    expect((await request(app).delete('/api/me').set(ORIGIN).set('Cookie', cookies)).status).toBe(204);
+    const res = await request(app).delete('/api/me').set(ORIGIN).set('Cookie', cookies).send({ confirmEmail: 'google-cris@example.com' });
+    expect(res.status).toBe(204);
     expect((await request(app).get('/api/me').set('Cookie', cookies)).status).toBe(401);
   });
 
@@ -232,6 +237,31 @@ describe('proteções de DELETE /api/me', () => {
     const res = await request(buildTestApp()).delete('/api/me').set(ORIGIN);
     expect(res.status).toBe(401);
     expect(res.body.error).toBeTruthy();
+  });
+
+  it.each([
+    ['sem confirmEmail', {}, 'Digite o seu e-mail para confirmar.'],
+    ['com e-mail de outra conta', { confirmEmail: 'outra@example.com' }, 'O e-mail digitado não confere com o da sua conta.'],
+    ['com corpo que não é objeto', [], 'Envie os dados como um objeto JSON.'],
+  ])('%s responde 400 e não apaga nada', async (_case, body, error) => {
+    const { ana } = await setup();
+    const list = await createList(ana, 'Chá da Ana');
+
+    const res = await ana.delete('/api/me').set(ORIGIN).send(body);
+
+    expect(res.status).toBe(400);
+    expect(res.body.error).toBe(error);
+    expect((await ana.get('/api/me')).status).toBe(200);
+    expect((await ana.get(`/api/lists/${list.id}`)).status).toBe(200);
+  });
+
+  it('aceita o e-mail com maiúsculas e espaços em volta', async () => {
+    const { ana } = await setup();
+    const { email } = (await ana.get('/api/me')).body as { email: string };
+
+    const res = await ana.delete('/api/me').set(ORIGIN).send({ confirmEmail: `  ${email.toUpperCase()} ` });
+
+    expect(res.status).toBe(204);
   });
 
   it('recusa pedido vindo de outra origem e não apaga nada', async () => {

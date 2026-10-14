@@ -421,7 +421,7 @@ Pontos de atenção:
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | OAuth. Obrigatórias em produção; sem elas, fora de produção, o login fica desligado (`/auth/google` responde 503) |
 | `SESSION_SECRET` | assinatura do cookie (mín. 32 caracteres). Obrigatória em produção; em desenvolvimento há um padrão |
 | `PUBLIC_BASE_URL` | URL pública da Vercel (monta o callback do OAuth e os Share links). Obrigatória em produção; padrão em desenvolvimento: `http://localhost:4200` |
-| `CORS_ORIGIN` | origem da Vercel, liberada **só** nas rotas `/sse/*` |
+| `CORS_ORIGIN` | origem da Vercel, liberada **só** nas rotas `/sse/*`. Padrão: a origem do `PUBLIC_BASE_URL` |
 | `MAX_LISTS_PER_HOST` (5), `MAX_ITEMS_PER_LIST` (100) | limites |
 | `PORT` (3000) | porta HTTP (o Cloud Run define sozinho) |
 | `STORE_DRIVER` (`memory`) | `memory` ou `supabase`; as variáveis do Supabase só são exigidas com `supabase` |
@@ -446,6 +446,8 @@ Todas passam pela Vercel (`/api`, `/auth`), exceto `/sse`.
 
 Convenção: routers são montados sem prefixo e declaram o caminho completo, para o teste de cobertura do OpenAPI enxergar todas as rotas.
 
+Nomes dos campos: as rotas do Host (`/api/me`, `/api/lists`, `/api/items`, `/api/claims`) respondem em camelCase (`eventAt`, `shareUrl`, `needed`). A visão pública (`/api/public/lists/:shareCode`) e o SSE respondem em snake_case, nos formatos de `PublicList` e `ItemStatus` da seção 7, os mesmos da view `item_status`. A diferença é intencional e o front trata cada formato no seu serviço (`HostListService` e `PublicListService`).
+
 **Auth**
 | Método | Rota | O que faz |
 |---|---|---|
@@ -453,7 +455,7 @@ Convenção: routers são montados sem prefixo e declaram o caminho completo, pa
 | GET | `/auth/google/callback` | finaliza, grava a sessão e redireciona |
 | POST | `/auth/logout` | limpa a sessão |
 | GET | `/api/me` | `{ id, name, email, avatarUrl }` ou 401 |
-| DELETE | `/api/me` | exclui a conta (Storage primeiro, depois `delete from hosts`) |
+| DELETE | `/api/me` | exclui a conta (Storage primeiro, depois `delete from hosts`); exige `{ confirmEmail }` igual ao e-mail do Host |
 
 **Públicas (Guest)**, identificadas pelo Share link
 | Método | Rota | O que faz |

@@ -343,7 +343,8 @@ describe('GET /sse/lists/:shareCode', () => {
     const stream = await openStream(baseUrl, list.shareCode);
     await stream.nextState();
 
-    expect((await host.delete('/api/me').set(ORIGIN)).status).toBe(204);
+    const { email } = (await host.get('/api/me')).body as { email: string };
+    expect((await host.delete('/api/me').set(ORIGIN).send({ confirmEmail: email })).status).toBe(204);
     await stream.ended();
   });
 
