@@ -1,3 +1,6 @@
+// Só as variáveis do tema padrão do NG-ZORRO (não gera CSS), para as cores seguirem o tema
+@import 'ng-zorro-antd/style/themes/default.less';
+
 .app {
   display: flex;
   flex-direction: column;
@@ -9,14 +12,14 @@
   align-items: center;
   height: 64px;
   padding: 0 16px;
-  background: #ffffff;
-  border-bottom: 1px solid #e7e5e4;
+  background: @component-background;
+  border-bottom: 1px solid @border-color-split;
 }
 
 .brand {
   font-size: 18px;
   font-weight: 600;
-  color: #059669;
+  color: @primary-color;
 }
 
 // Mobile-first: coluna única centralizada

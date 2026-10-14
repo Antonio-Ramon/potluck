@@ -570,7 +570,7 @@ export interface PublicList {
 }
 ```
 
-Estilo: componentes do NG-ZORRO (importados um a um, standalone), visual limpo e acolhedor. Fundo claro, cards brancos, cor primária do tema `#059669` (verde). Layout com Flex, Grid e Space do NG-ZORRO e CSS por componente, sem Tailwind. Mobile-first (coluna única, largura máxima de ~672 px centralizada), conferido em ~375 px. Antes de usar um componente, consultar a documentação dele em `https://ng.ant.design/components/<componente>.en.md`. Renderizar nomes e textos com interpolação do Angular, sem `innerHTML` nem `bypassSecurityTrust*`.
+Estilo: componentes do NG-ZORRO (importados um a um, standalone), visual limpo e acolhedor. Cores do tema padrão do NG-ZORRO, sem personalização; quando um estilo próprio precisar de cor, usar as variáveis Less do tema (`@primary-color`, `@border-color-split` etc.), nunca valores fixos. Layout com Flex, Grid e Space do NG-ZORRO e CSS por componente, sem Tailwind. Mobile-first (coluna única, largura máxima de ~672 px centralizada), conferido em ~375 px. Antes de usar um componente, consultar a documentação dele em `https://ng.ant.design/components/<componente>.en.md`. Renderizar nomes e textos com interpolação do Angular, sem `innerHTML` nem `bypassSecurityTrust*`.
 
 `vercel.json`:
 
@@ -604,7 +604,7 @@ npm install                                  # na raiz (workspaces)
 npm run dev -w backend                       # Express em :3000
 npm run start -w frontend                    # ng serve em :4200, com proxy.conf.json para /api e /auth
 ```
-- Front: `ng-zorro-antd` instalado no workspace `frontend`, com o tema (cor primária `#059669`) e o idioma `pt_BR` configurados em `app.config.ts`.
+- Front: `ng-zorro-antd` instalado no workspace `frontend`, com o tema padrão (sem trocar cores) e o idioma `pt_BR` configurado em `app.config.ts`.
 - Vercel: diretório raiz `frontend/`, comando de build `ng build`, saída `dist/frontend/browser`.
 
 ## 9. Segurança
