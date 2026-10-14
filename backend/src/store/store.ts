@@ -25,6 +25,11 @@ export interface Store {
   deleteItem(id: string): Promise<void>;
   // Troca a posição com o vizinho na direção (-1 = subir, 1 = descer); na ponta, não faz nada
   moveItem(id: string, direction: MoveDirection): Promise<void>;
+
+  // List do Share link; null se o código não existe (ou já foi trocado)
+  findListByShareCode(shareCode: string): Promise<List | null>;
+  // Items da List com Claimed, Remaining e chips por Guest name, na ordem do Host (a view item_status)
+  itemStatusesOfList(listId: string): Promise<ItemStatus[]>;
 }
 
 // O que o login com Google entrega sobre a pessoa
@@ -95,3 +100,23 @@ export interface Item extends NewItem {
 }
 
 export type MoveDirection = -1 | 1;
+
+// Chip "Maria (2)": os Claims de um Item com o mesmo Guest name, somados
+export interface ClaimGroup {
+  // Nome digitado no primeiro Claim do grupo
+  guestName: string;
+  // Guest name normalizado (sem acento, minúsculo, espaços colapsados): a chave do agrupamento
+  guestNameKey: string;
+  quantity: number;
+  // Claims do grupo, do mais antigo para o mais novo
+  claims: { id: string; quantity: number }[];
+}
+
+// Item com a soma dos Claims e os chips, como na view item_status
+export interface ItemStatus extends Item {
+  claimed: number;
+  // Needed - Claimed; 0 = Complete
+  remaining: number;
+  // Do chip mais antigo para o mais novo
+  groups: ClaimGroup[];
+}

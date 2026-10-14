@@ -7,6 +7,7 @@ import type { Config } from './config.js';
 import { openApiDocument } from './openapi.js';
 import { authRouter } from './routes/auth.js';
 import { hostRouter } from './routes/host.js';
+import { publicRouter } from './routes/public.js';
 import type { Store } from './store/store.js';
 
 export interface AppDeps {
@@ -27,6 +28,7 @@ export function createApp({ config, store, googleStrategy }: AppDeps) {
 
   app.use(authRouter(store, googleStrategy));
   app.use(hostRouter(store, config));
+  app.use(publicRouter(store));
 
   app.get('/api/health', (_req, res) => {
     res.json({ ok: true });

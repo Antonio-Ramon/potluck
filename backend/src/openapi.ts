@@ -50,6 +50,21 @@ const json = (ref: string): { 'application/json': OpenAPIV3.MediaTypeObject } =>
   'application/json': { schema: { $ref: `#/components/schemas/${ref}` } },
 });
 
+const shareCodeParam: OpenAPIV3.ParameterObject = {
+  name: 'shareCode',
+  in: 'path',
+  required: true,
+  description: 'Código do Share link (`/l/<código>`)',
+  schema: { type: 'string', pattern: '^[a-z0-9]{16}$' },
+};
+
+// Share link inexistente, apagado ou trocado: a mensagem é a que o Guest vê
+const publicListNotFound: OpenAPIV3.ResponseObject = {
+  description:
+    'Share link inexistente ou trocado: "Esta lista não existe ou o link mudou. Peça o link novo a quem te convidou."',
+  content: { 'application/json': errorBody },
+};
+
 const googleNotConfigured: OpenAPIV3.ResponseObject = {
   description: 'Login com Google não configurado neste ambiente',
   content: { 'application/json': errorBody },
@@ -140,6 +155,71 @@ export const openApiDocument: OpenAPIV3.Document = {
           needed: { type: 'integer', minimum: 1, maximum: 999 },
           description: { type: 'string', maxLength: 500, nullable: true },
         },
+      },
+      ClaimGroup: {
+        type: 'object',
+        description: 'Chip "Maria (2)": os Claims de um Item com o mesmo Guest name, somados',
+        properties: {
+          guest_name: { type: 'string', description: 'Nome digitado no primeiro Claim do grupo' },
+          guest_name_key: { type: 'string', description: 'Guest name normalizado (sem acento, minúsculo, espaços colapsados)' },
+          quantity: { type: 'integer', minimum: 1 },
+          claims: {
+            type: 'array',
+            description: 'Do mais antigo para o mais novo',
+            items: {
+              type: 'object',
+              properties: { id: { type: 'string', format: 'uuid' }, quantity: { type: 'integer', minimum: 1 } },
+              required: ['id', 'quantity'],
+            },
+          },
+        },
+        required: ['guest_name', 'guest_name_key', 'quantity', 'claims'],
+      },
+      ItemStatus: {
+        type: 'object',
+        description: 'Item como o Guest vê: Needed, Claimed, Remaining e os chips',
+        properties: {
+          id: { type: 'string', format: 'uuid' },
+          list_id: { type: 'string', format: 'uuid' },
+          name: { type: 'string', maxLength: 120 },
+          description: { type: 'string', maxLength: 500, nullable: true },
+          image_url: { type: 'string', format: 'uri', nullable: true },
+          quantity_needed: { type: 'integer', minimum: 1, maximum: 999, description: 'Needed' },
+          quantity_claimed: { type: 'integer', minimum: 0, description: 'Claimed: soma dos Claims' },
+          quantity_remaining: { type: 'integer', minimum: 0, description: 'Remaining: Needed - Claimed; 0 = Complete' },
+          sort_order: { type: 'integer', description: 'Posição na ordem do Host' },
+          groups: { type: 'array', items: { $ref: '#/components/schemas/ClaimGroup' } },
+        },
+        required: [
+          'id',
+          'list_id',
+          'name',
+          'description',
+          'image_url',
+          'quantity_needed',
+          'quantity_claimed',
+          'quantity_remaining',
+          'sort_order',
+          'groups',
+        ],
+      },
+      PublicList: {
+        type: 'object',
+        description: 'List vista pelo Share link. Não traz nada do Host.',
+        properties: {
+          title: { type: 'string', maxLength: 120 },
+          event_at: { type: 'string', format: 'date-time', nullable: true },
+          location: { type: 'string', maxLength: 200, nullable: true },
+          message: { type: 'string', maxLength: 1000, nullable: true },
+          cover_url: { type: 'string', format: 'uri', nullable: true },
+          closed: { type: 'boolean', description: 'Closed: o Guest vê tudo, mas não faz Claims, Reductions nem Cancellations' },
+          items: {
+            type: 'array',
+            description: 'Primeiro os Items com Remaining > 0, depois os Complete, cada grupo na ordem do Host',
+            items: { $ref: '#/components/schemas/ItemStatus' },
+          },
+        },
+        required: ['title', 'event_at', 'location', 'message', 'cover_url', 'closed', 'items'],
       },
     },
   },
@@ -327,6 +407,15 @@ export const openApiDocument: OpenAPIV3.Document = {
           '403': forbiddenOrigin,
           '404': itemNotFound,
         },
+      },
+    },
+    '/api/public/lists/{shareCode}': {
+      parameters: [shareCodeParam],
+      get: {
+        tags: ['Público'],
+        summary: 'List vista pelo Guest',
+        description: 'Sem login: basta o Share link. Traz o cabeçalho da List e os Items na ordem do Guest.',
+        responses: { '200': { description: 'A List', content: json('PublicList') }, '404': publicListNotFound },
       },
     },
     '/api/health': {

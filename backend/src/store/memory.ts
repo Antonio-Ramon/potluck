@@ -108,5 +108,15 @@ export function createMemoryStore(): Store {
       if (!other) return; // já está na ponta
       [item.sortOrder, other.sortOrder] = [other.sortOrder, item.sortOrder];
     },
+
+    async findListByShareCode(shareCode) {
+      const list = [...lists.values()].find((l) => l.shareCode === shareCode);
+      return list ? copyList(list) : null;
+    },
+
+    // Mesmo efeito da view item_status. Sem Claims ainda: Claimed é 0 e não há chips.
+    async itemStatusesOfList(listId) {
+      return sortedItems(listId).map((item) => ({ ...copyItem(item), claimed: 0, remaining: item.needed, groups: [] }));
+    },
   };
 }
