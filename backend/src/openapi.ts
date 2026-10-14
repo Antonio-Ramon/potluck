@@ -132,8 +132,9 @@ export const openApiDocument: OpenAPIV3.Document = {
           name: { type: 'string', nullable: true },
           email: { type: 'string', format: 'email' },
           avatarUrl: { type: 'string', format: 'uri', nullable: true },
+          maxLists: { type: 'integer', description: 'Limite de Lists por Host (`MAX_LISTS_PER_HOST`)' },
         },
-        required: ['id', 'name', 'email', 'avatarUrl'],
+        required: ['id', 'name', 'email', 'avatarUrl', 'maxLists'],
       },
       List: {
         type: 'object',

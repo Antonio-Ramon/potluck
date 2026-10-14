@@ -10,5 +10,5 @@ O front usa o NG-ZORRO (`ng-zorro-antd`, a Ant Design para Angular) para os comp
 ## Consequences
 
 - O Tailwind sai do projeto, e com ele a paleta própria do briefing original (ação em verde `emerald-600`). Fica o tema padrão do NG-ZORRO, sem trocar cores, por escolha do autor; estilos próprios usam as variáveis Less do tema.
-- O visual da Ant Design é pensado para desktop; as telas do Guest, abertas no celular, precisam ser conferidas em ~375 px. Os componentes são importados um a um (standalone), para o bundle levar só o que é usado.
+- O visual da Ant Design é pensado para desktop; as telas do Guest, abertas no celular, precisam ser conferidas em ~375 px. Os componentes são importados um a um (standalone), para o bundle levar só o que é usado. Mesmo assim o CSS do NG-ZORRO é grande sem compressão (comprime ~10×), então o orçamento do bundle inicial no `angular.json` é de 700 kB (aviso) e 1 MB (erro), acima dos 500 kB padrão do Angular; o que pesa para o usuário é o tamanho transferido.
 - Não há MCP oficial do NG-ZORRO (o da Ant Design é só para React). A referência para agentes é a documentação oficial no padrão LLMs.txt, lida por componente em `https://ng.ant.design/components/<componente>.en.md` antes de usar cada um.

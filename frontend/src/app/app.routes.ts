@@ -1,7 +1,20 @@
 import { Routes } from '@angular/router';
+import { hostGuard, landingGuard } from './session/guards';
 
 export const routes: Routes = [
-  { path: '', title: 'Potluck', loadComponent: () => import('./pages/landing/landing-page').then((m) => m.LandingPage) },
+  {
+    path: '',
+    pathMatch: 'full',
+    title: 'Potluck',
+    canActivate: [landingGuard],
+    loadComponent: () => import('./pages/landing/landing-page').then((m) => m.LandingPage),
+  },
+  {
+    path: 'minhas-listas',
+    title: 'Minhas listas · Potluck',
+    canActivate: [hostGuard],
+    loadComponent: () => import('./pages/my-lists/my-lists-page').then((m) => m.MyListsPage),
+  },
   {
     path: 'privacidade',
     title: 'Privacidade · Potluck',

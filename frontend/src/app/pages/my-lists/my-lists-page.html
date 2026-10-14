@@ -1,0 +1,102 @@
+<div class="heading">
+  <div>
+    <h1 nz-typography>Minhas listas</h1>
+    @if (host()?.name; as name) {
+      <p nz-typography nzType="secondary">Olá, {{ name }}</p>
+    }
+  </div>
+  <button nz-button nzType="primary" class="new-list" [disabled]="atLimit() || lists() === null" (click)="openCreate()">
+    Nova lista
+  </button>
+</div>
+
+@if (atLimit()) {
+  <nz-alert class="limit" nzType="warning" nzShowIcon [nzMessage]="limitMessage()" />
+}
+
+@if (loadError(); as error) {
+  <nz-alert nzType="error" nzShowIcon [nzMessage]="error" [nzDescription]="retry" />
+  <ng-template #retry>
+    <button nz-button nzSize="small" (click)="reload()">Tentar de novo</button>
+  </ng-template>
+} @else if (lists(); as lists) {
+  @for (list of lists; track list.id) {
+    <a class="list-link" [routerLink]="['/minhas-listas', list.id]">
+      <nz-card nzHoverable [nzTitle]="list.title" [nzExtra]="list.closed ? closedTag : undefined">
+        <p class="event-at">
+          @if (list.eventAt) {
+            {{ list.eventAt | date: "EEEE, d 'de' MMMM 'às' HH:mm" }}
+          } @else {
+            <span nz-typography nzType="secondary">Sem data definida</span>
+          }
+        </p>
+        <p class="progress">{{ list.completeItemCount }} de {{ list.itemCount }} itens completos</p>
+      </nz-card>
+    </a>
+  } @empty {
+    <nz-empty [nzNotFoundContent]="emptyText">
+      <ng-template #emptyText>Você ainda não tem listas. Crie a primeira em “Nova lista”.</ng-template>
+    </nz-empty>
+  }
+} @else {
+  <nz-card [nzLoading]="true" />
+}
+
+<ng-template #closedTag><nz-tag>Encerrada</nz-tag></ng-template>
+
+<div class="account">
+  <button nz-button nzType="link" (click)="logout()">Sair</button>
+  <button nz-button nzType="link" nzDanger (click)="openDeleteAccount()">Excluir minha conta</button>
+</div>
+
+<nz-modal
+  [(nzVisible)]="creating"
+  nzTitle="Nova lista"
+  nzOkText="Criar"
+  nzCancelText="Cancelar"
+  [nzOkDisabled]="!newTitle.trim()"
+  [nzOkLoading]="saving()"
+  (nzOnOk)="create()"
+  (nzOnCancel)="creating.set(false)"
+>
+  <ng-container *nzModalContent>
+    <label for="new-list-title">Título</label>
+    <input
+      id="new-list-title"
+      nz-input
+      maxlength="120"
+      placeholder="Ex.: Chá de casa nova da Ana"
+      [(ngModel)]="newTitle"
+      (keydown.enter)="create()"
+    />
+    <p nz-typography nzType="secondary" class="hint">Data, local, mensagem e itens você preenche depois.</p>
+  </ng-container>
+</nz-modal>
+
+<nz-modal
+  [(nzVisible)]="deleting"
+  nzTitle="Excluir minha conta"
+  nzOkText="Excluir tudo"
+  nzCancelText="Cancelar"
+  nzOkDanger
+  [nzOkDisabled]="!emailConfirmed()"
+  [nzOkLoading]="removingAccount()"
+  (nzOnOk)="deleteAccount()"
+  (nzOnCancel)="deleting.set(false)"
+>
+  <ng-container *nzModalContent>
+    <p>
+      Isso apaga a sua conta, <strong>todas as suas listas</strong>, as escolhas dos convidados e as imagens.
+      Não tem volta.
+    </p>
+    <label for="confirm-email">Para confirmar, digite o e-mail da sua conta ({{ host()?.email }}):</label>
+    <input
+      id="confirm-email"
+      nz-input
+      type="email"
+      autocomplete="off"
+      [ngModel]="confirmEmail()"
+      (ngModelChange)="confirmEmail.set($event)"
+    />
+  </ng-container>
+</nz-modal>

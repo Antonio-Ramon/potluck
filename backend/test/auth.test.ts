@@ -13,7 +13,19 @@ describe('login do Host', () => {
 
     const res = await agent.get('/api/me');
     expect(res.status).toBe(200);
-    expect(res.body).toEqual({ id: expect.any(String), name: 'Ana', email: 'ana@example.com', avatarUrl: 'https://img/ana.png' });
+    expect(res.body).toEqual({
+      id: expect.any(String),
+      name: 'Ana',
+      email: 'ana@example.com',
+      avatarUrl: 'https://img/ana.png',
+      maxLists: 5,
+    });
+  });
+
+  it('/api/me informa o limite de Lists por Host, para o front bloquear "Nova lista"', async () => {
+    const agent = request.agent(buildTestApp({ maxListsPerHost: 3 }));
+    await signInAsHost(agent, { sub: 'google-1' });
+    expect((await agent.get('/api/me')).body.maxLists).toBe(3);
   });
 
   it('o callback redireciona para Minhas listas', async () => {

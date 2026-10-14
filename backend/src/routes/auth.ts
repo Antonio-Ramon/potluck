@@ -12,8 +12,13 @@ const devLoginQuery = z.object({
   name: z.string().trim().min(1).max(80).default(DEV_HOST.name),
 });
 
-// `devLogin`: liga /auth/dev-login, que cria a sessão sem passar pelo Google (só em desenvolvimento)
-export function authRouter(store: Store, googleStrategy: Strategy | null, { devLogin }: { devLogin: boolean }) {
+// `devLogin`: liga /auth/dev-login, que cria a sessão sem passar pelo Google (só em desenvolvimento).
+// `maxListsPerHost`: vai no /api/me, para o front bloquear "Nova lista" no limite.
+export function authRouter(
+  store: Store,
+  googleStrategy: Strategy | null,
+  { devLogin, maxListsPerHost }: { devLogin: boolean; maxListsPerHost: number },
+) {
   const router = Router();
   // Instância própria do Passport, sem estado global; a sessão é nossa, não do Passport
   const passport = new Passport();
@@ -71,7 +76,7 @@ export function authRouter(store: Store, googleStrategy: Strategy | null, { devL
 
   router.get('/api/me', requireHost(store), (_req, res) => {
     const { id, name, email, avatarUrl } = currentHost(res);
-    res.json({ id, name, email, avatarUrl });
+    res.json({ id, name, email, avatarUrl, maxLists: maxListsPerHost });
   });
 
   return router;
