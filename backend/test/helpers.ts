@@ -31,6 +31,7 @@ export function testConfig(overrides: Partial<Config> = {}): Config {
     publicBaseUrl: TEST_BASE_URL,
     sessionSecret: 'segredo-de-teste',
     google: null,
+    maxListsPerHost: 5,
     ...overrides,
   };
 }

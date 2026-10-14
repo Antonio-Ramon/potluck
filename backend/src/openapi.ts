@@ -10,6 +10,33 @@ const forbiddenOrigin: OpenAPIV3.ResponseObject = {
   content: { 'application/json': errorBody },
 };
 
+const unauthorized: OpenAPIV3.ResponseObject = {
+  description: 'Sem sessão de Host',
+  content: { 'application/json': errorBody },
+};
+
+const badRequest: OpenAPIV3.ResponseObject = {
+  description: 'Corpo inválido (a mensagem diz o que corrigir)',
+  content: { 'application/json': errorBody },
+};
+
+// List inexistente ou de outro Host: as duas respondem igual, para não revelar que a List existe
+const listNotFound: OpenAPIV3.ResponseObject = {
+  description: 'List não encontrada (também quando é de outro Host)',
+  content: { 'application/json': errorBody },
+};
+
+const listIdParam: OpenAPIV3.ParameterObject = {
+  name: 'id',
+  in: 'path',
+  required: true,
+  schema: { type: 'string', format: 'uuid' },
+};
+
+const json = (ref: string): { 'application/json': OpenAPIV3.MediaTypeObject } => ({
+  'application/json': { schema: { $ref: `#/components/schemas/${ref}` } },
+});
+
 const googleNotConfigured: OpenAPIV3.ResponseObject = {
   description: 'Login com Google não configurado neste ambiente',
   content: { 'application/json': errorBody },
@@ -40,6 +67,45 @@ export const openApiDocument: OpenAPIV3.Document = {
           avatarUrl: { type: 'string', format: 'uri', nullable: true },
         },
         required: ['id', 'name', 'email', 'avatarUrl'],
+      },
+      List: {
+        type: 'object',
+        properties: {
+          id: { type: 'string', format: 'uuid' },
+          title: { type: 'string', maxLength: 120 },
+          eventAt: { type: 'string', format: 'date-time', nullable: true },
+          location: { type: 'string', maxLength: 200, nullable: true, description: 'Visível para todos com o link' },
+          message: { type: 'string', maxLength: 1000, nullable: true },
+          shareCode: { type: 'string', pattern: '^[a-z0-9]{16}$' },
+          shareUrl: { type: 'string', format: 'uri', description: 'Share link para enviar aos Guests' },
+          closed: { type: 'boolean' },
+          createdAt: { type: 'string', format: 'date-time' },
+        },
+        required: ['id', 'title', 'eventAt', 'location', 'message', 'shareCode', 'shareUrl', 'closed', 'createdAt'],
+      },
+      ListSummary: {
+        allOf: [
+          { $ref: '#/components/schemas/List' },
+          {
+            type: 'object',
+            description: 'Contagem de "X de Y Items completos"',
+            properties: {
+              itemCount: { type: 'integer', description: 'Y: total de Items' },
+              completeItemCount: { type: 'integer', description: 'X: Items Complete' },
+            },
+            required: ['itemCount', 'completeItemCount'],
+          },
+        ],
+      },
+      ListInput: {
+        type: 'object',
+        description: 'Texto opcional em branco vira null. No PATCH, só os campos enviados mudam, e null apaga um campo opcional.',
+        properties: {
+          title: { type: 'string', minLength: 1, maxLength: 120 },
+          eventAt: { type: 'string', format: 'date-time', nullable: true, example: '2026-11-20T19:00:00-03:00' },
+          location: { type: 'string', maxLength: 200, nullable: true },
+          message: { type: 'string', maxLength: 1000, nullable: true },
+        },
       },
     },
   },
@@ -77,7 +143,85 @@ export const openApiDocument: OpenAPIV3.Document = {
         security: [{ session: [] }],
         responses: {
           '200': { description: 'Host da sessão', content: { 'application/json': { schema: { $ref: '#/components/schemas/Host' } } } },
-          '401': { description: 'Sem sessão de Host', content: { 'application/json': errorBody } },
+          '401': unauthorized,
+        },
+      },
+    },
+    '/api/lists': {
+      get: {
+        tags: ['Lists'],
+        summary: 'Lists do Host, da mais nova para a mais antiga',
+        security: [{ session: [] }],
+        responses: {
+          '200': {
+            description: 'Lists do Host',
+            content: { 'application/json': { schema: { type: 'array', items: { $ref: '#/components/schemas/ListSummary' } } } },
+          },
+          '401': unauthorized,
+        },
+      },
+      post: {
+        tags: ['Lists'],
+        summary: 'Cria uma List',
+        description: 'Só o título é obrigatório. A List nasce aberta e com um Share link aleatório.',
+        security: [{ session: [] }],
+        requestBody: {
+          required: true,
+          content: {
+            'application/json': {
+              schema: { allOf: [{ $ref: '#/components/schemas/ListInput' }, { type: 'object', required: ['title'] }] },
+            },
+          },
+        },
+        responses: {
+          '201': { description: 'List criada', content: json('List') },
+          '400': badRequest,
+          '401': unauthorized,
+          '403': forbiddenOrigin,
+          '409': { description: 'Limite de Lists por Host atingido (`MAX_LISTS_PER_HOST`)', content: { 'application/json': errorBody } },
+        },
+      },
+    },
+    '/api/lists/{id}': {
+      parameters: [listIdParam],
+      get: {
+        tags: ['Lists'],
+        summary: 'Uma List do Host',
+        security: [{ session: [] }],
+        responses: { '200': { description: 'A List', content: json('List') }, '401': unauthorized, '404': listNotFound },
+      },
+      patch: {
+        tags: ['Lists'],
+        summary: 'Edita a List',
+        security: [{ session: [] }],
+        requestBody: { required: true, content: json('ListInput') },
+        responses: {
+          '200': { description: 'List editada', content: json('List') },
+          '400': badRequest,
+          '401': unauthorized,
+          '403': forbiddenOrigin,
+          '404': listNotFound,
+        },
+      },
+      delete: {
+        tags: ['Lists'],
+        summary: 'Apaga a List',
+        description: 'Exige o título da List digitado em `confirmTitle`. Apaga junto os Items e os Claims.',
+        security: [{ session: [] }],
+        requestBody: {
+          required: true,
+          content: {
+            'application/json': {
+              schema: { type: 'object', properties: { confirmTitle: { type: 'string' } }, required: ['confirmTitle'] },
+            },
+          },
+        },
+        responses: {
+          '204': { description: 'List apagada' },
+          '400': { description: 'Título de confirmação ausente ou diferente', content: { 'application/json': errorBody } },
+          '401': unauthorized,
+          '403': forbiddenOrigin,
+          '404': listNotFound,
         },
       },
     },

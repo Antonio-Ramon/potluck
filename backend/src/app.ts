@@ -6,6 +6,7 @@ import { sessionMiddleware } from './auth/session.js';
 import type { Config } from './config.js';
 import { openApiDocument } from './openapi.js';
 import { authRouter } from './routes/auth.js';
+import { hostRouter } from './routes/host.js';
 import type { Store } from './store/store.js';
 
 export interface AppDeps {
@@ -25,6 +26,7 @@ export function createApp({ config, store, googleStrategy }: AppDeps) {
   app.use(sessionMiddleware(config.sessionSecret));
 
   app.use(authRouter(store, googleStrategy));
+  app.use(hostRouter(store, config));
 
   app.get('/api/health', (_req, res) => {
     res.json({ ok: true });
