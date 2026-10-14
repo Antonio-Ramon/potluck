@@ -18,6 +18,7 @@ const envSchema = z
     CORS_ORIGIN: z.url().optional(),
     MAX_LISTS_PER_HOST: z.coerce.number().int().min(1).default(5),
     MAX_ITEMS_PER_LIST: z.coerce.number().int().min(1).default(100),
+    DEV_LOGIN: flag.optional(),
   })
   .superRefine((env, ctx) => {
     // As credenciais do Supabase só são exigidas quando ele é o armazenamento escolhido
@@ -31,6 +32,10 @@ const envSchema = z
       for (const key of ['GOOGLE_CLIENT_ID', 'GOOGLE_CLIENT_SECRET', 'SESSION_SECRET', 'PUBLIC_BASE_URL'] as const) {
         if (!env[key]) ctx.addIssue({ code: 'custom', path: [key], message: 'obrigatória em produção' });
       }
+    }
+    // Login sem Google é só para desenvolvimento local: nunca sobe em produção
+    if (env.NODE_ENV === 'production' && env.DEV_LOGIN) {
+      ctx.addIssue({ code: 'custom', path: ['DEV_LOGIN'], message: 'proibida em produção' });
     }
     // As duas credenciais do Google andam juntas
     if (Boolean(env.GOOGLE_CLIENT_ID) !== Boolean(env.GOOGLE_CLIENT_SECRET)) {
@@ -66,6 +71,8 @@ export interface Config {
   google: GoogleConfig | null;
   maxListsPerHost: number;
   maxItemsPerList: number;
+  // Login de desenvolvimento (/auth/dev-login), sem passar pelo Google. Nunca em produção
+  devLogin: boolean;
 }
 
 export class ConfigError extends Error {}
@@ -96,5 +103,6 @@ export function loadConfig(env: NodeJS.ProcessEnv): Config {
         : null,
     maxListsPerHost: vars.MAX_LISTS_PER_HOST,
     maxItemsPerList: vars.MAX_ITEMS_PER_LIST,
+    devLogin: vars.DEV_LOGIN ?? false,
   };
 }

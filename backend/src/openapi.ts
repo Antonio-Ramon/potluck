@@ -284,6 +284,25 @@ export const openApiDocument: OpenAPIV3.Document = {
         },
       },
     },
+    '/auth/dev-login': {
+      get: {
+        tags: ['Auth'],
+        summary: 'Login de desenvolvimento, sem Google',
+        description:
+          'Só com `DEV_LOGIN=true` e fora de produção (a config recusa subir com ela em produção). ' +
+          'Entra como o Host do e-mail informado, criando-o no primeiro acesso, e redireciona como o login com Google. ' +
+          'Sem Google configurado, `/auth/google` leva para cá. Abra no navegador, não pelo "Try it out".',
+        parameters: [
+          { name: 'email', in: 'query', schema: { type: 'string', format: 'email', default: 'dev@potluck.local' } },
+          { name: 'name', in: 'query', schema: { type: 'string', maxLength: 80, default: 'Host de desenvolvimento' } },
+        ],
+        responses: {
+          '302': { description: 'Para `/minhas-listas` com a sessão gravada' },
+          '400': badRequest,
+          '404': { description: 'Login de desenvolvimento desligado', content: { 'application/json': errorBody } },
+        },
+      },
+    },
     '/auth/logout': {
       post: {
         tags: ['Auth'],

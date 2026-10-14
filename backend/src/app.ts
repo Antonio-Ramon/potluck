@@ -40,7 +40,8 @@ export function createApp({ config, store, googleStrategy, images, realtimeTimin
   app.use(sessionMiddleware(config.sessionSecret));
   app.use(requestLimits());
 
-  app.use(authRouter(store, googleStrategy));
+  // Defesa extra: mesmo com a flag, o login de desenvolvimento nunca vale em produção
+  app.use(authRouter(store, googleStrategy, { devLogin: config.devLogin && !config.production }));
   app.use(hostRouter(store, config, images));
   app.use(publicRouter(store, loadPublicList));
   app.use(sseRouter(store, realtime, { corsOrigin: config.corsOrigin, pingMs: timings.pingMs }));

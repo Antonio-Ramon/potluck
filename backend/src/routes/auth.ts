@@ -1,9 +1,19 @@
 import { Router, type RequestHandler } from 'express';
 import { Passport, type Strategy } from 'passport';
+import { z } from 'zod';
 import { currentHost, endSession, requireHost, startSession } from '../auth/session.js';
 import type { GoogleProfile, Store } from '../store/store.js';
 
-export function authRouter(store: Store, googleStrategy: Strategy | null) {
+// Host padrão do login de desenvolvimento
+const DEV_HOST = { email: 'dev@potluck.local', name: 'Host de desenvolvimento' };
+
+const devLoginQuery = z.object({
+  email: z.email('Informe um e-mail válido.').default(DEV_HOST.email),
+  name: z.string().trim().min(1).max(80).default(DEV_HOST.name),
+});
+
+// `devLogin`: liga /auth/dev-login, que cria a sessão sem passar pelo Google (só em desenvolvimento)
+export function authRouter(store: Store, googleStrategy: Strategy | null, { devLogin }: { devLogin: boolean }) {
   const router = Router();
   // Instância própria do Passport, sem estado global; a sessão é nossa, não do Passport
   const passport = new Passport();
@@ -15,7 +25,11 @@ export function authRouter(store: Store, googleStrategy: Strategy | null) {
     res.status(503).json({ error: 'Login com Google não configurado neste ambiente.' });
   };
 
-  router.get('/auth/google', requireGoogle, (req, res, next) => {
+  router.get('/auth/google', (req, res, next) => {
+    // Sem Google e com o login de desenvolvimento ligado, o botão "Criar minha lista" cai nele
+    if (!googleStrategy && devLogin) return res.redirect('/auth/dev-login');
+    next();
+  }, requireGoogle, (req, res, next) => {
     passport.authenticate('google', { session: false, scope: ['openid', 'email', 'profile'] })(req, res, next);
   });
 
@@ -31,6 +45,23 @@ export function authRouter(store: Store, googleStrategy: Strategy | null) {
         next(e);
       }
     })(req, res, next);
+  });
+
+  // Login de desenvolvimento: entra como o Host do e-mail informado (ou o padrão), criando-o se preciso.
+  // O `sub` leva o prefixo `dev:` para nunca coincidir com o de uma conta Google.
+  router.get('/auth/dev-login', async (req, res) => {
+    if (!devLogin) {
+      res.status(404).json({ error: 'Login de desenvolvimento desligado neste ambiente.' });
+      return;
+    }
+    const parsed = devLoginQuery.safeParse(req.query);
+    if (!parsed.success) {
+      res.status(400).json({ error: parsed.error.issues[0]!.message });
+      return;
+    }
+    const { email, name } = parsed.data;
+    startSession(req, await store.upsertHost({ sub: `dev:${email.toLowerCase()}`, email, name, avatarUrl: null }));
+    res.redirect('/minhas-listas');
   });
 
   router.post('/auth/logout', (req, res) => {
