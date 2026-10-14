@@ -158,16 +158,8 @@ describe('GET /api/public/lists/:shareCode', () => {
   });
 
   it('List Closed continua visível, com closed = true', async () => {
-    const memory = createMemoryStore();
-    // Ainda não há rota para encerrar a List: o Store devolve a List como Closed
-    const store: Store = {
-      ...memory,
-      async findListByShareCode(shareCode) {
-        const list = await memory.findListByShareCode(shareCode);
-        return list && { ...list, closedAt: new Date() };
-      },
-    };
-    const { list, guest } = await setup(store);
+    const { host, list, guest } = await setup();
+    expect((await host.post(`/api/lists/${list.id}/close`).set(ORIGIN)).status).toBe(200);
 
     const res = await guest.get(`/api/public/lists/${list.shareCode}`);
     expect(res.status).toBe(200);

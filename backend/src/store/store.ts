@@ -16,6 +16,11 @@ export interface Store {
   updateList(id: string, changes: ListChanges): Promise<List | null>;
   // Apaga a List com seus Items e Claims
   deleteList(id: string): Promise<void>;
+  // Encerra (closed = true) ou reabre a List. Encerrar de novo mantém a data original. Devolve null se a List não existe
+  setListClosed(id: string, closed: boolean): Promise<List | null>;
+  // Troca o código do Share link; o antigo deixa de achar a List na hora.
+  // Devolve null se a List não existe. Lança ShareCodeTakenError se o código já pertence a outra List
+  changeShareCode(id: string, shareCode: string): Promise<List | null>;
 
   // Cria o Item no fim da ordem da List (sortOrder = máximo + 1). A List precisa existir.
   createItem(input: NewItem): Promise<Item>;

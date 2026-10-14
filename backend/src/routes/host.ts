@@ -228,6 +228,32 @@ export function hostRouter(
     res.status(204).end();
   });
 
+  // Closed: os Guests só olham (o Store recusa Claims e Reductions deles); o Host continua podendo tudo
+  router.post('/api/lists/:id/close', requireHost(store), async (req, res) => {
+    const list = await ownList(req, res);
+    if (!list) return;
+    const updated = await store.setListClosed(list.id, true);
+    if (updated) res.json(toResponse(updated));
+    else res.status(404).json(NOT_FOUND);
+  });
+
+  router.post('/api/lists/:id/reopen', requireHost(store), async (req, res) => {
+    const list = await ownList(req, res);
+    if (!list) return;
+    const updated = await store.setListClosed(list.id, false);
+    if (updated) res.json(toResponse(updated));
+    else res.status(404).json(NOT_FOUND);
+  });
+
+  // Novo Share link: o código antigo para de achar a List na hora
+  router.post('/api/lists/:id/share-code', requireHost(store), async (req, res) => {
+    const list = await ownList(req, res);
+    if (!list) return;
+    const updated = await withFreshShareCode((shareCode) => store.changeShareCode(list.id, shareCode));
+    if (updated) res.json(toResponse(updated));
+    else res.status(404).json(NOT_FOUND);
+  });
+
   router.post('/api/lists/:id/items', requireHost(store), async (req, res) => {
     const list = await ownList(req, res);
     if (!list) return;

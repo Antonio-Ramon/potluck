@@ -117,6 +117,25 @@ export function createMemoryStore(): Store {
       for (const claim of [...claims.values()]) if (claim.listId === id) claims.delete(claim.id);
     },
 
+    // Mesmo efeito de `update lists set closed_at = case when closed then coalesce(closed_at, now()) end`
+    async setListClosed(id, closed) {
+      const list = lists.get(id);
+      if (!list) return null;
+      list.closedAt = closed ? (list.closedAt ?? new Date()) : null;
+      return copyList(list);
+    },
+
+    async changeShareCode(id, shareCode) {
+      const list = lists.get(id);
+      if (!list) return null;
+      // Mesmo efeito do check em lists.share_code
+      if (!/^[a-z0-9]{16}$/.test(shareCode)) throw new Error('O Share code precisa ter 16 caracteres de [a-z0-9]');
+      // Mesmo efeito do `unique` em lists.share_code
+      if ([...lists.values()].some((l) => l.id !== id && l.shareCode === shareCode)) throw new ShareCodeTakenError();
+      list.shareCode = shareCode;
+      return copyList(list);
+    },
+
     async createItem(input) {
       // Mesmo efeito da FK items.list_id
       if (!lists.has(input.listId)) throw new Error(`List ${input.listId} não existe`);

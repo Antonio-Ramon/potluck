@@ -391,6 +391,56 @@ export const openApiDocument: OpenAPIV3.Document = {
         },
       },
     },
+    '/api/lists/{id}/close': {
+      parameters: [listIdParam],
+      post: {
+        tags: ['Lists'],
+        summary: 'Encerra a List (Closed)',
+        description:
+          'Os Guests continuam vendo a List (`closed: true` na visão pública), mas Claims e Reductions deles ' +
+          'respondem 409 "Esta lista foi encerrada.". O Host continua editando a List, os Items e reduzindo Claims. ' +
+          'Encerrar uma List já Closed não muda nada.',
+        security: [{ session: [] }],
+        responses: {
+          '200': { description: 'List com `closed: true`', content: json('List') },
+          '401': unauthorized,
+          '403': forbiddenOrigin,
+          '404': listNotFound,
+        },
+      },
+    },
+    '/api/lists/{id}/reopen': {
+      parameters: [listIdParam],
+      post: {
+        tags: ['Lists'],
+        summary: 'Reabre a List',
+        description: 'Os Guests voltam a fazer Claims e Reductions. Reabrir uma List aberta não muda nada.',
+        security: [{ session: [] }],
+        responses: {
+          '200': { description: 'List com `closed: false`', content: json('List') },
+          '401': unauthorized,
+          '403': forbiddenOrigin,
+          '404': listNotFound,
+        },
+      },
+    },
+    '/api/lists/{id}/share-code': {
+      parameters: [listIdParam],
+      post: {
+        tags: ['Lists'],
+        summary: 'Gera um novo Share link',
+        description:
+          'Troca o código do Share link por outro aleatório. O antigo para de funcionar na hora: ' +
+          'a visão pública e os Claims por ele respondem 404. Items e Claims continuam na List.',
+        security: [{ session: [] }],
+        responses: {
+          '200': { description: 'List com o novo `shareCode` e `shareUrl`', content: json('List') },
+          '401': unauthorized,
+          '403': forbiddenOrigin,
+          '404': listNotFound,
+        },
+      },
+    },
     '/api/lists/{id}/items': {
       parameters: [listIdParam],
       post: {
