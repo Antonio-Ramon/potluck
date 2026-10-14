@@ -115,7 +115,9 @@ export const openApiDocument: OpenAPIV3.Document = {
     version: '0.0.0',
     description:
       'API do Potluck: Lists de chá de casa nova com Claims em tempo real.\n\n' +
-      'Para testar rotas de Host, abra `/auth/google` neste mesmo navegador: o cookie `sid` passa a ir junto nas chamadas daqui.',
+      'Para testar rotas de Host, abra `/auth/google` neste mesmo navegador: o cookie `sid` passa a ir junto nas chamadas daqui.' +
+      '\n\nLimites de requisição (acima deles, `429` com `{ error }`): Claims e Reductions públicos, 10 por minuto por IP; ' +
+      'uploads de imagem, 20 a cada 10 minutos por Host; demais rotas, 120 por minuto por IP.',
   },
   components: {
     securitySchemes: {

@@ -6,6 +6,7 @@ import { sessionMiddleware } from './auth/session.js';
 import type { Config } from './config.js';
 import type { ImageStorage } from './images/storage.js';
 import { openApiDocument } from './openapi.js';
+import { requestLimits } from './rate-limit.js';
 import { authRouter } from './routes/auth.js';
 import { hostRouter } from './routes/host.js';
 import { publicRouter } from './routes/public.js';
@@ -28,6 +29,7 @@ export function createApp({ config, store, googleStrategy, images }: AppDeps) {
   app.use(requireSameOrigin(config.publicBaseUrl, { allowOwnOrigin: config.enableApiDocs && !config.production }));
   app.use(express.json());
   app.use(sessionMiddleware(config.sessionSecret));
+  app.use(requestLimits());
 
   app.use(authRouter(store, googleStrategy));
   app.use(hostRouter(store, config, images));
