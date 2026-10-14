@@ -45,11 +45,16 @@ Requer Node 24.
 npm install                     # na raiz (npm workspaces)
 cp backend/.env.example backend/.env
 npm run dev -w backend          # API em http://localhost:3000
+npm start -w frontend           # app em http://localhost:4200 (repassa /api e /auth ao back-end)
 npm test                        # testes de todos os workspaces
 npm run typecheck
 ```
 
 Com o back-end no ar, a documentação interativa da API (Swagger) fica em <http://localhost:3000/docs>. As variáveis de ambiente estão explicadas em [`backend/.env.example`](backend/.env.example).
+
+Para entrar como Host sem configurar o Google, ponha `DEV_LOGIN=true` no `backend/.env`: o botão "Criar minha lista" passa a usar o login de desenvolvimento (`/auth/dev-login?email=...&name=...` simula outros Hosts). Os dados ficam em memória e somem quando o back-end reinicia.
+
+Se a porta 4200 estiver ocupada, use `npm start -w frontend -- --port 4300` e `PUBLIC_BASE_URL=http://localhost:4300` no `backend/.env`, senão as escritas são recusadas pela checagem de origem.
 
 ## Documentação
 
