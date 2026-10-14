@@ -6,8 +6,10 @@ import { LOCALE_ID } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
+import { environment } from '../../../environments/environment';
 import type { ItemStatus, PublicList } from '../../api-types';
 import { CLAIMS_KEY, NAME_KEY } from '../../guest/guest-device.service';
+import { FakeEventSource, provideFakeEventSource } from '../../realtime/fake-event-source';
 import { GuestListPage } from './guest-list-page';
 
 registerLocaleData(localePt);
@@ -64,6 +66,7 @@ describe('GuestListPage', () => {
         provideHttpClientTesting(),
         provideRouter([{ path: 'l/:shareCode', component: GuestListPage }]),
         { provide: LOCALE_ID, useValue: 'pt-BR' },
+        provideFakeEventSource(),
       ],
     });
     http = TestBed.inject(HttpTestingController);
@@ -467,5 +470,96 @@ describe('GuestListPage', () => {
     await open({ error: GONE, status: 404 });
     expect(page.textContent).toContain(GONE);
     expect(page.querySelector('h1')).toBeNull();
+  });
+
+  describe('tempo real', () => {
+    beforeEach(() => localStorage.setItem(NAME_KEY, 'Maria'));
+
+    // O stream aberto pela tela (um só)
+    const stream = () => {
+      const open = FakeEventSource.open();
+      expect(open).toHaveLength(1);
+      return open[0]!;
+    };
+
+    // O back-end envia um estado pelo stream
+    async function push(list: PublicList) {
+      stream().send(list);
+      await settle();
+    }
+
+    it('abre o stream pelo Share link depois de carregar a List', async () => {
+      await open(publicList([item({})]));
+      expect(stream().url).toBe(`${environment.sseBaseUrl}/sse/lists/${CODE}`);
+    });
+
+    it('não abre o stream com o Share link inválido', async () => {
+      await open({ error: GONE, status: 404 });
+      expect(FakeEventSource.instances).toHaveLength(0);
+    });
+
+    it('um Claim feito em outro aparelho aparece sem recarregar', async () => {
+      await open(publicList([item({})]));
+      await push(
+        publicList([
+          item({
+            quantity_claimed: 2,
+            quantity_remaining: 1,
+            groups: [{ guest_name: 'José', guest_name_key: 'jose', quantity: 2, claims: [{ id: 'c9', quantity: 2 }] }],
+          }),
+        ]),
+      );
+
+      expect(card('Copos').textContent).toContain('2 de 3 já escolhido(s)');
+      expect([...card('Copos').querySelectorAll('.chip')].map((c) => c.textContent?.trim())).toEqual(['José (2)']);
+    });
+
+    it('uma edição do Host (título e Items) aparece sem recarregar', async () => {
+      await open(publicList([item({})]));
+      await push(publicList([item({ name: 'Copos de vidro' }), item({ id: 'i2', name: 'Pratos', sort_order: 2 })], { title: 'Chá da Ana e do Beto' }));
+
+      expect(page.querySelector('h1')?.textContent).toContain('Chá da Ana e do Beto');
+      expect(cards().map((c) => c.querySelector('.item-name')?.textContent?.trim())).toEqual(['Copos de vidro', 'Pratos']);
+    });
+
+    it('depois de uma queda, o estado completo enviado na reconexão substitui a tela', async () => {
+      await open(publicList([item({ id: 'i1', name: 'Copos' }), item({ id: 'i2', name: 'Pratos', sort_order: 2 })]));
+      stream().drop();
+      await settle();
+      // O navegador reconecta sozinho e o back-end manda a List inteira de novo
+      await push(publicList([item({ id: 'i2', name: 'Pratos', sort_order: 2 })]));
+
+      expect(cards().map((c) => c.querySelector('.item-name')?.textContent?.trim())).toEqual(['Pratos']);
+    });
+
+    it('List encerrada pelo Host: a faixa aparece e o formulário aberto fecha', async () => {
+      await open(publicList([item({})]));
+      button(card('Copos'), 'Vou levar').click();
+      await settle();
+      expect(card('Copos').querySelector('form')).not.toBeNull();
+
+      await push(publicList([item({})], { closed: true }));
+      expect(page.textContent).toContain('Esta lista foi encerrada pelo anfitrião.');
+      expect(card('Copos').querySelector('form')).toBeNull();
+    });
+
+    it('com o Share link regenerado, mostra a mensagem de link inválido', async () => {
+      await open(publicList([item({})]));
+      // O back-end encerra o stream do código antigo; a reconexão recebe 404 e o navegador desiste
+      stream().fail();
+      await settle();
+      http.expectOne(LIST_URL).flush({ error: GONE }, { status: 404, statusText: 'Not Found' });
+      await settle();
+
+      expect(page.textContent).toContain(GONE);
+      expect(page.querySelector('h1')).toBeNull();
+      expect(FakeEventSource.open()).toHaveLength(0);
+    });
+
+    it('fecha o stream ao sair da tela', async () => {
+      await open(publicList([item({})]));
+      harness.fixture.destroy();
+      expect(FakeEventSource.open()).toHaveLength(0);
+    });
   });
 });

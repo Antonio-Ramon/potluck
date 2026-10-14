@@ -4,7 +4,9 @@ import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import type { ItemStatus, PublicList } from '../../api-types';
+import { environment } from '../../../environments/environment';
 import { HostList } from '../../host/host-list.service';
+import { FakeEventSource, provideFakeEventSource } from '../../realtime/fake-event-source';
 import { ListEditorPage } from './list-editor-page';
 
 const LIST: HostList = {
@@ -59,6 +61,7 @@ describe('ListEditorPage', () => {
         provideHttpClient(),
         provideHttpClientTesting(),
         provideRouter([{ path: 'minhas-listas/:id', component: ListEditorPage }]),
+        provideFakeEventSource(),
       ],
     });
     http = TestBed.inject(HttpTestingController);
@@ -346,5 +349,119 @@ describe('ListEditorPage', () => {
     await settle();
 
     expect(harness.routeNativeElement?.textContent).toContain('Lista não encontrada.');
+  });
+
+  describe('tempo real', () => {
+    const NEW_CODE = 'zzzzzzzzzz999999';
+    const streamUrl = (code: string) => `${environment.sseBaseUrl}/sse/lists/${code}`;
+
+    // O stream aberto pela tela (um só)
+    const stream = () => {
+      const open = FakeEventSource.open();
+      expect(open).toHaveLength(1);
+      return open[0]!;
+    };
+
+    // O back-end envia um estado pelo stream
+    async function push(list: PublicList) {
+      stream().send(list);
+      await settle();
+    }
+
+    it('abre o stream pelo Share link da List depois de carregar', async () => {
+      await open([item({})]);
+      expect(stream().url).toBe(streamUrl(LIST.shareCode));
+    });
+
+    it('um Claim feito por um Guest aparece sem recarregar, com os Items na ordem do Host', async () => {
+      await open([item({ id: 'i1', name: 'Copos', sort_order: 1 }), item({ id: 'i2', name: 'Pratos', sort_order: 2 })]);
+      await push(
+        publicList([
+          item({ id: 'i2', name: 'Pratos', sort_order: 2 }),
+          item({
+            id: 'i1',
+            name: 'Copos',
+            sort_order: 1,
+            quantity_claimed: 3,
+            quantity_remaining: 0,
+            groups: [{ guest_name: 'Maria', guest_name_key: 'maria', quantity: 3, claims: [{ id: 'c1', quantity: 3 }] }],
+          }),
+        ]),
+      );
+
+      expect(itemNames()).toEqual(['Copos', 'Pratos']);
+      expect(page.textContent).toContain('3 de 3 escolhido(s)');
+      expect([...page.querySelectorAll('.chip-label')].map((c) => c.textContent?.trim())).toEqual(['Maria (3)']);
+    });
+
+    it('uma mudança na List feita fora da tela atualiza o cabeçalho e os campos que o Host não está editando', async () => {
+      await open([]);
+      // O Host começou a editar a mensagem, mas não salvou
+      type(page.querySelector<HTMLTextAreaElement>('textarea[name=message]')!, 'Rascunho');
+      await settle();
+
+      await push({
+        title: 'Chá da Ana e do Beto',
+        event_at: null,
+        location: 'Rua Nova, 5',
+        message: 'Venham cedo!',
+        cover_url: null,
+        closed: true,
+        items: [],
+      });
+
+      expect(page.querySelector('h1')?.textContent).toContain('Chá da Ana e do Beto');
+      expect(page.textContent).toContain('Encerrada');
+      expect(page.querySelector<HTMLInputElement>('input[name=title]')?.value).toBe('Chá da Ana e do Beto');
+      expect(page.querySelector<HTMLInputElement>('input[name=location]')?.value).toBe('Rua Nova, 5');
+      expect(page.querySelector<HTMLTextAreaElement>('textarea[name=message]')?.value).toBe('Rascunho');
+    });
+
+    it('"Gerar novo link" passa a ouvir o stream do código novo', async () => {
+      await open([]);
+      const old = stream();
+      button(page, 'Gerar novo link').click();
+      await settle();
+      button(modal(), 'Gerar novo link').click();
+      http.expectOne('/api/lists/l1/share-code').flush({ ...LIST, shareCode: NEW_CODE, shareUrl: `https://potluck.test/l/${NEW_CODE}` });
+      await settle();
+
+      expect(old.closed).toBe(true);
+      expect(stream().url).toBe(streamUrl(NEW_CODE));
+    });
+
+    it('com o link trocado em outra aba, relê a List e segue o código novo', async () => {
+      await open([]);
+      stream().fail();
+      await settle();
+      http.expectOne(`/api/public/lists/${LIST.shareCode}`).flush({ error: 'Esta lista não existe' }, { status: 404, statusText: 'Not Found' });
+      await settle();
+      http.expectOne('/api/lists/l1').flush({ ...LIST, shareCode: NEW_CODE, shareUrl: `https://potluck.test/l/${NEW_CODE}` });
+      await settle();
+
+      expect(stream().url).toBe(streamUrl(NEW_CODE));
+      expect(page.querySelector<HTMLInputElement>('.share-url')?.value).toBe(`https://potluck.test/l/${NEW_CODE}`);
+      await push(publicList([item({ name: 'Pratos' })]));
+      expect(itemNames()).toEqual(['Pratos']);
+    });
+
+    it('com a List apagada em outra aba, mostra o erro', async () => {
+      await open([]);
+      stream().fail();
+      await settle();
+      http.expectOne(`/api/public/lists/${LIST.shareCode}`).flush({ error: 'Esta lista não existe' }, { status: 404, statusText: 'Not Found' });
+      await settle();
+      http.expectOne('/api/lists/l1').flush({ error: 'Lista não encontrada.' }, { status: 404, statusText: 'Not Found' });
+      await settle();
+
+      expect(page.textContent).toContain('Lista não encontrada.');
+      expect(FakeEventSource.open()).toHaveLength(0);
+    });
+
+    it('fecha o stream ao sair da tela', async () => {
+      await open([]);
+      harness.fixture.destroy();
+      expect(FakeEventSource.open()).toHaveLength(0);
+    });
   });
 });

@@ -87,7 +87,7 @@ export class HostListService {
   // o Host lê pelo Share link, como o Guest (briefing, seção 6.3), e reordena pela ordem dele.
   async items(shareCode: string): Promise<ItemStatus[]> {
     const list = await firstValueFrom(this.http.get<PublicList>(`/api/public/lists/${shareCode}`));
-    return [...list.items].sort((a, b) => a.sort_order - b.sort_order);
+    return hostOrder(list.items);
   }
 
   createItem(listId: string, fields: ItemFields): Promise<HostItem> {
@@ -112,4 +112,9 @@ export class HostListService {
   async moveItem(id: string, direction: -1 | 1): Promise<void> {
     await firstValueFrom(this.http.post(`/api/items/${id}/move`, { direction }));
   }
+}
+
+// Items na ordem do Host (a visão pública põe os Complete no fim)
+export function hostOrder(items: ItemStatus[]): ItemStatus[] {
+  return [...items].sort((a, b) => a.sort_order - b.sort_order);
 }

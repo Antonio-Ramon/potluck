@@ -1,6 +1,7 @@
 import { DatePipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
 import { NzAlertModule } from 'ng-zorro-antd/alert';
@@ -17,6 +18,7 @@ import type { ClaimGroup, ItemStatus, PublicList } from '../../api-types';
 import { ClaimChip } from '../../claims/claim-chip';
 import { GuestDeviceService, isValidGuestName } from '../../guest/guest-device.service';
 import { PublicListService } from '../../guest/public-list.service';
+import { ListStreamService } from '../../realtime/list-stream.service';
 import { ClaimForm } from './claim-form';
 
 // Fluxo 4.2, passo 7: o back-end responde 404 com esta mesma mensagem
@@ -49,6 +51,8 @@ type NameAsk = 'open' | 'claim' | 'change';
 export class GuestListPage {
   private readonly lists = inject(PublicListService);
   private readonly device = inject(GuestDeviceService);
+  private readonly stream = inject(ListStreamService);
+  private readonly destroyRef = inject(DestroyRef);
   private readonly shareCode = inject(ActivatedRoute).snapshot.paramMap.get('shareCode')!;
 
   protected readonly list = signal<PublicList | null>(null);
@@ -73,6 +77,9 @@ export class GuestListPage {
   protected readonly reducing = signal(false);
   protected readonly reduceError = signal<{ itemId: string; message: string } | null>(null);
 
+  // Tempo real: aberto uma vez, depois da primeira leitura
+  private streaming = false;
+
   constructor() {
     void this.load();
   }
@@ -84,21 +91,40 @@ export class GuestListPage {
       this.list.set(list);
       // Numa List Closed não há Claim a fazer: não pergunta o nome
       if (!this.guestName() && !list.closed) this.askName('open');
+      this.watch();
     } catch (error) {
       this.showLoadError(error);
     }
   }
 
-  // Relê a List (saldo atualizado). Uma falha passageira mantém a tela como está.
+  // Mudanças feitas por outros (Claims, edições do Host) chegam pelo stream, com o estado completo.
+  // Share link trocado ou List apagada: a mensagem de link inválido.
+  private watch() {
+    if (this.streaming) return;
+    this.streaming = true;
+    this.stream
+      .watch(this.shareCode)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((event) => {
+        if (event.type === 'state') this.show(event.list);
+        else this.loadError.set({ message: LIST_GONE, gone: true });
+      });
+  }
+
+  // Relê a List depois de uma ação deste aparelho, para o saldo aparecer sem esperar o stream.
+  // Uma falha passageira mantém a tela como está.
   private async refresh() {
     try {
-      const list = await this.lists.load(this.shareCode);
-      this.list.set(list);
-      // Encerrada enquanto o formulário estava aberto: a faixa explica, o formulário fecha
-      if (list.closed) this.closeClaim();
+      this.show(await this.lists.load(this.shareCode));
     } catch (error) {
       if (isGone(error)) this.showLoadError(error);
     }
+  }
+
+  private show(list: PublicList) {
+    this.list.set(list);
+    // Encerrada enquanto o formulário estava aberto: a faixa explica, o formulário fecha
+    if (list.closed) this.closeClaim();
   }
 
   private showLoadError(error: unknown) {

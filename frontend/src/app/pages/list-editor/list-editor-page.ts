@@ -1,4 +1,4 @@
-import { Component, inject, signal, viewChild } from '@angular/core';
+import { Component, DestroyRef, inject, signal, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { NzAlertModule } from 'ng-zorro-antd/alert';
@@ -9,11 +9,13 @@ import { NzMessageService } from 'ng-zorro-antd/message';
 import { NzModalModule, NzModalService } from 'ng-zorro-antd/modal';
 import { NzTagModule } from 'ng-zorro-antd/tag';
 import { NzTypographyModule } from 'ng-zorro-antd/typography';
+import type { Subscription } from 'rxjs';
 import { apiErrorMessage } from '../../api-error';
-import type { ClaimGroup, ItemStatus } from '../../api-types';
+import type { ClaimGroup, ItemStatus, PublicList } from '../../api-types';
 import { ClaimChip } from '../../claims/claim-chip';
 import { fromLocalInput, toLocalInput } from '../../host/datetime-local';
-import { HostList, HostListService, ItemFields } from '../../host/host-list.service';
+import { HostList, HostListService, ItemFields, hostOrder } from '../../host/host-list.service';
+import { ListStreamService } from '../../realtime/list-stream.service';
 import { ItemForm } from './item-form';
 
 // Editor da List (/minhas-listas/:id): dados da List, Share link, Closed, apagar e os Items
@@ -40,6 +42,7 @@ export class ListEditorPage {
   private readonly message = inject(NzMessageService);
   private readonly modal = inject(NzModalService);
   private readonly router = inject(Router);
+  private readonly stream = inject(ListStreamService);
   private readonly listId = inject(ActivatedRoute).snapshot.paramMap.get('id')!;
 
   protected readonly list = signal<HostList | null>(null);
@@ -72,7 +75,11 @@ export class ListEditorPage {
   protected readonly confirmTitle = signal('');
   protected readonly removingList = signal(false);
 
+  // Tempo real: stream aberto pelo Share link atual da List
+  private watching: { shareCode: string; subscription: Subscription } | null = null;
+
   constructor() {
+    inject(DestroyRef).onDestroy(() => this.watching?.subscription.unsubscribe());
     void this.load();
   }
 
@@ -82,17 +89,64 @@ export class ListEditorPage {
       const list = await this.hostLists.getList(this.listId);
       this.showList(list);
       await this.refreshItems();
+      this.watch(list.shareCode);
     } catch (error) {
       this.loadError.set(apiErrorMessage(error, 'Não foi possível carregar a lista.'));
     }
   }
 
-  private showList(list: HostList) {
+  // `previous` = a List mostrada antes de uma mudança que chegou pelo stream: um campo que o Host
+  // está editando (rascunho diferente do valor anterior) não é sobrescrito.
+  private showList(list: HostList, previous?: HostList) {
     this.list.set(list);
-    this.title = list.title;
-    this.eventAt = toLocalInput(list.eventAt);
-    this.location = list.location ?? '';
-    this.listMessage = list.message ?? '';
+    const keep = (draft: string, before: string) => previous !== undefined && draft !== before;
+    if (!keep(this.title, previous?.title ?? '')) this.title = list.title;
+    if (!keep(this.eventAt, toLocalInput(previous?.eventAt ?? null))) this.eventAt = toLocalInput(list.eventAt);
+    if (!keep(this.location, previous?.location ?? '')) this.location = list.location ?? '';
+    if (!keep(this.listMessage, previous?.message ?? '')) this.listMessage = list.message ?? '';
+  }
+
+  // --- Tempo real
+
+  // Mudanças feitas fora desta tela (Claims dos Guests, outra aba, Table Editor) chegam pelo stream,
+  // que é o mesmo dos Guests, pelo Share link. Com um código novo, troca de stream.
+  private watch(shareCode: string) {
+    if (this.watching?.shareCode === shareCode) return;
+    this.watching?.subscription.unsubscribe();
+    const subscription = this.stream.watch(shareCode).subscribe((event) => {
+      if (event.type === 'state') this.applyState(event.list);
+      else void this.followShareCode();
+    });
+    this.watching = { shareCode, subscription };
+  }
+
+  private applyState(state: PublicList) {
+    const current = this.list();
+    if (!current) return;
+    this.items.set(hostOrder(state.items));
+    const list: HostList = {
+      ...current,
+      title: state.title,
+      eventAt: state.event_at,
+      location: state.location,
+      message: state.message,
+      coverUrl: state.cover_url,
+      closed: state.closed,
+    };
+    this.showList(list, current);
+  }
+
+  // O stream avisou que o Share link não vale mais: link trocado em outra aba ou List apagada.
+  // Relê a List pela rota do Host para seguir o código novo.
+  private async followShareCode() {
+    this.watching = null;
+    try {
+      const list = await this.hostLists.getList(this.listId);
+      this.list.set(list);
+      this.watch(list.shareCode);
+    } catch (error) {
+      this.loadError.set(apiErrorMessage(error, 'Não foi possível carregar a lista.'));
+    }
   }
 
   private async refreshItems() {
@@ -144,7 +198,9 @@ export class ListEditorPage {
 
   private async newLink() {
     try {
-      this.list.set(await this.hostLists.newShareLink(this.listId));
+      const list = await this.hostLists.newShareLink(this.listId);
+      this.list.set(list);
+      this.watch(list.shareCode);
       this.message.success('Novo link gerado. Envie-o aos convidados.');
     } catch (error) {
       this.message.error(apiErrorMessage(error));
