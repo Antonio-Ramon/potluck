@@ -20,7 +20,7 @@ Uso pontual por evento, com poucas dezenas de Guests por List. Tudo cabe no plan
 
 | Camada | Tecnologia | Onde roda |
 |---|---|---|
-| Front-end | Angular 22 (CLI 22.1.x), Tailwind CSS v4 (`@tailwindcss/postcss`) | Vercel (site estático) |
+| Front-end | Angular 22 (CLI 22.1.x), NG-ZORRO 22 (`ng-zorro-antd`) | Vercel (site estático) |
 | Back-end | Node 24 + Express + TypeScript estrito | Google Cloud Run, projeto GCP **novo**, região `southamerica-east1` |
 | Banco / Storage / Realtime | Supabase (Postgres + Storage + Realtime), projeto **novo e exclusivo** em `sa-east-1`, plano Free | Supabase |
 | Login | Google OAuth 2.0 via Passport (`passport-google-oauth20`) no próprio Node | — |
@@ -31,6 +31,7 @@ Decisões estruturais (ver ADRs):
 - **ADR 0002:** várias Lists, cada uma com um Host.
 - **ADR 0003:** login com Google feito no Node (sem Supabase Auth), com sessão própria em cookie.
 - **ADR 0004:** front na Vercel e back no Cloud Run. A Vercel repassa `/api/*` e `/auth/*` para o Cloud Run (rewrite), então para o navegador é tudo a mesma origem e o cookie é de primeira parte. O SSE vai direto ao Cloud Run.
+- **ADR 0005:** componentes de interface com NG-ZORRO, sem Tailwind.
 
 ### 2.1 Repositório (monorepo com npm workspaces)
 
@@ -569,7 +570,7 @@ export interface PublicList {
 }
 ```
 
-Estilo: Tailwind, visual limpo e acolhedor. Fundo claro, cards brancos com borda `stone-200`, cor de ação `emerald-600`. Mobile-first (coluna única, `max-w-2xl` centralizado). Renderizar nomes e textos com interpolação do Angular, sem `innerHTML` nem `bypassSecurityTrust*`.
+Estilo: componentes do NG-ZORRO (importados um a um, standalone), visual limpo e acolhedor. Fundo claro, cards brancos, cor primária do tema `#059669` (verde). Layout com Flex, Grid e Space do NG-ZORRO e CSS por componente, sem Tailwind. Mobile-first (coluna única, largura máxima de ~672 px centralizada), conferido em ~375 px. Antes de usar um componente, consultar a documentação dele em `https://ng.ant.design/components/<componente>.en.md`. Renderizar nomes e textos com interpolação do Angular, sem `innerHTML` nem `bypassSecurityTrust*`.
 
 `vercel.json`:
 
@@ -603,7 +604,7 @@ npm install                                  # na raiz (workspaces)
 npm run dev -w backend                       # Express em :3000
 npm run start -w frontend                    # ng serve em :4200, com proxy.conf.json para /api e /auth
 ```
-- Front: `.postcssrc.json` com `{ "plugins": { "@tailwindcss/postcss": {} } }` e `@import "tailwindcss";` no `styles.css`.
+- Front: `ng-zorro-antd` instalado no workspace `frontend`, com o tema (cor primária `#059669`) e o idioma `pt_BR` configurados em `app.config.ts`.
 - Vercel: diretório raiz `frontend/`, comando de build `ng build`, saída `dist/frontend/browser`.
 
 ## 9. Segurança

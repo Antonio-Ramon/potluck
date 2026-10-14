@@ -1,0 +1,14 @@
+# NG-ZORRO como biblioteca de componentes do front, sem Tailwind
+
+O front usa o NG-ZORRO (`ng-zorro-antd`, a Ant Design para Angular) para os componentes de interface: formulários, botões, cards, modais de confirmação, upload, mensagens e layout. O briefing original previa Tailwind CSS v4 com componentes feitos à mão. A troca vem da preferência do autor, que já conhece e gosta da biblioteca, e do ganho de tempo: formulários com validação, upload com prévia e confirmações de exclusão já vêm prontos e acessíveis. O NG-ZORRO segue a versão major do Angular (a 22.x exige `@angular/core ^22`), então acompanha o Angular 22 do projeto.
+
+## Considered Options
+
+- **Tailwind v4 com componentes à mão** (o plano original): bundle menor e controle total do visual, mas cada formulário, modal e upload teria de ser construído e testado do zero.
+- **NG-ZORRO + Tailwind só para layout** (sem o preflight, que quebra os estilos do NG-ZORRO): descartado para não manter dois sistemas de estilo; o layout sai dos componentes Flex, Grid e Space do próprio NG-ZORRO e de CSS por componente.
+
+## Consequences
+
+- O Tailwind sai do projeto. A identidade visual do briefing (fundo claro, cards brancos, ação em verde `emerald-600` = `#059669`) entra como tema do NG-ZORRO, com a cor primária trocada.
+- O visual da Ant Design é pensado para desktop; as telas do Guest, abertas no celular, precisam ser conferidas em ~375 px. Os componentes são importados um a um (standalone), para o bundle levar só o que é usado.
+- Não há MCP oficial do NG-ZORRO (o da Ant Design é só para React). A referência para agentes é a documentação oficial no padrão LLMs.txt, lida por componente em `https://ng.ant.design/components/<componente>.en.md` antes de usar cada um.

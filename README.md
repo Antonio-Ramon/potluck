@@ -6,6 +6,7 @@
 ![Express](https://img.shields.io/badge/Express-5-000000?logo=express&logoColor=white)
 ![Vitest](https://img.shields.io/badge/testes-Vitest-6E9F18?logo=vitest&logoColor=white)
 ![Angular](https://img.shields.io/badge/Angular-22-DD0031?logo=angular&logoColor=white)
+![NG-ZORRO](https://img.shields.io/badge/NG--ZORRO-22-1890FF?logo=antdesign&logoColor=white)
 ![Supabase](https://img.shields.io/badge/Supabase-Postgres-3FCF8E?logo=supabase&logoColor=white)
 ![Cloud Run](https://img.shields.io/badge/Cloud%20Run-southamerica--east1-4285F4?logo=googlecloud&logoColor=white)
 ![Vercel](https://img.shields.io/badge/Vercel-front-000000?logo=vercel&logoColor=white)
@@ -22,18 +23,19 @@ Lista de chá de casa nova compartilhada por link. O anfitrião entra com a cont
 
 | Camada | Tecnologia | Onde roda |
 |---|---|---|
-| Front-end | Angular 22 + Tailwind CSS 4 | Vercel |
+| Front-end | Angular 22 + NG-ZORRO | Vercel |
 | Back-end | Node 24 + Express 5 + TypeScript estrito | Google Cloud Run |
 | Dados | Supabase (Postgres, Storage e Realtime), acessado só pelo back-end | Supabase |
 | Login | Google OAuth 2.0 via Passport, com sessão em cookie assinado | no próprio back-end |
 
 ## Andamento
 
-O projeto é construído em três fases, nesta ordem:
+O projeto é construído em quatro fases, nesta ordem:
 
-1. **Back-end** (em andamento): API completa rodando sobre implementações em memória.
-2. **Banco de dados:** schema no Supabase e a mesma suíte de testes rodando contra ele.
-3. **Front-end:** telas em Angular e deploy.
+1. **Back-end** (concluído): API completa rodando sobre implementações em memória.
+2. **Front-end** (próxima): telas em Angular com NG-ZORRO, conversando com o back-end em memória.
+3. **Banco de dados:** schema no Supabase e implementação Supabase do armazenamento, das imagens e do tempo real.
+4. **Deploy:** back-end no Cloud Run e front na Vercel.
 
 ## Rodando localmente
 

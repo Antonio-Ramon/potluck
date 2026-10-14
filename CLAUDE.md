@@ -8,6 +8,8 @@ Lista de chá de casa nova compartilhada por link. Antes de codar, leia:
 
 Convenções: comentários de código em português, textos da interface em pt-BR, nomes de código em inglês.
 
+Front-end com NG-ZORRO (ADR 0005). Antes de usar um componente, leia a documentação dele em `https://ng.ant.design/components/<componente>.en.md` (ex.: `button`, `form`, `upload`). Não carregue o `llms-full.txt` inteiro.
+
 ## Agent skills
 
 ### Issue tracker
