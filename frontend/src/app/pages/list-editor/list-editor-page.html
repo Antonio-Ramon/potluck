@@ -40,6 +40,17 @@
     </form>
   </nz-card>
 
+  <nz-card nzTitle="Capa" class="section cover-section">
+    <p nz-typography nzType="secondary" class="hint">Aparece no topo da lista que os convidados veem.</p>
+    <app-image-field
+      alt="Capa da lista"
+      [url]="list.coverUrl"
+      [busy]="coverBusy()"
+      (picked)="setCover($event)"
+      (removed)="removeCover()"
+    />
+  </nz-card>
+
   <nz-card nzTitle="Link para os convidados" class="section">
     <input nz-input readonly class="share-url" aria-label="Link da lista" [value]="list.shareUrl" />
     <div class="actions wrap">
@@ -62,8 +73,21 @@
               (save)="saveItem(item, $event)"
               (cancelled)="editingId.set(null)"
             />
+            <div class="item-image-edit">
+              <span>Imagem do item <span class="optional">(opcional, salva na hora)</span></span>
+              <app-image-field
+                [alt]="item.name"
+                [url]="item.image_url"
+                [busy]="itemImageBusy()"
+                (picked)="setItemImage(item, $event)"
+                (removed)="removeItemImage(item)"
+              />
+            </div>
           } @else {
             <div class="item-main">
+              @if (item.image_url) {
+                <img class="item-thumb" [src]="item.image_url" [alt]="item.name" />
+              }
               <div class="item-text">
                 <strong>{{ item.name }}</strong>
                 @if (item.quantity_remaining === 0) {

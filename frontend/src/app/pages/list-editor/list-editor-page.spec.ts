@@ -6,6 +6,7 @@ import { RouterTestingHarness } from '@angular/router/testing';
 import type { ItemStatus, PublicList } from '../../api-types';
 import { environment } from '../../../environments/environment';
 import { HostList } from '../../host/host-list.service';
+import { ImageResizer } from '../../images/image-resizer';
 import { FakeEventSource, provideFakeEventSource } from '../../realtime/fake-event-source';
 import { ListEditorPage } from './list-editor-page';
 
@@ -46,6 +47,8 @@ const NO_CONTENT = { status: 204, statusText: 'No Content' };
 
 describe('ListEditorPage', () => {
   let http: HttpTestingController;
+  // O que o ImageResizer falso devolve para qualquer foto
+  let resized: Blob;
   let harness: RouterTestingHarness;
   let page: HTMLElement;
 
@@ -62,6 +65,8 @@ describe('ListEditorPage', () => {
         provideHttpClientTesting(),
         provideRouter([{ path: 'minhas-listas/:id', component: ListEditorPage }]),
         provideFakeEventSource(),
+        // O jsdom não decodifica imagens: a redução é testada à parte (image-resizer.spec.ts)
+        { provide: ImageResizer, useValue: { resize: async () => resized } },
       ],
     });
     http = TestBed.inject(HttpTestingController);
@@ -92,6 +97,17 @@ describe('ListEditorPage', () => {
   function type(input: HTMLInputElement | HTMLTextAreaElement, value: string) {
     input.value = value;
     input.dispatchEvent(new Event('input'));
+  }
+
+  beforeEach(() => {
+    resized = new Blob(['jpeg reduzido'], { type: 'image/jpeg' });
+  });
+
+  // Escolhe a foto no <input type="file"> do campo de imagem
+  function pickFile(field: ParentNode, file = new File(['foto do celular'], 'foto.jpg', { type: 'image/jpeg' })) {
+    const input = field.querySelector<HTMLInputElement>('input[type=file]')!;
+    Object.defineProperty(input, 'files', { value: [file], configurable: true });
+    input.dispatchEvent(new Event('change'));
   }
 
   afterEach(() => {
@@ -462,6 +478,97 @@ describe('ListEditorPage', () => {
       await open([]);
       harness.fixture.destroy();
       expect(FakeEventSource.open()).toHaveLength(0);
+    });
+  });
+
+  describe('imagens', () => {
+    const COVER_URL = '/dev/images/lists/l1/cover-a.webp';
+    const coverField = () => page.querySelector<HTMLElement>('.cover-section app-image-field')!;
+    const messages = () => document.querySelector('.cdk-overlay-container')?.textContent ?? '';
+
+    it('envia a capa já reduzida, mostra, troca e remove sem perder o que o Host está digitando', async () => {
+      await open([]);
+      expect(coverField().querySelector('img')).toBeNull();
+      expect(buttons(coverField(), 'Remover imagem')).toHaveLength(0);
+      type(page.querySelector<HTMLInputElement>('input[name=title]')!, 'Rascunho do título');
+
+      pickFile(coverField());
+      await settle();
+      const upload = http.expectOne('/api/lists/l1/cover');
+      expect(upload.request.method).toBe('PUT');
+      const body = upload.request.body as FormData;
+      expect(body).toBeInstanceOf(FormData);
+      const sent = body.get('image') as File;
+      expect(sent.type).toBe('image/jpeg');
+      expect(await sent.text()).toBe('jpeg reduzido');
+      upload.flush({ ...LIST, coverUrl: COVER_URL });
+      await settle();
+
+      expect(coverField().querySelector<HTMLImageElement>('img')?.getAttribute('src')).toBe(COVER_URL);
+      expect(page.querySelector<HTMLInputElement>('input[name=title]')?.value).toBe('Rascunho do título');
+
+      // Trocar
+      expect(buttons(coverField(), 'Trocar imagem')).toHaveLength(1);
+      pickFile(coverField());
+      await settle();
+      http.expectOne('/api/lists/l1/cover').flush({ ...LIST, coverUrl: '/dev/images/lists/l1/cover-b.webp' });
+      await settle();
+      expect(coverField().querySelector('img')?.getAttribute('src')).toBe('/dev/images/lists/l1/cover-b.webp');
+
+      // Remover
+      button(coverField(), 'Remover imagem').click();
+      const remove = http.expectOne('/api/lists/l1/cover');
+      expect(remove.request.method).toBe('DELETE');
+      remove.flush(null, NO_CONTENT);
+      await settle();
+      expect(coverField().querySelector('img')).toBeNull();
+    });
+
+    it('mostra a imagem do Item na lista e, na edição, troca e remove', async () => {
+      const withImage = item({ image_url: '/dev/images/lists/l1/items/i1-a.webp' });
+      await open([withImage]);
+      expect(page.querySelector<HTMLImageElement>('.item img')?.getAttribute('src')).toBe('/dev/images/lists/l1/items/i1-a.webp');
+
+      button(page, 'Editar').click();
+      await settle();
+      const field = () => page.querySelector<HTMLElement>('.item app-image-field')!;
+      pickFile(field());
+      await settle();
+      const upload = http.expectOne('/api/items/i1/image');
+      expect(upload.request.method).toBe('PUT');
+      expect(await ((upload.request.body as FormData).get('image') as File).text()).toBe('jpeg reduzido');
+      upload.flush({ id: 'i1', listId: 'l1', name: 'Copos', needed: 3, description: null, imageUrl: '/dev/images/lists/l1/items/i1-b.webp', createdAt: LIST.createdAt });
+      await flushItems([item({ image_url: '/dev/images/lists/l1/items/i1-b.webp' })]);
+      expect(field().querySelector('img')?.getAttribute('src')).toBe('/dev/images/lists/l1/items/i1-b.webp');
+
+      button(field(), 'Remover imagem').click();
+      const remove = http.expectOne('/api/items/i1/image');
+      expect(remove.request.method).toBe('DELETE');
+      remove.flush(null, NO_CONTENT);
+      await flushItems([item({})]);
+      expect(field().querySelector('img')).toBeNull();
+      expect(buttons(field(), 'Enviar imagem')).toHaveLength(1);
+    });
+
+    it('imagem que continua grande demais depois de reduzida não é enviada', async () => {
+      await open([]);
+      resized = new Blob([new Uint8Array(4 * 1024 * 1024 + 1)], { type: 'image/jpeg' });
+      pickFile(coverField());
+      await settle();
+      http.expectNone('/api/lists/l1/cover');
+      expect(messages()).toContain('grande demais');
+    });
+
+    it('a recusa do back-end aparece em mensagem', async () => {
+      await open([]);
+      pickFile(coverField());
+      await settle();
+      http
+        .expectOne('/api/lists/l1/cover')
+        .flush({ error: 'O arquivo precisa ser uma imagem.' }, { status: 400, statusText: 'Bad Request' });
+      await settle();
+      expect(messages()).toContain('O arquivo precisa ser uma imagem.');
+      expect(coverField().querySelector('img')).toBeNull();
     });
   });
 });

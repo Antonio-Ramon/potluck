@@ -16,6 +16,7 @@ import { ClaimChip } from '../../claims/claim-chip';
 import { fromLocalInput, toLocalInput } from '../../host/datetime-local';
 import { HostList, HostListService, ItemFields, hostOrder } from '../../host/host-list.service';
 import { ListStreamService } from '../../realtime/list-stream.service';
+import { ImageField } from './image-field';
 import { ItemForm } from './item-form';
 
 // Editor da List (/minhas-listas/:id): dados da List, Share link, Closed, apagar e os Items
@@ -32,6 +33,7 @@ import { ItemForm } from './item-form';
     NzTagModule,
     NzTypographyModule,
     ClaimChip,
+    ImageField,
     ItemForm,
   ],
   templateUrl: './list-editor-page.html',
@@ -69,6 +71,10 @@ export class ListEditorPage {
   protected readonly busyItemId = signal<string | null>(null);
   // "−1"/"Desfazer" do Host: uma Reduction por vez
   protected readonly reducing = signal(false);
+
+  // Imagens: capa da List e imagem do Item em edição, uma operação por vez em cada uma
+  protected readonly coverBusy = signal(false);
+  protected readonly itemImageBusy = signal(false);
 
   // Apagar a List: o OK só libera com o título digitado
   protected readonly deletingList = signal(false);
@@ -172,6 +178,33 @@ export class ListEditorPage {
       this.message.error(apiErrorMessage(error));
     } finally {
       this.savingDetails.set(false);
+    }
+  }
+
+  // --- Capa
+
+  // A resposta traz a List inteira, mas só a capa muda: os campos em edição ficam como estão
+  protected async setCover(file: File) {
+    this.coverBusy.set(true);
+    try {
+      const updated = await this.hostLists.setCover(this.listId, file);
+      this.list.update((list) => list && { ...list, coverUrl: updated.coverUrl });
+    } catch (error) {
+      this.message.error(apiErrorMessage(error, 'Não foi possível enviar a imagem.'));
+    } finally {
+      this.coverBusy.set(false);
+    }
+  }
+
+  protected async removeCover() {
+    this.coverBusy.set(true);
+    try {
+      await this.hostLists.removeCover(this.listId);
+      this.list.update((list) => list && { ...list, coverUrl: null });
+    } catch (error) {
+      this.message.error(apiErrorMessage(error));
+    } finally {
+      this.coverBusy.set(false);
     }
   }
 
@@ -296,6 +329,27 @@ export class ListEditorPage {
       this.editError.set(apiErrorMessage(error));
     } finally {
       this.savingItem.set(false);
+    }
+  }
+
+  // Imagem do Item: vale na hora, sem esperar o "Salvar" do formulário
+  protected async setItemImage(item: ItemStatus, file: File) {
+    await this.changeItemImage(() => this.hostLists.setItemImage(item.id, file), 'Não foi possível enviar a imagem.');
+  }
+
+  protected async removeItemImage(item: ItemStatus) {
+    await this.changeItemImage(() => this.hostLists.removeItemImage(item.id));
+  }
+
+  private async changeItemImage(change: () => Promise<unknown>, fallback?: string) {
+    this.itemImageBusy.set(true);
+    try {
+      await change();
+      await this.refreshItems();
+    } catch (error) {
+      this.message.error(apiErrorMessage(error, fallback));
+    } finally {
+      this.itemImageBusy.set(false);
     }
   }
 

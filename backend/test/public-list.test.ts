@@ -232,7 +232,7 @@ describe('GET /api/public/lists/:shareCode', () => {
     const res = await request(app).get(`/api/public/lists/${list.shareCode}`);
     expect(res.status).toBe(200);
     expect(res.body.cover_url).toBe(cover.body.coverUrl);
-    expect(res.body.cover_url).toMatch(/^memory:\/\/images\/lists\//);
+    expect(res.body.cover_url).toMatch(/^\/dev\/images\/lists\//);
     expect(res.body.items.map((i: { name: string; image_url: string | null }) => [i.name, i.image_url])).toEqual([
       ['Copos', image.body.imageUrl],
       ['Panela', null],

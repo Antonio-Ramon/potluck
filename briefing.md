@@ -496,7 +496,9 @@ A tela do Host usa o mesmo stream, pelo Share link da List.
 ### 6.5 Imagens
 - `multer` em memória, com limite de **10 MB** e só `image/*`.
 - `sharp`: `rotate()` (respeita o EXIF), redimensiona para no máximo 1200 px de largura (`withoutEnlargement`) e converte para WebP com qualidade ~80. Remove os metadados, inclusive o GPS.
-- O front também reduz a imagem antes de enviar (canvas, lado maior 1600 px, JPEG 0,85). Isso deixa o upload leve no 4G e evita o limite de corpo de requisição do rewrite da Vercel, que ainda não verificamos. O `sharp` continua sendo a validação final.
+- O front também reduz a imagem antes de enviar (canvas, lado maior 1600 px, JPEG 0,85). Isso deixa o upload leve no 4G (uma foto reduzida costuma ter menos de 1 MB). O `sharp` continua sendo a validação final.
+- Limite de corpo no rewrite da Vercel (verificado em 14/10/2026): a documentação de [rewrites](https://vercel.com/docs/routing/rewrites) e de [limites](https://vercel.com/docs/limits) não fixa um tamanho máximo de corpo para o rewrite a um destino externo; para ele, só documenta o tempo máximo de 120 s por requisição. O único limite de corpo publicado é o de **4,5 MB** das [Vercel Functions](https://vercel.com/docs/functions/limitations#request-body-size), que o rewrite não usa. Por precaução, o front trata 4,5 MB como teto: não envia imagem que, depois de reduzida, passe de **4 MB**, e avisa o Host para escolher outra foto.
+- Fora de produção, com as imagens em memória, o back-end serve os arquivos em `GET /dev/images/<caminho>` (rota só de desenvolvimento, fora do OpenAPI e dos limites de requisição), e o `ng serve` repassa `/dev` ao back-end. Em produção a rota não existe, e as URLs vêm do Supabase Storage.
 
 ### 6.6 Limite de requisições
 - `express-rate-limit` em memória.

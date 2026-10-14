@@ -1,7 +1,14 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
+import { UserError } from '../api-error';
 import type { ItemStatus, PublicList } from '../api-types';
+import { ImageResizer } from '../images/image-resizer';
+
+// Teto do envio depois da redução. A documentação da Vercel não fixa limite de corpo para o rewrite
+// a um destino externo; o único publicado é o de 4,5 MB das Vercel Functions. Ficamos abaixo dele
+// por precaução (briefing, seção 6.5). Uma foto reduzida a 1600 px costuma ter menos de 1 MB.
+export const MAX_UPLOAD_BYTES = 4 * 1024 * 1024;
 
 // List como as rotas do Host devolvem (camelCase; briefing, seção 6.3)
 export interface HostList {
@@ -50,6 +57,7 @@ export interface HostItem extends ItemFields {
 @Injectable({ providedIn: 'root' })
 export class HostListService {
   private readonly http = inject(HttpClient);
+  private readonly resizer = inject(ImageResizer);
 
   // Lists do Host, da mais nova para a mais antiga
   lists(): Promise<HostListSummary[]> {
@@ -106,6 +114,34 @@ export class HostListService {
   // Na última unidade o Claim é apagado (Cancellation).
   async reduceClaim(claimId: string): Promise<void> {
     await firstValueFrom(this.http.post(`/api/claims/${claimId}/reduce`, null));
+  }
+
+  // Capa da List: a foto é reduzida no navegador antes de subir
+  async setCover(listId: string, file: File): Promise<HostList> {
+    const body = await this.imageForm(file);
+    return firstValueFrom(this.http.put<HostList>(`/api/lists/${listId}/cover`, body));
+  }
+
+  async removeCover(listId: string): Promise<void> {
+    await firstValueFrom(this.http.delete(`/api/lists/${listId}/cover`));
+  }
+
+  async setItemImage(itemId: string, file: File): Promise<HostItem> {
+    const body = await this.imageForm(file);
+    return firstValueFrom(this.http.put<HostItem>(`/api/items/${itemId}/image`, body));
+  }
+
+  async removeItemImage(itemId: string): Promise<void> {
+    await firstValueFrom(this.http.delete(`/api/items/${itemId}/image`));
+  }
+
+  // Multipart com a imagem reduzida no campo `image`, como o back-end espera
+  private async imageForm(file: File): Promise<FormData> {
+    const image = await this.resizer.resize(file);
+    if (image.size > MAX_UPLOAD_BYTES) throw new UserError('A imagem é grande demais para enviar. Escolha outra foto.');
+    const body = new FormData();
+    body.append('image', image, image === file ? file.name : 'imagem.jpg');
+    return body;
   }
 
   // -1 sobe, 1 desce; na ponta, não muda nada

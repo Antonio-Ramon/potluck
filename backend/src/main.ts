@@ -15,7 +15,8 @@ try {
   const config = loadConfig(process.env);
   const googleStrategy = config.google ? createGoogleStrategy(config.google, config.publicBaseUrl) : null;
   if (!googleStrategy) console.warn('GOOGLE_CLIENT_ID/GOOGLE_CLIENT_SECRET ausentes: o login com Google fica desligado.');
-  // Imagens em memória até o Supabase Storage entrar (somem quando o processo reinicia)
+  // Imagens em memória até o Supabase Storage entrar (somem quando o processo reinicia),
+  // servidas em /dev/images fora de produção
   const app = createApp({ config, store: createStore(config.store), googleStrategy, images: createMemoryImageStorage() });
   const server = app.listen(config.port, () => {
     const address = server.address();

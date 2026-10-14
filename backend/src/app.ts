@@ -4,6 +4,7 @@ import swaggerUi from 'swagger-ui-express';
 import { requireSameOrigin } from './auth/origin.js';
 import { sessionMiddleware } from './auth/session.js';
 import type { Config } from './config.js';
+import { isMemoryImageStorage, memoryImagesRouter } from './images/memory.js';
 import type { ImageStorage } from './images/storage.js';
 import { openApiDocument } from './openapi.js';
 import { publicListLoader } from './public-list.js';
@@ -35,6 +36,9 @@ export function createApp({ config, store, googleStrategy, images, realtimeTimin
   app.disable('x-powered-by');
   // Confia só no proxy imediato (o front do Cloud Run), que informa o protocolo original
   app.set('trust proxy', 1);
+  // Só desenvolvimento: imagens em memória servidas pelo próprio back-end. Fica antes dos limites,
+  // porque uma List com muitas imagens estouraria o limite geral numa só carga da página.
+  if (!config.production && isMemoryImageStorage(images)) app.use(memoryImagesRouter(images));
   app.use(requireSameOrigin(config.publicBaseUrl, { allowOwnOrigin: config.enableApiDocs && !config.production }));
   app.use(express.json());
   app.use(sessionMiddleware(config.sessionSecret));
