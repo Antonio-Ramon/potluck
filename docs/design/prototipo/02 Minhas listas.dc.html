@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+  <script src="./pl-icons.js"></script>
+  <script src="./image-slot.js"></script>
+  <style>
+    :root{--pl-primary:#1890ff;--pl-primary-h:#40a9ff;--pl-primary-a:#096dd9;--pl-primary-bg:#e6f7ff;--pl-primary-bd:#91d5ff;--pl-success:#52c41a;--pl-success-bg:#f6ffed;--pl-success-bd:#b7eb8f;--pl-warning:#faad14;--pl-warning-bg:#fffbe6;--pl-warning-bd:#ffe58f;--pl-error:#ff4d4f;--pl-error-bg:#fff2f0;--pl-error-bd:#ffccc7;--pl-text:rgba(0,0,0,.85);--pl-text2:rgba(0,0,0,.45);--pl-text3:rgba(0,0,0,.25);--pl-body:#f7f5f1;--pl-surface:#fff;--pl-border:#d9d9d9;--pl-split:#f0f0f0;--pl-fill:#fafafa;--pl-fill2:#f5f5f5;--pl-shadow:0 1px 2px rgba(0,0,0,.03),0 2px 8px rgba(0,0,0,.06);--pl-mask:rgba(0,0,0,.45);--pl-skeleton:linear-gradient(90deg,#f2f2f2 25%,#e6e6e6 37%,#f2f2f2 63%)}
+    :root[data-theme=escuro]{--pl-primary:#177ddc;--pl-primary-h:#3c9ae8;--pl-primary-a:#095cb5;--pl-primary-bg:#111b26;--pl-primary-bd:#15395b;--pl-success:#49aa19;--pl-success-bg:#162312;--pl-success-bd:#274916;--pl-warning:#d89614;--pl-warning-bg:#2b2111;--pl-warning-bd:#594214;--pl-error:#d32029;--pl-error-bg:#2a1215;--pl-error-bd:#58181c;--pl-text:rgba(255,255,255,.85);--pl-text2:rgba(255,255,255,.45);--pl-text3:rgba(255,255,255,.3);--pl-body:#000;--pl-surface:#141414;--pl-border:#434343;--pl-split:#303030;--pl-fill:#1d1d1d;--pl-fill2:#262626;--pl-shadow:0 1px 2px rgba(0,0,0,.4),0 2px 8px rgba(0,0,0,.5);--pl-mask:rgba(0,0,0,.65);--pl-skeleton:linear-gradient(90deg,#262626 25%,#303030 37%,#262626 63%)}
+    body{margin:0;background:var(--pl-body);color:var(--pl-text);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,'Noto Sans',sans-serif;font-size:14px;line-height:1.5715;-webkit-font-smoothing:antialiased}
+    a{color:var(--pl-primary);text-decoration:none}a:hover{color:var(--pl-primary-h)}
+    h1,h2,h3,p{margin:0}button{font-family:inherit;cursor:pointer;white-space:nowrap}button:disabled{cursor:not-allowed}input{font-family:inherit;box-sizing:border-box;max-width:100%}
+    button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--pl-primary);outline-offset:2px}
+    @keyframes pl-shimmer{0%{background-position:100% 50%}100%{background-position:0 50%}}
+    @keyframes pl-spin{to{transform:rotate(360deg)}}
+    @keyframes pl-slide-up{from{transform:translateY(24px);opacity:0}to{transform:none;opacity:1}}
+    @media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+  </style>
+</helmet>
+<div style="min-height:100vh; background:var(--pl-body); padding:{{ outerPad }};">
+<div style="position:relative; overflow:hidden; max-width:{{ frameMax }}; margin:0 auto; background:var(--pl-body); border-radius:{{ frameRadius }}; border:{{ frameBorder }}; min-height:{{ frameMinH }}; box-shadow:{{ frameShadow }};">
+
+  <header style="position:sticky; top:0; z-index:5; display:flex; align-items:center; justify-content:space-between; height:56px; padding:0 16px; background:var(--pl-surface); border-bottom:1px solid var(--pl-split);">
+    <a href="01 Inicial.dc.html" style="display:flex; align-items:center; gap:8px; color:var(--pl-text); font-weight:600; font-size:17px;" aria-label="Potluck, página inicial"><span style="display:inline-flex; align-items:center; justify-content:center; width:28px; height:28px; border-radius:8px; background:var(--pl-primary); color:#fff;">{{ ic.home }}</span>Potluck</a>
+    <div style="position:relative;">
+      <button aria-label="Menu da conta" aria-haspopup="menu" aria-expanded="{{ menuOpen }}" style="display:inline-flex; align-items:center; gap:8px; height:40px; padding:0 4px; border:0; background:none; border-radius:100px; color:var(--pl-text);" onClick="{{ toggleMenu }}"><span style="display:inline-flex; align-items:center; justify-content:center; width:32px; height:32px; border-radius:50%; background:var(--pl-primary-bg); color:var(--pl-primary); font-weight:600;">A</span>{{ ic.down }}</button>
+      <sc-if value="{{ menuOpen }}" hint-placeholder-val="{{ false }}">
+        <div role="menu" style="position:absolute; right:0; top:48px; min-width:220px; background:var(--pl-surface); border-radius:8px; padding:4px; box-shadow:0 3px 6px -4px rgba(0,0,0,.12),0 6px 16px rgba(0,0,0,.08),0 9px 28px 8px rgba(0,0,0,.05); display:flex; flex-direction:column; animation:pl-slide-up .15s ease-out;">
+          <div style="padding:8px 12px 6px; font-size:12px; color:var(--pl-text2); border-bottom:1px solid var(--pl-split); margin-bottom:4px;">ana.souza@gmail.com</div>
+          <a role="menuitem" href="02 Minhas listas.dc.html" style="display:flex; align-items:center; gap:10px; min-height:40px; padding:0 12px; border-radius:6px; color:var(--pl-text);" style-hover="background:var(--pl-fill2)">{{ ic.list }}Minhas listas</a>
+          <a role="menuitem" href="01 Inicial.dc.html" style="display:flex; align-items:center; gap:10px; min-height:40px; padding:0 12px; border-radius:6px; color:var(--pl-text);" style-hover="background:var(--pl-fill2)">{{ ic.logout }}Sair</a>
+          <button role="menuitem" style="display:flex; align-items:center; gap:10px; min-height:40px; padding:0 12px; border:0; background:none; border-radius:6px; color:var(--pl-error); font-size:14px; text-align:left;" style-hover="background:var(--pl-error-bg)" onClick="{{ openDeleteAccount }}">{{ ic.userDelete }}Excluir minha conta</button>
+        </div>
+      </sc-if>
+    </div>
+  </header>
+
+  <sc-if value="{{ hasToast }}" hint-placeholder-val="{{ false }}">
+    <div role="status" style="position:absolute; top:68px; left:0; right:0; display:flex; justify-content:center; z-index:40; pointer-events:none;"><div style="display:inline-flex; align-items:center; gap:8px; padding:9px 16px; background:var(--pl-surface); border-radius:8px; box-shadow:0 3px 6px -4px rgba(0,0,0,.12),0 6px 16px rgba(0,0,0,.08),0 9px 28px 8px rgba(0,0,0,.05); animation:pl-slide-up .2s ease-out;"><span style="color:var(--pl-success);">{{ ic.checkCircle }}</span>{{ toast }}</div></div>
+  </sc-if>
+
+  <main style="max-width:1200px; margin:0 auto; padding:{{ pagePad }}; display:flex; flex-direction:column; gap:20px;">
+    <div style="display:flex; align-items:flex-end; justify-content:space-between; gap:16px; flex-wrap:wrap;">
+      <div>
+        <p style="color:var(--pl-text2);">Olá, Ana</p>
+        <h1 style="font-size:{{ titleSize }}; font-weight:600; line-height:1.2;">Minhas listas</h1>
+      </div>
+      <div style="display:flex; align-items:center; gap:12px;">
+        <span style="font-size:13px; color:var(--pl-text2);">{{ countLabel }}</span>
+        <span style="position:relative; display:inline-flex;" onMouseEnter="{{ showTip }}" onMouseLeave="{{ hideTip }}">
+          <button disabled="{{ atLimit }}" style="display:inline-flex; align-items:center; gap:6px; height:40px; padding:0 16px; border-radius:8px; border:1px solid {{ newBorder }}; background:{{ newBg }}; color:{{ newFg }}; font-size:14px; font-weight:500; box-shadow:0 2px 0 rgba(0,0,0,.04);" onClick="{{ openCreate }}">{{ ic.plus }}Nova lista</button>
+          <sc-if value="{{ tipVisible }}" hint-placeholder-val="{{ false }}"><span role="tooltip" style="position:absolute; right:0; top:46px; width:260px; padding:6px 8px; background:rgba(0,0,0,.75); color:#fff; border-radius:6px; font-size:12px; line-height:1.4; z-index:10; white-space:normal; text-wrap:pretty;">Você atingiu o limite de 5 listas. Apague uma antiga para criar outra.</span></sc-if>
+        </span>
+      </div>
+    </div>
+
+    <sc-if value="{{ atLimit }}" hint-placeholder-val="{{ false }}">
+      <div role="alert" style="display:flex; gap:10px; align-items:flex-start; padding:12px 16px; background:var(--pl-warning-bg); border:1px solid var(--pl-warning-bd); border-radius:8px;"><span style="color:var(--pl-warning); margin-top:2px;">{{ ic.exclamationCircle }}</span><div>Você atingiu o limite de 5 listas. Apague uma antiga para criar outra.</div></div>
+    </sc-if>
+
+    <sc-if value="{{ isError }}" hint-placeholder-val="{{ false }}">
+      <div style="padding:64px 24px; text-align:center; display:flex; flex-direction:column; align-items:center; gap:8px;">
+        <span style="color:var(--pl-error); margin-bottom:8px;">{{ ic.closeCircleBig }}</span>
+        <h2 style="font-size:18px; font-weight:600;">Não deu para carregar suas listas</h2>
+        <p style="color:var(--pl-text2);">Verifique sua conexão e tente de novo.</p>
+        <button style="margin-top:16px; height:40px; padding:0 20px; border-radius:8px; border:1px solid var(--pl-primary); background:var(--pl-primary); color:#fff; font-size:14px; display:inline-flex; align-items:center; gap:8px;" onClick="{{ retry }}">{{ ic.reload }}Tentar de novo</button>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{ isLoading }}" hint-placeholder-val="{{ false }}">
+      <div aria-busy="true" style="display:grid; grid-template-columns:repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap:20px;">
+        <div style="background:var(--pl-surface); border-radius:12px; overflow:hidden; box-shadow:var(--pl-shadow);"><div style="aspect-ratio:16/9; background:var(--pl-skeleton); background-size:400% 100%; animation:pl-shimmer 1.4s ease infinite;"></div><div style="padding:16px; display:flex; flex-direction:column; gap:10px;"><div style="height:18px; width:70%; border-radius:6px; background:var(--pl-skeleton); background-size:400% 100%; animation:pl-shimmer 1.4s ease infinite;"></div><div style="height:12px; width:50%; border-radius:6px; background:var(--pl-skeleton); background-size:400% 100%; animation:pl-shimmer 1.4s ease infinite;"></div><div style="height:6px; border-radius:6px; background:var(--pl-skeleton); background-size:400% 100%; animation:pl-shimmer 1.4s ease infinite;"></div></div></div>
+        <div style="background:var(--pl-surface); border-radius:12px; overflow:hidden; box-shadow:var(--pl-shadow);"><div style="aspect-ratio:16/9; background:var(--pl-skeleton); background-size:400% 100%; animation:pl-shimmer 1.4s ease infinite;"></div><div style="padding:16px; display:flex; flex-direction:column; gap:10px;"><div style="height:18px; width:55%; border-radius:6px; background:var(--pl-skeleton); background-size:400% 100%; animation:pl-shimmer 1.4s ease infinite;"></div><div style="height:12px; width:40%; border-radius:6px; background:var(--pl-skeleton); background-size:400% 100%; animation:pl-shimmer 1.4s ease infinite;"></div><div style="height:6px; border-radius:6px; background:var(--pl-skeleton); background-size:400% 100%; animation:pl-shimmer 1.4s ease infinite;"></div></div></div>
+        <div style="background:var(--pl-surface); border-radius:12px; overflow:hidden; box-shadow:var(--pl-shadow);"><div style="aspect-ratio:16/9; background:var(--pl-skeleton); background-size:400% 100%; animation:pl-shimmer 1.4s ease infinite;"></div><div style="padding:16px; display:flex; flex-direction:column; gap:10px;"><div style="height:18px; width:65%; border-radius:6px; background:var(--pl-skeleton); background-size:400% 100%; animation:pl-shimmer 1.4s ease infinite;"></div><div style="height:12px; width:45%; border-radius:6px; background:var(--pl-skeleton); background-size:400% 100%; animation:pl-shimmer 1.4s ease infinite;"></div><div style="height:6px; border-radius:6px; background:var(--pl-skeleton); background-size:400% 100%; animation:pl-shimmer 1.4s ease infinite;"></div></div></div>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{ isEmpty }}" hint-placeholder-val="{{ false }}">
+      <div style="background:var(--pl-surface); border-radius:12px; box-shadow:var(--pl-shadow); padding:56px 24px; text-align:center; display:flex; flex-direction:column; align-items:center; gap:10px;">
+        <span style="display:inline-flex; align-items:center; justify-content:center; width:80px; height:80px; border-radius:50%; background:var(--pl-primary-bg); color:var(--pl-primary);">{{ ic.giftBig }}</span>
+        <p style="color:var(--pl-text2); max-width:360px; text-wrap:pretty; margin-top:8px;">Você ainda não tem listas. Crie a primeira em “Nova lista”.</p>
+        <button style="margin-top:8px; display:inline-flex; align-items:center; gap:6px; height:40px; padding:0 16px; border-radius:8px; border:1px solid var(--pl-primary); background:var(--pl-primary); color:#fff; font-size:14px; font-weight:500;" onClick="{{ openCreate }}">{{ ic.plus }}Nova lista</button>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{ hasLists }}" hint-placeholder-val="{{ true }}">
+      <div style="display:grid; grid-template-columns:repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap:20px;">
+        <sc-for list="{{ lists }}" as="l" hint-placeholder-count="3">
+          <a href="03 Editor.dc.html" aria-label="{{ l.title }}" style="display:flex; flex-direction:column; background:var(--pl-surface); border-radius:12px; overflow:hidden; box-shadow:var(--pl-shadow); color:var(--pl-text); border:1px solid transparent; transition:transform .2s cubic-bezier(.645,.045,.355,1), box-shadow .2s;" style-hover="transform:translateY(-2px); box-shadow:0 4px 12px rgba(0,0,0,.09),0 12px 28px rgba(0,0,0,.06)">
+            <div style="position:relative; aspect-ratio:16/9; background:var(--pl-fill2); filter:{{ l.filter }};">
+              <sc-if value="{{ l.hasCover }}" hint-placeholder-val="{{ true }}"><image-slot id="{{ l.slotId }}" shape="rect" placeholder="Capa (solte uma foto)" style="position:absolute; inset:0; width:100%; height:100%;"></image-slot></sc-if>
+              <sc-if value="{{ l.noCover }}" hint-placeholder-val="{{ false }}"><div style="position:absolute; inset:0; display:flex; align-items:center; justify-content:center; background:var(--pl-primary-bg); color:var(--pl-primary);">{{ ic.giftBig }}</div></sc-if>
+              <sc-if value="{{ l.closed }}" hint-placeholder-val="{{ false }}"><span style="position:absolute; top:12px; left:12px; display:inline-flex; align-items:center; gap:4px; height:24px; padding:0 8px; border-radius:6px; font-size:12px; background:var(--pl-surface); color:var(--pl-text2); border:1px solid var(--pl-border); pointer-events:none;">{{ ic.lock }}Encerrada</span></sc-if>
+            </div>
+            <div style="padding:16px; display:flex; flex-direction:column; gap:10px; flex:1;">
+              <div><h2 style="font-size:16px; font-weight:600; line-height:1.35; overflow-wrap:anywhere;">{{ l.title }}</h2><div style="display:flex; align-items:center; gap:6px; font-size:13px; color:var(--pl-text2); margin-top:2px;">{{ ic.calendar }}{{ l.date }}</div></div>
+              <div style="display:flex; flex-direction:column; gap:6px; margin-top:auto;">
+                <div style="display:flex; justify-content:space-between; font-size:12px; color:var(--pl-text2);"><span>{{ l.progressLabel }}</span><span style="display:inline-flex; align-items:center; gap:4px;">{{ ic.team }}{{ l.guestsLabel }}</span></div>
+                <div role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ l.pct }}" aria-label="{{ l.progressLabel }}" style="height:6px; border-radius:100px; background:var(--pl-fill2); overflow:hidden;"><div style="height:100%; border-radius:100px; background:{{ l.barColor }}; width:{{ l.width }};"></div></div>
+              </div>
+            </div>
+          </a>
+        </sc-for>
+      </div>
+    </sc-if>
+
+    <footer style="padding:24px 0 8px; text-align:center; font-size:13px;"><a href="05 Privacidade.dc.html">Privacidade</a></footer>
+  </main>
+
+  <sc-if value="{{ createOpen }}" hint-placeholder-val="{{ false }}">
+    <div style="position:fixed; inset:0; z-index:30; width:{{ frameMax }}; margin:0 auto; box-sizing:border-box; border-radius:{{ frameRadius }}; background:var(--pl-mask); display:flex; align-items:{{ modalAlign }}; justify-content:center; padding:16px;" onClick="{{ closeCreate }}">
+      <form role="dialog" aria-modal="true" aria-labelledby="pl-new-title" style="width:100%; max-width:440px; background:var(--pl-surface); border-radius:12px; padding:24px; box-shadow:0 6px 16px rgba(0,0,0,.08),0 9px 28px 8px rgba(0,0,0,.05); display:flex; flex-direction:column; gap:12px; animation:pl-slide-up .25s cubic-bezier(.08,.82,.17,1);" onClick="{{ stop }}" onSubmit="{{ create }}">
+        <h2 id="pl-new-title" style="font-size:16px; font-weight:600;">Nova lista</h2>
+        <label style="display:flex; flex-direction:column; gap:6px;"><span style="font-weight:500;">Título <span style="color:var(--pl-error);">*</span></span><input autoFocus="{{ true }}" value="{{ newTitle }}" onChange="{{ setNewTitle }}" maxLength="120" placeholder="Ex.: Chá de casa nova da Ana" style="height:40px; padding:0 12px; border:1px solid var(--pl-border); border-radius:8px; font-size:14px; background:var(--pl-surface); color:var(--pl-text);"></label>
+        <p style="font-size:13px; color:var(--pl-text2);">Data, local, mensagem, capa e itens você preenche depois.</p>
+        <div style="display:flex; gap:8px; justify-content:flex-end; margin-top:8px;"><button type="button" style="height:40px; padding:0 16px; border-radius:8px; border:1px solid var(--pl-border); background:var(--pl-surface); color:var(--pl-text); font-size:14px;" onClick="{{ closeCreate }}">Cancelar</button><button type="submit" disabled="{{ createDisabled }}" style="height:40px; padding:0 20px; border-radius:8px; border:1px solid var(--pl-primary); background:var(--pl-primary); color:#fff; font-size:14px; font-weight:500; display:inline-flex; align-items:center; gap:8px; opacity:{{ createOpacity }};">{{ createIcon }}Criar</button></div>
+      </form>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{ deleteAccountOpen }}" hint-placeholder-val="{{ false }}">
+    <div style="position:fixed; inset:0; z-index:30; width:{{ frameMax }}; margin:0 auto; box-sizing:border-box; border-radius:{{ frameRadius }}; background:var(--pl-mask); display:flex; align-items:{{ modalAlign }}; justify-content:center; padding:16px;" onClick="{{ closeDeleteAccount }}">
+      <div role="dialog" aria-modal="true" aria-labelledby="pl-delacc-title" style="width:100%; max-width:460px; background:var(--pl-surface); border-radius:12px; padding:24px; box-shadow:0 6px 16px rgba(0,0,0,.08),0 9px 28px 8px rgba(0,0,0,.05); display:flex; flex-direction:column; gap:12px; animation:pl-slide-up .25s cubic-bezier(.08,.82,.17,1);" onClick="{{ stop }}">
+        <div style="display:flex; gap:12px; align-items:flex-start;"><span style="color:var(--pl-error); margin-top:2px;">{{ ic.exclamationCircleLg }}</span><div><h2 id="pl-delacc-title" style="font-size:16px; font-weight:600;">Excluir minha conta</h2><p style="color:var(--pl-text2); margin-top:4px; text-wrap:pretty;">Isso apaga a sua conta, <strong style="color:var(--pl-text);">todas as suas listas</strong>, as escolhas dos convidados e as imagens. Não tem volta.</p></div></div>
+        <label style="display:flex; flex-direction:column; gap:6px; margin-top:4px;"><span style="font-size:13px;">Para confirmar, digite o e-mail da sua conta: <strong>ana.souza@gmail.com</strong></span><input type="email" autoComplete="off" value="{{ confirmEmail }}" onChange="{{ setConfirmEmail }}" style="height:40px; padding:0 12px; border:1px solid var(--pl-border); border-radius:8px; font-size:14px; background:var(--pl-surface); color:var(--pl-text);"></label>
+        <div style="display:flex; gap:8px; justify-content:flex-end; margin-top:8px;"><button style="height:40px; padding:0 16px; border-radius:8px; border:1px solid var(--pl-border); background:var(--pl-surface); color:var(--pl-text); font-size:14px;" onClick="{{ closeDeleteAccount }}">Cancelar</button><button disabled="{{ delAccDisabled }}" style="height:40px; padding:0 20px; border-radius:8px; border:1px solid var(--pl-error); background:var(--pl-error); color:#fff; font-size:14px; font-weight:500; opacity:{{ delAccOpacity }};" onClick="{{ doDeleteAccount }}">Excluir tudo</button></div>
+      </div>
+    </div>
+  </sc-if>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;estado&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;default&quot;:&quot;normal&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;options&quot;:[&quot;normal&quot;,&quot;vazio&quot;,&quot;no-limite&quot;,&quot;modal-nova&quot;,&quot;modal-excluir-conta&quot;,&quot;carregando&quot;,&quot;erro&quot;],&quot;section&quot;:&quot;Estado&quot;},&quot;tela&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;default&quot;:&quot;desktop&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;options&quot;:[&quot;desktop&quot;,&quot;celular&quot;],&quot;section&quot;:&quot;Visualização&quot;},&quot;tema&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;default&quot;:&quot;claro&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;options&quot;:[&quot;claro&quot;,&quot;escuro&quot;],&quot;section&quot;:&quot;Visualização&quot;}}">
+const icon = (n, s) => window.PL.icon(n, s);
+const icons = () => ({ home: icon('home', 16), list: icon('unordered-list', 16), logout: icon('logout', 16), userDelete: icon('user-delete', 16), down: icon('down', 12), plus: icon('plus', 14), calendar: icon('calendar', 13), team: icon('team', 13), lock: icon('lock', 12), giftBig: icon('gift', 36), exclamationCircle: icon('exclamation-circle', 16), exclamationCircleLg: icon('exclamation-circle', 22), checkCircle: icon('check-circle', 16), closeCircleBig: icon('close-circle', 56), reload: icon('reload', 14) });
+const LISTS = [
+  { id: 1, title: 'Chá de casa nova da Ana e do Lucas', date: 'Sáb, 15 de nov · 16h', closed: false, complete: 1, total: 6, guests: 4, cover: true },
+  { id: 2, title: 'Chá de cozinha da Bia', date: 'Dom, 7 de dez · 11h', closed: false, complete: 3, total: 9, guests: 6, cover: true },
+  { id: 3, title: 'Churrasco de inauguração do apartamento novo da Rua Augusta', date: 'Sem data definida', closed: true, complete: 4, total: 4, guests: 7, cover: false },
+];
+class Component extends DCLogic {
+  state = { menuOpen: false, toast: null, createOpen: undefined, newTitle: '', creating: false, deleteAccountOpen: undefined, confirmEmail: '', tip: false, lists: LISTS };
+  componentDidMount() { this.applyTheme(); this._off = window.PL.bind(this); }
+  componentWillUnmount() { this._off && this._off(); }
+  componentDidUpdate() { this.applyTheme(); }
+  applyTheme() { document.documentElement.dataset.theme = this.props.tema ?? 'claro'; }
+  say(msg) { clearTimeout(this._t); this.setState({ toast: msg }); this._t = setTimeout(() => this.setState({ toast: null }), 2200); }
+  renderVals() {
+    const estado = this.props.estado ?? 'normal';
+    const mobile = (this.props.tela ?? 'desktop') === 'celular';
+    const S = this.state;
+    const base = estado === 'vazio' ? [] : estado === 'no-limite' ? [...S.lists, { id: 4, title: 'Lista de presentes do Theo', date: 'Sáb, 20 de dez · 15h', closed: false, complete: 0, total: 12, guests: 0, cover: false }, { id: 5, title: 'Chá bar da Ju e do Rafa', date: 'Sex, 9 de jan · 20h', closed: false, complete: 2, total: 8, guests: 3, cover: true }] : S.lists;
+    const lists = base.map(l => ({ ...l, slotId: `minhas-listas-capa-${l.id}`, hasCover: l.cover, noCover: !l.cover, pct: Math.round(l.complete / l.total * 100), width: `${Math.round(l.complete / l.total * 100)}%`,
+      barColor: l.complete === l.total ? 'var(--pl-success)' : 'var(--pl-primary)', filter: l.closed ? 'grayscale(.6)' : 'none', progressLabel: `${l.complete} de ${l.total} itens completos`, guestsLabel: l.guests === 1 ? '1 convidado' : `${l.guests} convidados` }));
+    const atLimit = lists.length >= 5;
+    const createOpen = S.createOpen === undefined ? estado === 'modal-nova' : S.createOpen;
+    const deleteAccountOpen = S.deleteAccountOpen === undefined ? estado === 'modal-excluir-conta' : S.deleteAccountOpen;
+    const titleOk = S.newTitle.trim().length > 0;
+    const emailOk = S.confirmEmail.trim().toLowerCase() === 'ana.souza@gmail.com';
+    const isLoading = estado === 'carregando', isError = estado === 'erro';
+    return {
+      ic: icons(), outerPad: mobile ? '24px 0' : '0', frameMax: mobile ? '375px' : '100%', frameRadius: mobile ? '28px' : '0', frameBorder: mobile ? '1px solid var(--pl-border)' : '0', frameMinH: mobile ? '780px' : '100vh', frameShadow: mobile ? 'var(--pl-shadow)' : 'none',
+      pagePad: mobile ? '20px 16px 24px' : '32px 24px 40px', titleSize: mobile ? '24px' : '28px', modalAlign: mobile ? 'flex-end' : 'center',
+      menuOpen: S.menuOpen, toggleMenu: () => this.setState(s => ({ menuOpen: !s.menuOpen })), toast: S.toast, hasToast: !!S.toast, stop: (e) => e.stopPropagation(),
+      lists, hasLists: !isLoading && !isError && lists.length > 0, isEmpty: !isLoading && !isError && lists.length === 0, isLoading, isError, retry: () => this.say('Tentando de novo…'),
+      countLabel: `${lists.length} de 5 listas`, atLimit, newBorder: atLimit ? 'var(--pl-border)' : 'var(--pl-primary)', newBg: atLimit ? 'var(--pl-fill2)' : 'var(--pl-primary)', newFg: atLimit ? 'var(--pl-text3)' : '#fff',
+      tipVisible: atLimit && S.tip, showTip: () => this.setState({ tip: true }), hideTip: () => this.setState({ tip: false }),
+      createOpen, openCreate: () => this.setState({ createOpen: true, newTitle: '' }), closeCreate: () => this.setState({ createOpen: false }), newTitle: S.newTitle, setNewTitle: (e) => this.setState({ newTitle: e.target.value }),
+      createDisabled: !titleOk || S.creating, createOpacity: titleOk ? '1' : '.5', createIcon: S.creating ? window.PL.spinner('#fff', 14) : null,
+      create: (e) => { e.preventDefault(); if (!titleOk) return; this.setState({ creating: true }); setTimeout(() => { this.setState({ lists: [...this.state.lists, { id: Date.now(), title: this.state.newTitle.trim(), date: 'Sem data definida', closed: false, complete: 0, total: 0, guests: 0, cover: false }], creating: false, createOpen: false }); this.say('Lista criada.'); }, 700); },
+      deleteAccountOpen, openDeleteAccount: () => this.setState({ deleteAccountOpen: true, menuOpen: false, confirmEmail: '' }), closeDeleteAccount: () => this.setState({ deleteAccountOpen: false }), confirmEmail: S.confirmEmail, setConfirmEmail: (e) => this.setState({ confirmEmail: e.target.value }),
+      delAccDisabled: !emailOk, delAccOpacity: emailOk ? '1' : '.5', doDeleteAccount: () => { this.setState({ deleteAccountOpen: false }); this.say('Conta excluída.'); },
+    };
+  }
+}
+</script>
+</body>
+</html>

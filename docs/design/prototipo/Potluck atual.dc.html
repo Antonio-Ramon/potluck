@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+  <meta name="design_doc_mode" content="canvas">
+  <style>
+    body { margin:0; background:#e8e8e8; font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,'Noto Sans',sans-serif; font-size:14px; line-height:1.5715; color:rgba(0,0,0,.85); }
+    a { color:#1890ff; text-decoration:none; } a:hover { color:#40a9ff; }
+    h1,h2,h3,p { margin:0; }
+  </style>
+</helmet>
+<div style="padding:40px; display:flex; flex-wrap:wrap; gap:40px; align-items:flex-start;">
+
+  <!-- 1. Landing -->
+  <div style="width:704px; display:flex; flex-direction:column;">
+    <div style="font:12px/1 ui-monospace,Menlo,monospace; color:#595959; margin-bottom:8px;">ATUAL · / (landing-page.html)</div>
+    <div style="background:#fff; min-height:560px; display:flex; flex-direction:column;">
+      <header style="display:flex; align-items:center; height:64px; padding:0 16px; border-bottom:1px solid #f0f0f0;"><a href="#" style="font-size:18px; font-weight:600; color:#1890ff;">Potluck</a></header>
+      <main style="flex:1; max-width:672px; width:100%; margin:0 auto; padding:24px 16px; box-sizing:border-box;">
+        <section style="padding:48px 0; text-align:center;">
+          <h1 style="font-size:38px; font-weight:600; line-height:1.23; margin-bottom:.5em;">Chá de casa nova sem confusão</h1>
+          <p style="font-size:18px; margin-bottom:32px;">Monte a lista do seu chá de casa nova e compartilhe com os convidados</p>
+          <a href="#" style="display:inline-block; height:40px; padding:6.4px 15px; font-size:16px; line-height:1.5715; background:#1890ff; color:#fff; border:1px solid #1890ff; border-radius:2px; box-shadow:0 2px 0 rgba(0,0,0,.045); box-sizing:border-box;">Criar minha lista</a>
+        </section>
+      </main>
+      <footer style="padding:24px 16px; text-align:center;"><a href="#">Privacidade</a></footer>
+    </div>
+  </div>
+
+  <!-- 2. Minhas listas -->
+  <div style="width:704px; display:flex; flex-direction:column;">
+    <div style="font:12px/1 ui-monospace,Menlo,monospace; color:#595959; margin-bottom:8px;">ATUAL · /minhas-listas (my-lists-page.html)</div>
+    <div style="background:#fff; display:flex; flex-direction:column;">
+      <header style="display:flex; align-items:center; height:64px; padding:0 16px; border-bottom:1px solid #f0f0f0;"><a href="#" style="font-size:18px; font-weight:600; color:#1890ff;">Potluck</a></header>
+      <main style="flex:1; max-width:672px; width:100%; margin:0 auto; padding:24px 16px; box-sizing:border-box;">
+        <div style="display:flex; flex-wrap:wrap; gap:12px; align-items:flex-start; justify-content:space-between; margin-bottom:16px;">
+          <div>
+            <h1 style="font-size:38px; font-weight:600; line-height:1.23; margin-bottom:.5em;">Minhas listas</h1>
+            <p style="color:rgba(0,0,0,.45); margin-bottom:1em;">Olá, Ana</p>
+          </div>
+          <button style="height:32px; padding:4px 15px; font-size:14px; background:#1890ff; color:#fff; border:1px solid #1890ff; border-radius:2px; box-shadow:0 2px 0 rgba(0,0,0,.045); cursor:pointer;">Nova lista</button>
+        </div>
+        <a href="#" style="display:block; margin-bottom:16px; color:inherit;">
+          <div style="border:1px solid #f0f0f0; border-radius:2px; background:#fff;">
+            <div style="display:flex; justify-content:space-between; align-items:center; min-height:48px; padding:0 24px; border-bottom:1px solid #f0f0f0; font-weight:500; font-size:16px;">Chá de casa nova da Ana e do Lucas</div>
+            <div style="padding:24px;">
+              <p style="margin-bottom:1em;">Sábado, 15 de novembro às 16:00</p>
+              <p>2 de 6 itens completos</p>
+            </div>
+          </div>
+        </a>
+        <a href="#" style="display:block; margin-bottom:16px; color:inherit;">
+          <div style="border:1px solid #f0f0f0; border-radius:2px; background:#fff;">
+            <div style="display:flex; justify-content:space-between; align-items:center; min-height:48px; padding:0 24px; border-bottom:1px solid #f0f0f0; font-weight:500; font-size:16px;">Churrasco de inauguração<span style="font-size:12px; line-height:20px; padding:0 7px; background:#fafafa; border:1px solid #d9d9d9; border-radius:2px; font-weight:400; color:rgba(0,0,0,.85);">Encerrada</span></div>
+            <div style="padding:24px;">
+              <p style="margin-bottom:1em; color:rgba(0,0,0,.45);">Sem data definida</p>
+              <p>4 de 4 itens completos</p>
+            </div>
+          </div>
+        </a>
+        <div style="display:flex; flex-wrap:wrap; justify-content:center; gap:8px; margin-top:32px;">
+          <button style="height:32px; padding:4px 15px; background:none; border:1px solid transparent; color:#1890ff; cursor:pointer; font-size:14px;">Sair</button>
+          <button style="height:32px; padding:4px 15px; background:none; border:1px solid transparent; color:#ff4d4f; cursor:pointer; font-size:14px;">Excluir minha conta</button>
+        </div>
+      </main>
+      <footer style="padding:24px 16px; text-align:center;"><a href="#">Privacidade</a></footer>
+    </div>
+  </div>
+
+  <!-- 3. Editor -->
+  <div style="width:704px; display:flex; flex-direction:column;">
+    <div style="font:12px/1 ui-monospace,Menlo,monospace; color:#595959; margin-bottom:8px;">ATUAL · /minhas-listas/:id (list-editor-page.html)</div>
+    <div style="background:#fff; display:flex; flex-direction:column;">
+      <header style="display:flex; align-items:center; height:64px; padding:0 16px; border-bottom:1px solid #f0f0f0;"><a href="#" style="font-size:18px; font-weight:600; color:#1890ff;">Potluck</a></header>
+      <main style="flex:1; max-width:672px; width:100%; margin:0 auto; padding:24px 16px; box-sizing:border-box; display:flex; flex-direction:column; gap:16px;">
+        <a href="#" style="display:inline-block; margin-bottom:-4px;">← Minhas listas</a>
+        <div style="display:flex; flex-wrap:wrap; align-items:center; gap:8px;"><h1 style="font-size:38px; font-weight:600; line-height:1.23;">Chá de casa nova da Ana e do Lucas</h1></div>
+
+        <div style="border:1px solid #f0f0f0; border-radius:2px;">
+          <div style="min-height:48px; padding:0 24px; display:flex; align-items:center; border-bottom:1px solid #f0f0f0; font-weight:500; font-size:16px;">Dados da lista</div>
+          <div style="padding:24px; display:flex; flex-direction:column; gap:12px;">
+            <label style="display:flex; flex-direction:column; gap:4px;">Título<input value="Chá de casa nova da Ana e do Lucas" style="height:32px; padding:4px 11px; border:1px solid #d9d9d9; border-radius:2px; font-size:14px; font-family:inherit;"></label>
+            <label style="display:flex; flex-direction:column; gap:4px;"><span>Data e hora <span style="opacity:.6;">(opcional)</span></span><input value="15/11/2026 16:00" style="height:32px; padding:4px 11px; border:1px solid #d9d9d9; border-radius:2px; font-size:14px; font-family:inherit;"></label>
+            <label style="display:flex; flex-direction:column; gap:4px;"><span>Local <span style="opacity:.6;">(opcional)</span></span><input value="Rua das Flores, 120, Apto 302" style="height:32px; padding:4px 11px; border:1px solid #d9d9d9; border-radius:2px; font-size:14px; font-family:inherit;"><span style="font-size:12px; color:#faad14;">Visível para todos com o link.</span></label>
+            <label style="display:flex; flex-direction:column; gap:4px;"><span>Mensagem aos convidados <span style="opacity:.6;">(opcional)</span></span><textarea rows="3" style="padding:4px 11px; border:1px solid #d9d9d9; border-radius:2px; font-size:14px; font-family:inherit; resize:vertical;">Obrigado por fazer parte desse momento! 🏡</textarea></label>
+            <div style="display:flex; justify-content:flex-end;"><button style="height:32px; padding:4px 15px; background:#1890ff; color:#fff; border:1px solid #1890ff; border-radius:2px; font-size:14px;">Salvar</button></div>
+          </div>
+        </div>
+
+        <div style="border:1px solid #f0f0f0; border-radius:2px;">
+          <div style="min-height:48px; padding:0 24px; display:flex; align-items:center; border-bottom:1px solid #f0f0f0; font-weight:500; font-size:16px;">Capa</div>
+          <div style="padding:24px;">
+            <p style="font-size:12px; color:rgba(0,0,0,.45); margin-bottom:8px;">Aparece no topo da lista que os convidados veem.</p>
+            <div style="display:flex; gap:8px;"><button style="height:32px; padding:4px 15px; background:#fff; border:1px solid #d9d9d9; border-radius:2px; font-size:14px;">Enviar imagem</button></div>
+          </div>
+        </div>
+
+        <div style="border:1px solid #f0f0f0; border-radius:2px;">
+          <div style="min-height:48px; padding:0 24px; display:flex; align-items:center; border-bottom:1px solid #f0f0f0; font-weight:500; font-size:16px;">Link para os convidados</div>
+          <div style="padding:24px;">
+            <input readonly value="https://potluck.app/l/k7x2m9" style="width:100%; box-sizing:border-box; height:32px; padding:4px 11px; border:1px solid #d9d9d9; border-radius:2px; font-size:14px; margin-bottom:12px; font-family:inherit;">
+            <div style="display:flex; justify-content:flex-end; flex-wrap:wrap; gap:8px;">
+              <button style="height:32px; padding:4px 15px; background:#1890ff; color:#fff; border:1px solid #1890ff; border-radius:2px; font-size:14px;">Copiar</button>
+              <button style="height:32px; padding:4px 15px; background:#fff; border:1px solid #d9d9d9; border-radius:2px; font-size:14px;">Gerar novo link</button>
+              <button style="height:32px; padding:4px 15px; background:#fff; border:1px solid #d9d9d9; border-radius:2px; font-size:14px;">Ver como convidado</button>
+            </div>
+          </div>
+        </div>
+
+        <div style="border:1px solid #f0f0f0; border-radius:2px;">
+          <div style="min-height:48px; padding:0 24px; display:flex; align-items:center; border-bottom:1px solid #f0f0f0; font-weight:500; font-size:16px;">Itens</div>
+          <div style="padding:24px;">
+            <div style="padding:12px 0; border-bottom:1px solid #f0f0f0;">
+              <div style="display:flex; flex-wrap:wrap; justify-content:space-between; gap:8px;">
+                <div style="flex:1 1 200px;"><strong>Jogo de copos</strong><div>2 de 3 escolhido(s)</div><div style="color:rgba(0,0,0,.45);">Seis copos de vidro, 300 ml</div></div>
+                <div style="display:flex; gap:4px; align-items:flex-start;">
+                  <button style="height:24px; padding:0 7px; background:#fff; border:1px solid #d9d9d9; border-radius:2px;">↑</button><button style="height:24px; padding:0 7px; background:#fff; border:1px solid #d9d9d9; border-radius:2px;">↓</button><button style="height:24px; padding:0 7px; background:#fff; border:1px solid #d9d9d9; border-radius:2px;">Editar</button><button style="height:24px; padding:0 7px; background:#fff; border:1px solid #ff4d4f; color:#ff4d4f; border-radius:2px;">Apagar</button>
+                </div>
+              </div>
+              <div style="display:flex; flex-wrap:wrap; gap:4px; margin-top:8px;"><span style="display:inline-flex; align-items:center; gap:4px; font-size:12px; line-height:20px; padding:0 7px; background:#fafafa; border:1px solid #d9d9d9; border-radius:2px;">Maria (2)<a href="#" style="padding:0 2px;">−1</a></span></div>
+            </div>
+            <div style="padding:12px 0; border-bottom:1px solid #f0f0f0;">
+              <div style="display:flex; flex-wrap:wrap; justify-content:space-between; gap:8px;">
+                <div style="flex:1 1 200px;"><strong>Panela de pressão</strong> <span style="font-size:12px; line-height:20px; padding:0 7px; color:#52c41a; background:#f6ffed; border:1px solid #b7eb8f; border-radius:2px;">Completo ✓</span><div>1 de 1 escolhido(s)</div></div>
+                <div style="display:flex; gap:4px; align-items:flex-start;">
+                  <button style="height:24px; padding:0 7px; background:#fff; border:1px solid #d9d9d9; border-radius:2px;">↑</button><button style="height:24px; padding:0 7px; background:#fff; border:1px solid #d9d9d9; border-radius:2px;">↓</button><button style="height:24px; padding:0 7px; background:#fff; border:1px solid #d9d9d9; border-radius:2px;">Editar</button><button style="height:24px; padding:0 7px; background:#fff; border:1px solid #ff4d4f; color:#ff4d4f; border-radius:2px;">Apagar</button>
+                </div>
+              </div>
+              <div style="display:flex; flex-wrap:wrap; gap:4px; margin-top:8px;"><span style="display:inline-flex; align-items:center; gap:4px; font-size:12px; line-height:20px; padding:0 7px; background:#fafafa; border:1px solid #d9d9d9; border-radius:2px;">João (1)<a href="#" style="padding:0 2px;">Desfazer</a></span></div>
+            </div>
+            <h3 style="font-size:24px; font-weight:600; margin:16px 0 .5em;">Adicionar item</h3>
+            <div style="display:flex; flex-direction:column; gap:12px;">
+              <label style="display:flex; flex-direction:column; gap:4px;">Nome<input placeholder="Ex.: Jogo de copos" style="height:32px; padding:4px 11px; border:1px solid #d9d9d9; border-radius:2px; font-size:14px; font-family:inherit;"></label>
+              <label style="display:flex; flex-direction:column; gap:4px;">Quantidade necessária<input value="1" style="max-width:120px; height:32px; padding:4px 11px; border:1px solid #d9d9d9; border-radius:2px; font-size:14px; font-family:inherit;"></label>
+              <label style="display:flex; flex-direction:column; gap:4px;"><span>Descrição <span style="opacity:.6;">(opcional)</span></span><textarea rows="2" placeholder="Cor, tamanho, marca, onde comprar…" style="padding:4px 11px; border:1px solid #d9d9d9; border-radius:2px; font-size:14px; font-family:inherit;"></textarea></label>
+              <div style="display:flex; justify-content:flex-end;"><button style="height:32px; padding:4px 15px; background:#1890ff; color:#fff; border:1px solid #1890ff; border-radius:2px; font-size:14px;">Adicionar</button></div>
+            </div>
+          </div>
+        </div>
+
+        <div style="border:1px solid #f0f0f0; border-radius:2px;">
+          <div style="min-height:48px; padding:0 24px; display:flex; align-items:center; border-bottom:1px solid #f0f0f0; font-weight:500; font-size:16px;">Mais ações</div>
+          <div style="padding:24px; display:flex; gap:8px;"><button style="height:32px; padding:4px 15px; background:#fff; border:1px solid #d9d9d9; border-radius:2px; font-size:14px;">Encerrar lista</button><button style="height:32px; padding:4px 15px; background:#fff; border:1px solid #ff4d4f; color:#ff4d4f; border-radius:2px; font-size:14px;">Apagar lista</button></div>
+        </div>
+      </main>
+      <footer style="padding:24px 16px; text-align:center;"><a href="#">Privacidade</a></footer>
+    </div>
+  </div>
+
+  <!-- 4. Convidado -->
+  <div style="width:704px; display:flex; flex-direction:column;">
+    <div style="font:12px/1 ui-monospace,Menlo,monospace; color:#595959; margin-bottom:8px;">ATUAL · /l/:código (guest-list-page.html)</div>
+    <div style="background:#fff; display:flex; flex-direction:column;">
+      <header style="display:flex; align-items:center; height:64px; padding:0 16px; border-bottom:1px solid #f0f0f0;"><a href="#" style="font-size:18px; font-weight:600; color:#1890ff;">Potluck</a></header>
+      <main style="flex:1; max-width:672px; width:100%; margin:0 auto; padding:24px 16px; box-sizing:border-box;">
+        <header style="margin-bottom:16px;">
+          <h1 style="font-size:38px; font-weight:600; line-height:1.23; margin-bottom:8px;">Chá de casa nova da Ana e do Lucas</h1>
+          <p style="margin-bottom:4px;">Sábado, 15 de novembro às 16:00</p>
+          <p style="margin-bottom:4px;"><span style="color:rgba(0,0,0,.45);">Local:</span> Rua das Flores, 120, Apto 302</p>
+          <p style="margin-bottom:4px;">Obrigado por fazer parte desse momento! 🏡</p>
+          <p style="margin-top:8px;">Olá, Maria · <a href="#">trocar</a></p>
+        </header>
+        <div style="border:1px solid #f0f0f0; border-radius:2px; padding:24px; margin-bottom:16px;">
+          <div style="display:flex; align-items:center; gap:8px; font-size:16px;"><strong>Jogo de copos</strong></div>
+          <p style="color:rgba(0,0,0,.45); margin-top:4px;">Seis copos de vidro, 300 ml</p>
+          <div style="margin-top:8px;">2 de 3 já escolhido(s)<div style="height:8px; background:#f5f5f5; border-radius:100px; margin-top:4px; overflow:hidden;"><div style="width:66%; height:100%; background:#1890ff; border-radius:100px;"></div></div></div>
+          <div style="display:flex; gap:4px; margin-top:8px;"><span style="display:inline-flex; align-items:center; gap:4px; font-size:12px; line-height:20px; padding:0 7px; background:#fafafa; border:1px solid #d9d9d9; border-radius:2px;">Maria (2)<a href="#" style="padding:0 2px;">−1</a></span></div>
+          <div style="display:flex; justify-content:flex-end; margin-top:12px;"><button style="height:32px; padding:4px 15px; background:#1890ff; color:#fff; border:1px solid #1890ff; border-radius:2px; font-size:14px;">Vou levar</button></div>
+        </div>
+        <div style="border:1px solid #f0f0f0; border-radius:2px; padding:24px; margin-bottom:16px;">
+          <div style="display:flex; align-items:center; gap:8px; font-size:16px;"><strong>Panela de pressão</strong><span style="font-size:12px; line-height:20px; padding:0 7px; color:#52c41a; background:#f6ffed; border:1px solid #b7eb8f; border-radius:2px;">Completo ✓</span></div>
+          <div style="margin-top:8px;">1 de 1 já escolhido(s)<div style="height:8px; background:#f5f5f5; border-radius:100px; margin-top:4px; overflow:hidden;"><div style="width:100%; height:100%; background:#1890ff; border-radius:100px;"></div></div></div>
+          <div style="display:flex; gap:4px; margin-top:8px;"><span style="display:inline-flex; align-items:center; font-size:12px; line-height:20px; padding:0 7px; background:#fafafa; border:1px solid #d9d9d9; border-radius:2px;">João (1)</span></div>
+        </div>
+        <div style="border:1px solid #f0f0f0; border-radius:2px; padding:24px; margin-bottom:16px;">
+          <div style="display:flex; align-items:center; gap:8px; font-size:16px;"><strong>Toalhas de banho</strong></div>
+          <div style="margin-top:8px;">2 de 4 já escolhido(s)<div style="height:8px; background:#f5f5f5; border-radius:100px; margin-top:4px; overflow:hidden;"><div style="width:50%; height:100%; background:#1890ff; border-radius:100px;"></div></div></div>
+          <div style="display:flex; gap:4px; margin-top:8px;"><span style="display:inline-flex; font-size:12px; line-height:20px; padding:0 7px; background:#fafafa; border:1px solid #d9d9d9; border-radius:2px;">Carla (1)</span><span style="display:inline-flex; font-size:12px; line-height:20px; padding:0 7px; background:#fafafa; border:1px solid #d9d9d9; border-radius:2px;">Pedro (1)</span></div>
+          <div style="display:flex; flex-direction:column; gap:12px; margin-top:12px;">
+            <label style="display:flex; flex-direction:column; gap:4px;">Quantas unidades você vai levar?<input value="1" style="max-width:120px; height:32px; padding:4px 11px; border:1px solid #d9d9d9; border-radius:2px; font-size:14px; font-family:inherit;"></label>
+            <div style="display:flex; justify-content:flex-end; gap:8px;"><button style="height:32px; padding:4px 15px; background:#fff; border:1px solid #d9d9d9; border-radius:2px; font-size:14px;">Cancelar</button><button style="height:32px; padding:4px 15px; background:#1890ff; color:#fff; border:1px solid #1890ff; border-radius:2px; font-size:14px;">Confirmar</button></div>
+          </div>
+        </div>
+      </main>
+      <footer style="padding:24px 16px; text-align:center;"><a href="#">Privacidade</a></footer>
+    </div>
+  </div>
+
+  <!-- 5. Privacidade -->
+  <div style="width:704px; display:flex; flex-direction:column;">
+    <div style="font:12px/1 ui-monospace,Menlo,monospace; color:#595959; margin-bottom:8px;">ATUAL · /privacidade (privacy-page.html)</div>
+    <div style="background:#fff; display:flex; flex-direction:column;">
+      <header style="display:flex; align-items:center; height:64px; padding:0 16px; border-bottom:1px solid #f0f0f0;"><a href="#" style="font-size:18px; font-weight:600; color:#1890ff;">Potluck</a></header>
+      <main style="flex:1; max-width:672px; width:100%; margin:0 auto; padding:24px 16px; box-sizing:border-box;">
+        <h1 style="font-size:38px; font-weight:600; line-height:1.23; margin-bottom:.5em;">Privacidade</h1>
+        <h2 style="font-size:30px; font-weight:600; line-height:1.35; margin:1.2em 0 .5em;">Que dados guardamos</h2>
+        <ul style="margin:0 0 1em; padding-left:24px;"><li><strong>De quem cria listas:</strong> o nome, o e-mail e a foto da conta Google usada para entrar.</li><li><strong>De cada lista:</strong> título, data, local, mensagem, imagens e os itens com as quantidades.</li><li><strong>De quem escolhe itens:</strong> só o nome digitado e as quantidades escolhidas. Não há cadastro nem login. O seu aparelho guarda o nome e um código para você poder desfazer as próprias escolhas.</li></ul>
+        <h2 style="font-size:30px; font-weight:600; line-height:1.35; margin:1.2em 0 .5em;">Quem vê o quê</h2>
+        <p style="margin-bottom:1em;">Qualquer pessoa com o link da lista vê tudo o que está nela, <strong>inclusive o local</strong> e os <strong>nomes de quem escolheu cada item</strong>, com as quantidades. Compartilhe o link só com quem você convidou. Se o link vazar, quem criou a lista pode gerar um novo, e o antigo para de funcionar na hora.</p>
+        <h2 style="font-size:30px; font-weight:600; line-height:1.35; margin:1.2em 0 .5em;">Como apagar seus dados</h2>
+        <ul style="margin:0 0 1em; padding-left:24px;"><li>Quem criou listas pode apagar cada lista ou usar <strong>“Excluir minha conta”</strong>, em “Minhas listas”, que apaga a conta, todas as listas, as escolhas e as imagens.</li><li>Quem escolheu itens pode desfazer as próprias escolhas pelo mesmo aparelho, ou pedir a quem criou a lista que as remova.</li></ul>
+        <h2 style="font-size:30px; font-weight:600; line-height:1.35; margin:1.2em 0 .5em;">Contato</h2>
+        <p>Dúvidas sobre os seus dados: fale com quem criou a lista.</p>
+      </main>
+      <footer style="padding:24px 16px; text-align:center;"><a href="#">Privacidade</a></footer>
+    </div>
+  </div>
+</div>
+</x-dc>
+</body>
+</html>

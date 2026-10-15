@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+  <style>
+    :root{--pl-primary:#1890ff;--pl-primary-bg:#e6f7ff;--pl-text:rgba(0,0,0,.85);--pl-text2:rgba(0,0,0,.45);--pl-body:#f7f5f1;--pl-surface:#fff;--pl-border:#d9d9d9;--pl-split:#f0f0f0;--pl-fill:#fafafa;--pl-warning-bg:#fffbe6;--pl-warning-bd:#ffe58f}
+    body{margin:0;background:var(--pl-body);color:var(--pl-text);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,'Noto Sans',sans-serif;font-size:14px;line-height:1.6;-webkit-font-smoothing:antialiased}
+    a{color:var(--pl-primary);text-decoration:none}a:hover{color:#40a9ff}
+    h1,h2,h3,p{margin:0}
+    table{border-collapse:collapse;width:100%;font-size:13px}th{text-align:left;font-weight:600;background:var(--pl-fill);padding:8px 12px;border-bottom:1px solid var(--pl-border);vertical-align:top}td{padding:8px 12px;border-bottom:1px solid var(--pl-split);vertical-align:top}
+    code{font:12px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;background:var(--pl-fill);border:1px solid var(--pl-split);border-radius:4px;padding:1px 5px;white-space:nowrap}
+    pre{margin:0;font:12px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;background:var(--pl-fill);border:1px solid var(--pl-split);border-radius:8px;padding:16px;overflow:auto}
+  </style>
+</helmet>
+<div style="min-height:100vh; background:var(--pl-body);">
+  <header style="display:flex; align-items:center; justify-content:space-between; height:56px; padding:0 16px; background:var(--pl-surface); border-bottom:1px solid var(--pl-split);">
+    <a href="00 Índice.dc.html" style="display:flex; align-items:center; gap:8px; color:var(--pl-text); font-weight:600; font-size:17px;"><span style="display:inline-flex; align-items:center; justify-content:center; width:28px; height:28px; border-radius:8px; background:var(--pl-primary); color:#fff; font-size:13px;">P</span>Potluck · Documentação do redesign</a>
+    <a href="00 Índice.dc.html" style="font-size:13px;">← Índice</a>
+  </header>
+
+  <main style="max-width:960px; margin:0 auto; padding:32px 24px 64px; display:flex; flex-direction:column; gap:40px;">
+    <div><h1 style="font-size:28px; font-weight:700; letter-spacing:-.3px;">Mapa de componentes, tokens, ícones e interação</h1><p style="color:var(--pl-text2); margin-top:4px;">Tudo em NG-ZORRO 22. Onde o protótipo desenha algo “na mão”, a coluna do meio diz o componente real que deve substituir.</p></div>
+
+    <nav style="display:flex; flex-wrap:wrap; gap:8px; font-size:13px;"><a href="#componentes" style="padding:6px 12px; border-radius:100px; background:var(--pl-surface); border:1px solid var(--pl-border);">1. Mapa de componentes</a><a href="#tokens" style="padding:6px 12px; border-radius:100px; background:var(--pl-surface); border:1px solid var(--pl-border);">2. Tokens Less</a><a href="#icones" style="padding:6px 12px; border-radius:100px; background:var(--pl-surface); border:1px solid var(--pl-border);">3. Ícones</a><a href="#interacao" style="padding:6px 12px; border-radius:100px; background:var(--pl-surface); border:1px solid var(--pl-border);">4. Interação e tempo real</a><a href="#a11y" style="padding:6px 12px; border-radius:100px; background:var(--pl-surface); border:1px solid var(--pl-border);">5. Acessibilidade e orçamento</a></nav>
+
+    <section id="componentes" style="display:flex; flex-direction:column; gap:24px;">
+      <h2 style="font-size:22px; font-weight:600;">1. Mapa de componentes</h2>
+
+      <div style="background:var(--pl-surface); border-radius:12px; overflow:hidden; border:1px solid var(--pl-split);">
+        <div style="padding:12px 16px; font-weight:600; border-bottom:1px solid var(--pl-split);">0. Moldura do app</div>
+        <table><thead><tr><th style="width:28%;">Elemento</th><th style="width:30%;">NG-ZORRO</th><th>Propriedades principais</th></tr></thead><tbody>
+          <tr><td>Cabeçalho 56 px</td><td>HTML simples (sem <code>nz-layout</code>, para não puxar menu/CDK)</td><td><code>position: sticky</code>; fundo <code>@component-background</code>; borda <code>@border-color-split</code></td></tr>
+          <tr><td>Marca “Potluck”</td><td><code>nz-icon nzType="home"</code> dentro de um quadrado 28 px primário + texto 17/600</td><td><code>routerLink="/"</code>, <code>aria-label="Potluck, página inicial"</code></td></tr>
+          <tr><td>Indicador “ao vivo”</td><td><code>nz-badge nzStatus="success" nzText="ao vivo"</code></td><td>Ponto pulsa com <code>@keyframes</code> próprio (o <code>nzStatus="processing"</code> pulsa em azul; aqui queremos verde = conectado). Esconder texto no celular se faltar espaço</td></tr>
+          <tr><td>Avatar + menu da conta</td><td><code>nz-avatar nzText="A"</code> + <code>nz-dropdown-menu</code></td><td><code>nzTrigger="click"</code>, <code>nzPlacement="bottomRight"</code>; itens: Minhas listas, Sair, Excluir minha conta (<code>nz-menu-item nzDanger</code>); primeiro item desabilitado mostra o e-mail</td></tr>
+          <tr><td>Rodapé</td><td>HTML + <code>a routerLink="/privacidade"</code></td><td>13 px, centralizado, <code>@text-color-secondary</code></td></tr>
+          <tr><td>Toasts</td><td><code>NzMessageService.success()</code></td><td><code>nzDuration: 2200</code>; textos: “Lista salva.”, “Link copiado.”, “Escolha registrada.”, “Escolha desfeita.”, “Novo link gerado. O antigo parou de funcionar.”</td></tr>
+          <tr><td>Alternância de tema</td><td>CSS variables a partir dos temas <code>default.less</code>/<code>dark.less</code></td><td>Atributo <code>data-theme</code> no <code>html</code>; o escuro é opcional, veja seção 2</td></tr>
+        </tbody></table>
+      </div>
+
+      <div style="background:var(--pl-surface); border-radius:12px; overflow:hidden; border:1px solid var(--pl-split);">
+        <div style="padding:12px 16px; font-weight:600; border-bottom:1px solid var(--pl-split);">1. Página inicial <code>/</code></div>
+        <table><thead><tr><th style="width:28%;">Elemento</th><th style="width:30%;">NG-ZORRO</th><th>Propriedades principais</th></tr></thead><tbody>
+          <tr><td>Selo “Chá de casa nova”</td><td><code>nz-tag nzColor="processing"</code> arredondada</td><td><code>border-radius: 100px</code>; ícone <code>gift</code></td></tr>
+          <tr><td>Título e subtítulo</td><td><code>h1 nz-typography</code>, <code>p nz-typography</code></td><td>h1 44 px/700 no desktop, 32 px no celular (<code>text-wrap: balance</code>); subtítulo 18 px <code>nzType="secondary"</code></td></tr>
+          <tr><td>“Criar minha lista”</td><td><code>a nz-button nzType="primary" nzSize="large" href="/auth/google"</code></td><td>48 px, ícone <code>google</code>; legenda 12 px embaixo explicando Google e “sem cadastro”</td></tr>
+          <tr><td>Prévia do produto</td><td><code>nz-card</code> estática com <code>nz-progress</code>, <code>nz-tag</code>, botão</td><td>Mesmo card do convidado (<a href="#card-item">ver abaixo</a>); chip “João (1)” entra com a microanimação <code>pl-pop</code> atrasada 0,6 s para mostrar o tempo real</td></tr>
+          <tr><td>“Como funciona”</td><td>3 <code>nz-card</code> em <code>nz-row nzGutter="16"</code> / <code>nz-col nzXs="24" nzMd="8"</code></td><td>Número em <code>nz-avatar</code> primário 32 px + ícone <code>edit</code> / <code>share-alt</code> / <code>check-circle</code>. (Evitei <code>nz-steps</code> na inicial para poupar bundle.)</td></tr>
+        </tbody></table>
+      </div>
+
+      <div style="background:var(--pl-surface); border-radius:12px; overflow:hidden; border:1px solid var(--pl-split);">
+        <div style="padding:12px 16px; font-weight:600; border-bottom:1px solid var(--pl-split);">2. Minhas listas <code>/minhas-listas</code></div>
+        <table><thead><tr><th style="width:28%;">Elemento</th><th style="width:30%;">NG-ZORRO</th><th>Propriedades principais</th></tr></thead><tbody>
+          <tr><td>Saudação + título</td><td><code>nz-typography</code></td><td>“Olá, Ana” 14 px secundário em cima; “Minhas listas” 28 px/600</td></tr>
+          <tr><td>“3 de 5 listas” + “Nova lista”</td><td><code>span</code> + <code>button nz-button nzType="primary"</code> com <code>nz-tooltip</code></td><td><code>[disabled]="atLimit"</code>; <code>nzTooltipTitle</code> = texto do limite; o botão desabilitado precisa de um <code>span</code> em volta para o tooltip funcionar</td></tr>
+          <tr><td>Alerta de limite</td><td><code>nz-alert nzType="warning" nzShowIcon</code></td><td>Texto fixo: “Você atingiu o limite de 5 listas. Apague uma antiga para criar outra.”</td></tr>
+          <tr><td>Grade</td><td><code>nz-row nzGutter="[20,20]"</code> + <code>nz-col nzXs="24" nzMd="12" nzLg="8"</code></td><td>3 colunas no desktop, 1 no celular</td></tr>
+          <tr><td>Card da lista</td><td><code>nz-card nzHoverable [nzCover]="capa"</code></td><td>Capa 16:9 com <code>nz-image</code> (ou placeholder com <code>gift</code> em <code>@primary-1</code>); <code>nz-tag</code> “Encerrada” sobreposta (ícone <code>lock</code>), capa com <code>filter: grayscale(.6)</code>; título 16/600; data com ícone <code>calendar</code>; <code>nz-progress nzSize="small" [nzShowInfo]="false"</code> (<code>nzStrokeColor</code> sucesso quando 100%); “N convidados” com <code>team</code></td></tr>
+          <tr><td>Vazio</td><td><code>nz-empty [nzNotFoundImage]="tpl"</code></td><td>Ilustração: círculo 80 px <code>@primary-1</code> com <code>gift</code>; texto fixo; botão “Nova lista”</td></tr>
+          <tr><td>Carregando</td><td>3 × <code>nz-skeleton nzActive</code> + <code>nz-skeleton-element nzType="image"</code></td><td>Mesma grade e mesmas proporções do card</td></tr>
+          <tr><td>Erro</td><td><code>nz-result nzStatus="error"</code></td><td><code>nzTitle</code> “Não deu para carregar suas listas”; extra: botão “Tentar de novo” com <code>reload</code></td></tr>
+          <tr><td>Modal “Nova lista”</td><td><code>nz-modal</code></td><td><code>nzOkText="Criar"</code>, <code>[nzOkDisabled]="!titulo.trim()"</code>, <code>[nzOkLoading]="salvando"</code>; <code>nz-form-item</code> com <code>nz-input</code> <code>maxlength=120</code> e <code>nzAutofocus</code>; Enter envia</td></tr>
+          <tr><td>Modal “Excluir minha conta”</td><td><code>nz-modal nzOkDanger</code></td><td><code>nzOkText="Excluir tudo"</code>; ícone <code>exclamation-circle</code> em <code>@error-color</code>; habilita só quando o e-mail digitado é igual ao da conta</td></tr>
+        </tbody></table>
+      </div>
+
+      <div style="background:var(--pl-surface); border-radius:12px; overflow:hidden; border:1px solid var(--pl-split);">
+        <div style="padding:12px 16px; font-weight:600; border-bottom:1px solid var(--pl-split);">3. Editor da lista <code>/minhas-listas/:id</code></div>
+        <table><thead><tr><th style="width:28%;">Elemento</th><th style="width:30%;">NG-ZORRO</th><th>Propriedades principais</th></tr></thead><tbody>
+          <tr><td>Layout</td><td><code>nz-row nzGutter="24"</code>: <code>nz-col nzXs="24" nzLg="16"</code> (itens) e <code>nz-col nzXs="24" nzLg="8"</code> (lateral)</td><td>No celular a lateral vem <strong>antes</strong> (<code>nzOrder</code>) e fica dentro de <code>nz-collapse nzGhost</code> com um painel “Resumo e compartilhamento”, fechado por padrão</td></tr>
+          <tr><td>Lateral fixa</td><td><code>nz-affix [nzOffsetTop]="72"</code> (só <code>≥ lg</code>)</td><td>Um único <code>nz-card</code> com <code>nz-segmented [nzOptions]="['Resumo','Compartilhar']" nzBlock</code> no topo (padrão: Compartilhar) e um rodapé fixo com “Gerar novo link” + switch de estado</td></tr>
+          <tr><td>Estado da lista</td><td><code>nz-switch</code> (rodapé do card) + bloco de estado + <code>button nz-button</code> (aba Resumo)</td><td>Switch marcado = aberta, rótulo “Lista aberta / Lista encerrada”, <code>aria-label</code> “Encerrar lista”/“Reabrir lista”, <code>[nzLoading]</code> enquanto salva. Na aba Resumo: bloco de estado (<code>@success</code> aberta / <code>@warning</code> encerrada) e botão “Encerrar lista” / “Reabrir lista” com <code>lock</code> / <code>unlock</code></td></tr>
+          <tr><td>Números (aba Resumo)</td><td>3 × <code>nz-statistic</code> + <code>nz-progress [nzShowInfo]="false"</code></td><td><code>nzTitle</code> “Itens completos”, “Unidades”, “Convidados”; <code>nzSuffix</code> “/ 6”, “/ 12”; <code>nzPrefix</code> ícone <code>team</code> no terceiro; barra geral de itens completos</td></tr>
+          <tr><td>Link (aba Compartilhar)</td><td><code>nz-typography nzCopyable nzEllipsis [nzCopyText]="shareUrl"</code></td><td>Em fonte mono, centralizado sob o QR, sem o <code>https://</code>; <code>nzCopyTooltips</code> “Copiar” / “Copiado”; ao copiar, <code>message.success('Link copiado.')</code></td></tr>
+          <tr><td>QR Code</td><td><code>nz-qrcode [nzValue]="shareUrl" nzSize="166" nzBordered="false"</code></td><td>Destaque da aba: caixa branca 180 px, raio 12, borda <code>@border-color-split</code> (QR precisa de fundo claro mesmo no tema escuro)</td></tr>
+          <tr><td>Botões de compartilhar</td><td><code>nz-row nzGutter="8"</code> com 2 <code>nz-col nzSpan="12"</code>; rodapé com <code>button nz-button nzType="text" nzSize="small"</code></td><td>“Copiar” primário (<code>copy</code>) e “Ver como convidado” default (<code>eye</code>, <code>target="_blank"</code>) lado a lado; “Gerar novo link” (<code>reload</code>) no rodapé, com <code>nz-popconfirm nzPlacement="topLeft"</code>: “O link atual para de funcionar na hora…”, <code>nzOkText="Gerar novo link"</code></td></tr>
+          <tr><td>Cabeçalho da lista</td><td><code>nz-card [nzCover]</code> + <code>nz-upload nzListType="picture-card" nzShowUploadList=false</code></td><td>Capa 21:9; botões flutuantes “Trocar capa” (<code>picture</code>) e remover (<code>delete</code>, <code>aria-label</code>) no canto; título 24/600, <code>nz-tag</code> “Encerrada”; linhas com <code>calendar</code> e <code>environment</code>; mensagem num bloco <code>@warning-color</code> claro com <code>message</code></td></tr>
+          <tr><td>Editar dados</td><td><code>nz-drawer nzPlacement="right" [nzWidth]="440"</code> (celular: <code>nzWidth="100%"</code>) com <code>nz-form nzLayout="vertical"</code></td><td>Título (<code>nz-input</code>, contador <code>nzMaxCharacterCount=120</code>), Data e hora (<code>nz-date-picker nzShowTime nzFormat="dd/MM/yyyy HH:mm"</code>), Local (<code>nz-input</code> com <code>nzPrefix environment</code> e <code>nz-form-extra</code> em aviso: “Visível para todos com o link.”), Mensagem (<code>textarea nz-input [nzAutosize]</code>); rodapé do drawer: Cancelar + Salvar <code>[nzLoading]</code></td></tr>
+          <tr><td>Lista de itens</td><td><code>nz-list nzItemLayout="horizontal"</code> + <code>nz-list-item</code> com <code>nz-list-item-meta</code></td><td>Cabeçalho do card: “Itens · 6 de 100” + botão primário “Adicionar item” (<code>plus</code>). Alça <code>holder</code> só se o drag-and-drop (CDK) for adotado — fica escondida no celular</td></tr>
+          <tr><td>Linha do item</td><td><code>nz-avatar nzShape="square" nzSize=56 [nzSrc]</code> (ou <code>picture</code>), <code>nz-progress nzSize="small" [nzShowInfo]="false" [nzStrokeColor]</code>, <code>nz-tag</code> “Completo ✓” <code>nzColor="success"</code></td><td>Descrição em <code>nz-typography nzEllipsis</code> (1 linha). Ações: 4 <code>button nz-button nzType="text" nzShape="circle"</code> com <code>aria-label</code>: Subir (<code>arrow-up</code>), Descer (<code>arrow-down</code>), Editar (<code>edit</code>), Apagar (<code>delete</code>, <code>nz-popconfirm nzOkDanger</code>). Primeiro/último com ↑/↓ desabilitados</td></tr>
+          <tr><td>Chips de convidados</td><td><code>nz-tag</code> arredondada com <code>nz-avatar nzSize="small"</code> + <code>button nz-button nzSize="small" nzShape="round"</code></td><td>Anfitrião vê a ação em todos: “−1” (qtd ≥ 2) ou “Desfazer” (qtd = 1); <code>aria-label</code> “Tirar 1 unidade de Maria” / “Desfazer a escolha de Maria”; <code>[disabled]="reduzindo"</code></td></tr>
+          <tr><td>Adicionar / editar item</td><td><code>nz-drawer</code> (desktop) / <code>nz-modal</code> em tela cheia (celular) com <code>nz-form</code></td><td>Nome (<code>nz-input</code>), Quantidade (<code>nz-input-number nzMin=1 nzMax=999</code> com botões − / + de 40 px), Descrição (<code>textarea</code>, 500), Imagem (<code>nz-upload nzListType="picture-card"</code>, 1 arquivo). Erro de proteção como <code>nz-form-item</code> com <code>nzValidateStatus="error"</code> + <code>nz-alert nzType="error"</code>: “Já há X unidade(s) escolhida(s). Cancele as escolhas antes.”</td></tr>
+          <tr><td>Zona de perigo</td><td><code>nz-card</code> com borda <code>@error-color-outline</code></td><td>Botão “Apagar lista” <code>nzDanger</code> → <code>nz-modal nzOkDanger</code> que exige digitar o título; <code>[nzOkDisabled]</code> até bater</td></tr>
+          <tr><td>Vazio</td><td><code>nz-empty</code> dentro do card de itens</td><td>“Sua lista ainda está vazia” + dica + botão “Adicionar o primeiro item”</td></tr>
+          <tr><td>Carregando</td><td><code>nz-skeleton</code> em duas colunas</td><td>Capa (<code>nz-skeleton-element nzType="image"</code>), 3 linhas de item, 2 cards laterais</td></tr>
+          <tr><td>Não encontrada / erro</td><td><code>nz-result nzStatus="404"</code> / <code>nzStatus="error"</code></td><td>404: botão “Voltar para Minhas listas”; erro: “Tentar de novo”</td></tr>
+          <tr><td>Realce ao vivo</td><td>classe aplicada por 1,6 s na <code>nz-list-item</code></td><td>Animação <code>pl-flash</code>: fundo de <code>@primary-1</code> para transparente</td></tr>
+        </tbody></table>
+      </div>
+
+      <div id="card-item" style="background:var(--pl-surface); border-radius:12px; overflow:hidden; border:1px solid var(--pl-split);">
+        <div style="padding:12px 16px; font-weight:600; border-bottom:1px solid var(--pl-split);">4. Lista do convidado <code>/l/:código</code></div>
+        <table><thead><tr><th style="width:28%;">Elemento</th><th style="width:30%;">NG-ZORRO</th><th>Propriedades principais</th></tr></thead><tbody>
+          <tr><td>Capa + título</td><td><code>nz-image</code> (ou <code>img</code> com <code>loading="eager"</code>) + <code>h1</code> sobreposto</td><td>16:9, máx. 260 px; degradê preto 0→72% só na base; título 22/600 branco com sombra leve; no desktop ganha <code>border-radius: 12px</code> e margem</td></tr>
+          <tr><td>Data e local</td><td>Duas linhas <code>nz-space</code> com <code>nz-icon</code></td><td><code>calendar</code> e <code>environment</code> em <code>@primary-color</code>; sem <code>nz-descriptions</code> (muito “tabela” para o tom)</td></tr>
+          <tr><td>Recado do anfitrião</td><td>Bloco <code>nz-alert</code>-like com <code>@warning-color</code> claro, ou <code>nz-card nzSize="small"</code> estilizado</td><td>Ícone <code>message</code>; legenda “Recado da Ana e do Lucas” (nome a partir do título ou do host); <code>white-space: pre-line</code></td></tr>
+          <tr><td>Saudação + resumo</td><td><code>nz-card nzSize="small"</code> com <code>nz-avatar</code> + <code>nz-progress [nzPercent] [nzShowInfo]="false"</code></td><td>“Olá, Maria · trocar” (botão-link) ou “Informar meu nome” com <code>user</code>; à direita “1 de 6 itens já completos”</td></tr>
+          <tr><td>Lista encerrada</td><td><code>nz-alert nzType="warning" nzShowIcon</code></td><td><code>nzMessage</code> “Esta lista foi encerrada pelo anfitrião.” + <code>nzDescription</code> curta; esconde “Vou levar” e as ações dos chips</td></tr>
+          <tr><td>Card do item</td><td><code>nz-card</code> (radius 12, sombra do tema)</td><td>Miniatura 72 px <code>nz-avatar nzShape="square"</code>; nome 16/600 com <code>overflow-wrap: anywhere</code>; descrição 13 px em 2 linhas (<code>nzEllipsis [nzEllipsisRows]="2"</code>); linha “X de Y já escolhido(s)” + “falta N” em primário; <code>nz-progress nzSize="small"</code></td></tr>
+          <tr><td>Chips</td><td><code>nz-tag</code> arredondada + <code>nz-avatar nzSize="small"</code> + <code>button nz-button nzSize="small" nzShape="round" nzType="primary"</code></td><td>Chip do próprio aparelho: <code>@primary-1</code> / borda <code>@primary-3</code> / texto primário, com “−1” ou “Desfazer”; os outros: <code>@background-color-base</code>. Altura 36 px (a ação dentro tem 28 px — veja a11y)</td></tr>
+          <tr><td>“Vou levar”</td><td><code>button nz-button nzType="primary" nzSize="large" nzBlock</code></td><td>44 px, ícone <code>plus</code>; some quando <code>quantity_remaining === 0</code> ou lista encerrada</td></tr>
+          <tr><td>Formulário inline</td><td><code>form</code> + <code>nz-input-number</code> (visual de stepper 44 px) + 2 <code>nz-button</code></td><td>Abre no lugar do botão (um por vez), com <code>pl-slide-up</code>; <code>nzMin=1 [nzMax]="remaining"</code>; legenda “De 1 até N” / “Só falta 1 unidade”; Cancelar default, Confirmar primário <code>[nzLoading]</code>; erro em <code>nz-alert nzType="error"</code> dentro do form: “Quantidade indisponível. Restam apenas X unidade(s).”</td></tr>
+          <tr><td>Itens completos</td><td><code>nz-divider nzText="Já completos" nzPlain</code> + cards com <code>opacity: .85</code></td><td><code>nz-tag nzColor="success"</code> “Completo ✓”; miniatura 48 px dessaturada; nome em <code>@text-color-secondary</code></td></tr>
+          <tr><td>Pedido de nome</td><td><code>nz-modal nzCentered</code> (no celular, vem de baixo)</td><td><code>nzTitle</code> “Como você se chama?” com <code>smile</code>; texto “Seu nome aparece para todos com o link…”; <code>nz-input nzSize="large"</code>; <code>nzOkText</code> “Continuar” (ou “Salvar” ao trocar), <code>nzCancelText</code> “Só quero olhar” (ou “Cancelar”); OK desabilitado fora de 2–80 caracteres</td></tr>
+          <tr><td>Link inválido</td><td><code>nz-result nzStatus="warning"</code> (ícone <code>disconnect</code>)</td><td><code>nzTitle</code> “Lista não encontrada”, <code>nzSubTitle</code> “Esta lista não existe ou o link mudou. Peça o link novo a quem te convidou.”</td></tr>
+          <tr><td>Erro de rede</td><td><code>nz-result nzStatus="error"</code></td><td>Botão “Tentar de novo” 44 px</td></tr>
+          <tr><td>Carregando</td><td><code>nz-skeleton nzActive</code></td><td>Capa + 3 linhas de texto + 3 cards com miniatura, imitando o layout final</td></tr>
+          <tr><td>Vazio</td><td><code>nz-empty nzNotFoundImage="simple"</code></td><td>“Esta lista ainda não tem itens.”</td></tr>
+        </tbody></table>
+      </div>
+
+      <div style="background:var(--pl-surface); border-radius:12px; overflow:hidden; border:1px solid var(--pl-split);">
+        <div style="padding:12px 16px; font-weight:600; border-bottom:1px solid var(--pl-split);">5. Privacidade <code>/privacidade</code></div>
+        <table><thead><tr><th style="width:28%;">Elemento</th><th style="width:30%;">NG-ZORRO</th><th>Propriedades principais</th></tr></thead><tbody>
+          <tr><td>Artigo</td><td><code>article nz-typography</code> dentro de <code>nz-card</code></td><td>Largura de leitura 720 px; 16 px / 1,7; h1 32/700, h2 20/600 com ícone primário (<code>database</code>, <code>eye</code>, <code>delete</code>, <code>mail</code>)</td></tr>
+          <tr><td>Aviso do link</td><td><code>nz-alert nzType="warning" nzShowIcon</code></td><td>Explica “Gerar novo link”</td></tr>
+        </tbody></table>
+      </div>
+    </section>
+
+    <section id="tokens" style="display:flex; flex-direction:column; gap:16px;">
+      <h2 style="font-size:22px; font-weight:600;">2. Tokens de tema (Less)</h2>
+      <p style="color:var(--pl-text2);">Cores primária, sucesso, aviso, erro e cinzas ficam <strong>no padrão</strong>. A única cor nova é o fundo da página, um branco levemente aquecido. Cole em <code>styles.less</code> antes dos <code>@import</code> de componentes.</p>
+<pre>// styles.less — Potluck
+@root-entry-name: default;
+
+// Forma: mais redondo, mais macio
+@border-radius-base: 8px;
+@border-radius-sm: 6px;
+@card-radius: 12px;
+@btn-border-radius-base: 8px;
+@btn-border-radius-sm: 6px;
+@tag-border-radius: 6px;
+@alert-border-radius: 8px;
+@modal-border-radius: 12px; // ng-zorro usa @border-radius-base no modal; sobrescreva .ant-modal-content se precisar
+@progress-radius: 100px;
+
+// Fundo da página levemente quente; componentes continuam brancos
+@layout-body-background: #f7f5f1;
+@body-background: #f7f5f1;
+@component-background: #fff;
+@background-color-light: #fafafa; // caixa do link, formulário inline
+
+// Sombra de card (substitui a borda em cards “elevados”)
+@card-shadow: 0 1px 2px rgba(0, 0, 0, .03), 0 2px 8px rgba(0, 0, 0, .06);
+@shadow-2: 0 3px 6px -4px rgba(0, 0, 0, .12), 0 6px 16px rgba(0, 0, 0, .08), 0 9px 28px 8px rgba(0, 0, 0, .05);
+
+// Tipografia
+@font-size-base: 14px;
+@font-size-lg: 16px;
+@heading-1-size: 28px;   // títulos de página (44px só no hero da inicial, via classe)
+@heading-2-size: 24px;
+@heading-3-size: 20px;
+@heading-4-size: 16px;
+@typography-title-font-weight: 600;
+@line-height-base: 1.5715;
+
+// Alturas: tudo um pouco maior, pensando no polegar
+@height-base: 40px;      // botões e inputs padrão
+@height-lg: 44px;        // “Vou levar”, Confirmar, modais no celular
+@height-sm: 32px;
+@btn-font-weight: 500;
+@input-padding-horizontal-base: 12px;
+
+// Espaçamento
+@card-padding-base: 20px;
+@card-head-padding: 12px;
+@layout-header-height: 56px;
+@layout-header-background: #fff;
+@layout-header-padding: 0 16px;
+@padding-lg: 24px;
+@padding-md: 16px;
+
+// Tags e chips
+@tag-font-size: 13px;
+@tag-line-height: 22px;
+
+@import 'ng-zorro-antd/style/entry.less';
+// … entries dos componentes usados (ver seção 5)</pre>
+      <div style="background:var(--pl-surface); border-radius:12px; border:1px solid var(--pl-split); padding:16px 20px; display:flex; flex-direction:column; gap:8px;">
+        <div style="font-weight:600;">Tema escuro (opcional)</div>
+        <p style="color:var(--pl-text2);">O protótipo usa os valores de <code>ng-zorro-antd/style/themes/dark.less</code>: <code>@primary-color #177ddc</code>, <code>@component-background #141414</code>, <code>@body-background #000</code>, <code>@border-color-base #434343</code>, <code>@border-color-split #303030</code>, texto <code>rgba(255,255,255,.85/.45/.3)</code>, fundos de estado <code>#111b26</code> (primária), <code>#162312</code> (sucesso), <code>#2b2111</code> (aviso), <code>#2a1215</code> (erro). Para implementar sem dobrar o CSS, exponha os tokens como CSS variables (<code>--pl-*</code>) em <code>:root</code> e <code>:root[data-theme="dark"]</code>, e troque o atributo no <code>html</code>. O QR Code fica sempre em caixa branca.</p>
+      </div>
+      <div style="background:var(--pl-surface); border-radius:12px; border:1px solid var(--pl-split); padding:16px 20px; display:flex; flex-direction:column; gap:8px;">
+        <div style="font-weight:600;">Cores usadas, todas do tema</div>
+        <div style="display:flex; flex-wrap:wrap; gap:8px; font-size:12px;">
+          <span style="display:inline-flex; align-items:center; gap:6px; padding:4px 10px; border-radius:100px; border:1px solid var(--pl-split);"><span style="width:14px; height:14px; border-radius:4px; background:#1890ff;"></span>@primary-color</span>
+          <span style="display:inline-flex; align-items:center; gap:6px; padding:4px 10px; border-radius:100px; border:1px solid var(--pl-split);"><span style="width:14px; height:14px; border-radius:4px; background:#e6f7ff; border:1px solid #91d5ff;"></span>@primary-1 / @primary-3 (chip próprio, selo)</span>
+          <span style="display:inline-flex; align-items:center; gap:6px; padding:4px 10px; border-radius:100px; border:1px solid var(--pl-split);"><span style="width:14px; height:14px; border-radius:4px; background:#52c41a;"></span>@success-color (barra completa, “ao vivo”, Completo ✓)</span>
+          <span style="display:inline-flex; align-items:center; gap:6px; padding:4px 10px; border-radius:100px; border:1px solid var(--pl-split);"><span style="width:14px; height:14px; border-radius:4px; background:#fffbe6; border:1px solid #ffe58f;"></span>@warning-color + fundos (recado, encerrada, aviso do local)</span>
+          <span style="display:inline-flex; align-items:center; gap:6px; padding:4px 10px; border-radius:100px; border:1px solid var(--pl-split);"><span style="width:14px; height:14px; border-radius:4px; background:#ff4d4f;"></span>@error-color (zona de perigo, erros)</span>
+          <span style="display:inline-flex; align-items:center; gap:6px; padding:4px 10px; border-radius:100px; border:1px solid var(--pl-split);"><span style="width:14px; height:14px; border-radius:4px; background:#f7f5f1; border:1px solid #d9d9d9;"></span>@layout-body-background (único valor novo)</span>
+        </div>
+      </div>
+    </section>
+
+    <section id="icones" style="display:flex; flex-direction:column; gap:16px;">
+      <h2 style="font-size:22px; font-weight:600;">3. Ícones (Ant Design Icons, outline)</h2>
+      <p style="color:var(--pl-text2);">38 ícones no total; a página inicial usa só 8. Importe por rota (<code>provideNzIcons</code> no <code>app.config</code> para os globais; o resto em <code>NZ_ICONS</code> dos componentes lazy).</p>
+      <div style="background:var(--pl-surface); border-radius:12px; overflow:hidden; border:1px solid var(--pl-split);">
+        <table><thead><tr><th style="width:24%;">Onde</th><th>Ícones (<code>*Outline</code>)</th></tr></thead><tbody>
+          <tr><td>Globais (moldura)</td><td><code>home</code>, <code>down</code>, <code>unordered-list</code>, <code>logout</code>, <code>user-delete</code>, <code>check-circle</code> (toast), <code>close-circle</code>, <code>exclamation-circle</code>, <code>reload</code></td></tr>
+          <tr><td>Inicial</td><td><code>google</code>, <code>gift</code>, <code>picture</code>, <code>plus</code>, <code>edit</code>, <code>share-alt</code>, <code>check-circle</code></td></tr>
+          <tr><td>Minhas listas</td><td><code>plus</code>, <code>calendar</code>, <code>team</code>, <code>lock</code>, <code>gift</code></td></tr>
+          <tr><td>Editor</td><td><code>arrow-left</code>, <code>calendar</code>, <code>environment</code>, <code>message</code>, <code>edit</code>, <code>picture</code>, <code>delete</code>, <code>plus</code>, <code>minus</code>, <code>arrow-up</code>, <code>arrow-down</code>, <code>holder</code> (só com drag-and-drop), <code>lock</code>, <code>unlock</code>, <code>share-alt</code>, <code>copy</code>, <code>check</code>, <code>eye</code>, <code>team</code>, <code>close</code>, <code>up</code>, <code>inbox</code></td></tr>
+          <tr><td>Convidado</td><td><code>calendar</code>, <code>environment</code>, <code>message</code>, <code>user</code>, <code>plus</code>, <code>minus</code>, <code>smile</code>, <code>disconnect</code>, <code>inbox</code></td></tr>
+          <tr><td>Privacidade</td><td><code>safety</code>, <code>database</code>, <code>eye</code>, <code>delete</code>, <code>mail</code></td></tr>
+        </tbody></table>
+      </div>
+    </section>
+
+    <section id="interacao" style="display:flex; flex-direction:column; gap:16px;">
+      <h2 style="font-size:22px; font-weight:600;">4. Notas de interação</h2>
+      <div style="background:var(--pl-surface); border-radius:12px; overflow:hidden; border:1px solid var(--pl-split);">
+        <div style="padding:12px 16px; font-weight:600; border-bottom:1px solid var(--pl-split);">Animações (todas desligam com <code>prefers-reduced-motion</code>)</div>
+        <table><thead><tr><th style="width:28%;">O quê</th><th style="width:22%;">Duração / easing</th><th>Como</th></tr></thead><tbody>
+          <tr><td>Chip novo após “Confirmar”</td><td>350 ms · <code>cubic-bezier(.34,1.56,.64,1)</code></td><td><code>pl-pop</code>: escala 0,6 → 1,06 → 1 com fade. Só no chip recém-criado/aumentado</td></tr>
+          <tr><td>Formulário inline abrindo</td><td>200 ms · <code>ease-out</code></td><td><code>pl-slide-up</code> 24 px + fade. O botão “Vou levar” some no mesmo quadro</td></tr>
+          <tr><td>Barra de progresso</td><td>400 ms · <code>cubic-bezier(.08,.82,.17,1)</code> (easing padrão do Ant)</td><td><code>transition: width</code> no <code>nz-progress</code> (já embutido)</td></tr>
+          <tr><td>Realce “mudou ao vivo”</td><td>1 600 ms · <code>ease-out</code></td><td><code>pl-flash</code>: fundo <code>@primary-1</code> → transparente no card/linha afetada; sem rolagem automática</td></tr>
+          <tr><td>Ponto “ao vivo”</td><td>2 s · <code>ease-out</code>, infinito</td><td><code>pl-pulse</code>: anel de <code>box-shadow</code> em <code>@success-color</code> 0 → 6 px → some</td></tr>
+          <tr><td>Drawer / modal / popconfirm</td><td>250 ms / 250 ms / 150 ms · <code>cubic-bezier(.08,.82,.17,1)</code></td><td>Drawer desliza da direita (desktop) ou de baixo (celular); modal e popconfirm sobem 24 px com fade — igual ao padrão do NG-ZORRO</td></tr>
+          <tr><td>Hover em card da lista</td><td>200 ms · <code>cubic-bezier(.645,.045,.355,1)</code></td><td><code>translateY(-2px)</code> + sombra maior (<code>nzHoverable</code>)</td></tr>
+          <tr><td>Toast</td><td>200 ms entrada; some em 2 200 ms</td><td><code>NzMessage</code> padrão</td></tr>
+        </tbody></table>
+      </div>
+
+      <div style="background:var(--pl-surface); border-radius:12px; overflow:hidden; border:1px solid var(--pl-split);">
+        <div style="padding:12px 16px; font-weight:600; border-bottom:1px solid var(--pl-split);">O que fica em loading em cada ação</div>
+        <table><thead><tr><th style="width:28%;">Ação</th><th>Durante</th><th style="width:30%;">Depois</th></tr></thead><tbody>
+          <tr><td>Confirmar “Vou levar”</td><td>Botão Confirmar <code>nzLoading</code>; stepper e Cancelar desabilitados; os outros cards continuam ativos</td><td>Form fecha, chip entra com <code>pl-pop</code>, toast “Escolha registrada.” Erro: <code>nz-alert</code> dentro do form, foco no alerta</td></tr>
+          <tr><td>“−1” / “Desfazer”</td><td>Todos os botões de chip da lista desabilitados (evita duplo clique); o chip clicado ganha <code>opacity .6</code></td><td>Chip atualiza ou some; toast “Escolha desfeita.”</td></tr>
+          <tr><td>Salvar dados da lista</td><td>Botão Salvar <code>nzLoading</code>; campos desabilitados; drawer não fecha por clique fora</td><td>Drawer fecha; cabeçalho atualiza; toast “Lista salva.”</td></tr>
+          <tr><td>Adicionar / editar item</td><td>Botão principal <code>nzLoading</code>; Upload bloqueado</td><td>Drawer fecha; item novo entra no fim (ou atualiza); erro de proteção abre inline sem fechar</td></tr>
+          <tr><td>Enviar / trocar / remover imagem</td><td>Botão da imagem <code>nzLoading</code>; a imagem atual fica com <code>opacity .5</code> (é salva na hora, fora do Salvar)</td><td>Imagem troca; toast “Capa enviada.” / “Imagem removida.”</td></tr>
+          <tr><td>↑ / ↓</td><td>Os quatro botões de ação de <strong>todos</strong> os itens desabilitados até responder (ordem é global)</td><td>Linha se move; sem toast</td></tr>
+          <tr><td>Apagar item</td><td>Botão OK do Popconfirm <code>nzLoading</code></td><td>Linha some; toast “Item apagado.”</td></tr>
+          <tr><td>Encerrar / Reabrir</td><td>Switch <code>nzLoading</code> e botão desabilitado</td><td>Label, tag “Encerrada” e tela do convidado mudam; toast</td></tr>
+          <tr><td>Gerar novo link</td><td>OK do Popconfirm <code>nzLoading</code></td><td>Link, QR e “Ver como convidado” atualizam; toast “Novo link gerado. O antigo parou de funcionar.”</td></tr>
+          <tr><td>Criar lista / Excluir conta / Apagar lista</td><td><code>nzOkLoading</code> no modal; cancelar desabilitado</td><td>Navega (editor / inicial / minhas listas) e mostra toast lá</td></tr>
+          <tr><td>Carregar qualquer tela</td><td>Skeleton com a forma do layout final (nunca spinner solto)</td><td>Conteúdo entra sem animação (evita “pulo”)</td></tr>
+        </tbody></table>
+      </div>
+
+      <div style="background:var(--pl-surface); border-radius:12px; overflow:hidden; border:1px solid var(--pl-split);">
+        <div style="padding:12px 16px; font-weight:600; border-bottom:1px solid var(--pl-split);">Tempo real (SSE)</div>
+        <table><tbody>
+          <tr><td style="width:28%;">Indicador</td><td>Badge “ao vivo” verde enquanto a conexão está aberta. Se cair: ponto cinza + “reconectando…” e tentativa com backoff; nada bloqueia a tela</td></tr>
+          <tr><td>Evento de outro aparelho</td><td>Atualiza o item em lugar, realce <code>pl-flash</code> no card/linha; chips novos entram com <code>pl-pop</code>; progresso anima. Sem toast (seria ruidoso) e sem rolar a tela</td></tr>
+          <tr><td>Evento do próprio aparelho</td><td>A resposta da API já atualiza; o evento SSE que chega depois é ignorado se o estado for igual (sem realce duplo)</td></tr>
+          <tr><td>Form inline aberto e o item completa por outra pessoa</td><td>O form fecha e o card vai para “Já completos” com realce; se o restante só diminuiu, <code>nzMax</code> do stepper cai e, se a quantidade digitada ficou maior, mostra inline “Quantidade indisponível. Restam apenas X unidade(s).”</td></tr>
+          <tr><td>Anfitrião edita (nome, foto, ordem, encerra)</td><td>Convidados recebem a lista inteira; reordenação anima só com <code>@for track</code> (sem FLIP) — os cards simplesmente aparecem na nova ordem; encerrar mostra o <code>nz-alert</code> e esconde ações</td></tr>
+          <tr><td>Novo link gerado</td><td>Quem está no link antigo recebe o evento “gone” e vê o <code>nz-result</code> “Esta lista não existe ou o link mudou…”</td></tr>
+        </tbody></table>
+      </div>
+    </section>
+
+    <section id="a11y" style="display:flex; flex-direction:column; gap:16px;">
+      <h2 style="font-size:22px; font-weight:600;">5. Acessibilidade, responsivo e orçamento</h2>
+      <div style="background:var(--pl-surface); border-radius:12px; overflow:hidden; border:1px solid var(--pl-split);">
+        <table><tbody>
+          <tr><td style="width:28%;">Alvos de toque</td><td>Botões primários 44 px no convidado, 40 px no anfitrião; ícones de ação 36 px com 2–4 px de folga (= 40–44 px). <strong>Exceção consciente:</strong> o “−1/Desfazer” dentro do chip tem 28 px de altura, mas o chip inteiro (36 px) não é clicável, então a área efetiva de toque pode ser estendida com <code>padding</code> negativo/<code>::before</code> até 44 px sem mudar o visual</td></tr>
+          <tr><td>Contraste</td><td>Texto principal 0,85 preto ≈ 15:1; secundário 0,45 ≈ 4,6:1 (só em 13 px+); texto sobre primário <code>#1890ff</code> branco = 3,6:1 → use <strong>peso 500</strong> e 14 px+ (AA para texto grande) ou <code>@primary-7 #096dd9</code> se quiser 5,4:1 no tema claro</td></tr>
+          <tr><td>Foco</td><td><code>outline: 2px solid @primary-color; outline-offset: 2px</code> em <code>:focus-visible</code> para botões, links e inputs</td></tr>
+          <tr><td>Rótulos</td><td>Todo botão só-ícone tem <code>aria-label</code> (Subir, Descer, Editar item, Apagar item, Copiar link, Remover capa, Fechar, Menos/Mais uma unidade). Progresso com <code>role="progressbar"</code> e <code>aria-label</code> “2 de 3 já escolhido(s)”. Toasts em <code>role="status"</code>; erros em <code>role="alert"</code></td></tr>
+          <tr><td>Responsivo</td><td>Convidado: 375 px é o desenho base; no desktop, coluna de 720 px centralizada e capa arredondada. Editor: 2 colunas em <code>≥ lg (992 px)</code>; abaixo disso 1 coluna com o painel recolhível no topo. Minhas listas: grade auto-fill ≥ 300 px</td></tr>
+          <tr><td>Orçamento de 700 kB</td><td>Página inicial sem <code>nz-steps</code>, <code>nz-layout</code>, <code>nz-dropdown</code>; só <code>button</code>, <code>card</code>, <code>tag</code>, <code>progress</code>, <code>typography</code> + 8 ícones. <code>nz-qrcode</code>, <code>nz-upload</code>, <code>nz-date-picker</code>, <code>nz-drawer</code>, <code>nz-popconfirm</code>, <code>nz-statistic</code>, <code>nz-affix</code>, <code>nz-collapse</code> só no chunk do editor. Convidado: <code>alert</code>, <code>avatar</code>, <code>badge</code>, <code>button</code>, <code>card</code>, <code>divider</code>, <code>input</code>, <code>input-number</code>, <code>modal</code>, <code>progress</code>, <code>result</code>, <code>skeleton</code>, <code>tag</code>, <code>message</code></td></tr>
+          <tr><td>Extra: arrastar e soltar</td><td>Se adotado, <code>@angular/cdk/drag-drop</code> só no chunk do editor, alça <code>holder</code> visível só em <code>≥ lg</code>; ↑/↓ continuam sempre, inclusive por teclado</td></tr>
+        </tbody></table>
+      </div>
+    </section>
+  </main>
+</div>
+</x-dc>
+</body>
+</html>

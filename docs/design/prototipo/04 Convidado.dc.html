@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+  <script src="./pl-icons.js"></script>
+  <script src="./image-slot.js"></script>
+  <style>
+    :root{--pl-primary:#1890ff;--pl-primary-h:#40a9ff;--pl-primary-a:#096dd9;--pl-primary-bg:#e6f7ff;--pl-primary-bd:#91d5ff;--pl-success:#52c41a;--pl-success-bg:#f6ffed;--pl-success-bd:#b7eb8f;--pl-warning:#faad14;--pl-warning-bg:#fffbe6;--pl-warning-bd:#ffe58f;--pl-error:#ff4d4f;--pl-error-bg:#fff2f0;--pl-error-bd:#ffccc7;--pl-text:rgba(0,0,0,.85);--pl-text2:rgba(0,0,0,.45);--pl-text3:rgba(0,0,0,.25);--pl-body:#f7f5f1;--pl-surface:#fff;--pl-border:#d9d9d9;--pl-split:#f0f0f0;--pl-fill:#fafafa;--pl-fill2:#f5f5f5;--pl-shadow:0 1px 2px rgba(0,0,0,.03),0 2px 8px rgba(0,0,0,.06);--pl-mask:rgba(0,0,0,.45);--pl-skeleton:linear-gradient(90deg,#f2f2f2 25%,#e6e6e6 37%,#f2f2f2 63%)}
+    :root[data-theme=escuro]{--pl-primary:#177ddc;--pl-primary-h:#3c9ae8;--pl-primary-a:#095cb5;--pl-primary-bg:#111b26;--pl-primary-bd:#15395b;--pl-success:#49aa19;--pl-success-bg:#162312;--pl-success-bd:#274916;--pl-warning:#d89614;--pl-warning-bg:#2b2111;--pl-warning-bd:#594214;--pl-error:#d32029;--pl-error-bg:#2a1215;--pl-error-bd:#58181c;--pl-text:rgba(255,255,255,.85);--pl-text2:rgba(255,255,255,.45);--pl-text3:rgba(255,255,255,.3);--pl-body:#000;--pl-surface:#141414;--pl-border:#434343;--pl-split:#303030;--pl-fill:#1d1d1d;--pl-fill2:#262626;--pl-shadow:0 1px 2px rgba(0,0,0,.4),0 2px 8px rgba(0,0,0,.5);--pl-mask:rgba(0,0,0,.65);--pl-skeleton:linear-gradient(90deg,#262626 25%,#303030 37%,#262626 63%)}
+    body{margin:0;background:var(--pl-body);color:var(--pl-text);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,'Noto Sans',sans-serif;font-size:14px;line-height:1.5715;-webkit-font-smoothing:antialiased}
+    a{color:var(--pl-primary);text-decoration:none}a:hover{color:var(--pl-primary-h)}
+    h1,h2,h3,p{margin:0}button{font-family:inherit;cursor:pointer;white-space:nowrap}button:disabled{cursor:not-allowed}input{box-sizing:border-box;max-width:100%}
+    button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--pl-primary);outline-offset:2px}
+    @keyframes pl-pulse{0%{box-shadow:0 0 0 0 var(--pl-success-bd)}70%{box-shadow:0 0 0 6px transparent}100%{box-shadow:0 0 0 0 transparent}}
+    @keyframes pl-pop{0%{transform:scale(.6);opacity:0}70%{transform:scale(1.06)}100%{transform:scale(1);opacity:1}}
+    @keyframes pl-flash{0%{background:var(--pl-primary-bg)}100%{background:var(--pl-surface)}}
+    @keyframes pl-shimmer{0%{background-position:100% 50%}100%{background-position:0 50%}}
+    @keyframes pl-spin{to{transform:rotate(360deg)}}
+    @keyframes pl-slide-up{from{transform:translateY(24px);opacity:0}to{transform:none;opacity:1}}
+    @media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+  </style>
+</helmet>
+<div style="min-height:100vh; background:var(--pl-body); padding:{{ outerPad }};">
+<div style="position:relative; overflow:hidden; max-width:{{ frameMax }}; margin:0 auto; background:var(--pl-body); border-radius:{{ frameRadius }}; border:{{ frameBorder }}; min-height:{{ frameMinH }}; box-shadow:{{ frameShadow }};">
+
+  <header style="position:sticky; top:0; z-index:5; display:flex; align-items:center; justify-content:space-between; height:56px; padding:0 16px; background:var(--pl-surface); border-bottom:1px solid var(--pl-split);">
+    <a href="01 Inicial.dc.html" style="display:flex; align-items:center; gap:8px; color:var(--pl-text); font-weight:600; font-size:17px;" aria-label="Potluck, página inicial">
+      <span style="display:inline-flex; align-items:center; justify-content:center; width:28px; height:28px; border-radius:8px; background:var(--pl-primary); color:#fff;">{{ ic.home }}</span>Potluck
+    </a>
+    <sc-if value="{{ isReady }}" hint-placeholder-val="{{ true }}">
+      <span style="display:inline-flex; align-items:center; gap:6px; font-size:12px; color:var(--pl-text2);" title="Esta tela se atualiza sozinha"><span style="width:8px; height:8px; border-radius:50%; background:var(--pl-success); animation:pl-pulse 2s ease-out infinite;"></span>ao vivo</span>
+    </sc-if>
+  </header>
+
+  <sc-if value="{{ hasToast }}" hint-placeholder-val="{{ false }}">
+    <div role="status" style="position:absolute; top:68px; left:0; right:0; display:flex; justify-content:center; z-index:20; pointer-events:none;">
+      <div style="display:inline-flex; align-items:center; gap:8px; padding:9px 16px; background:var(--pl-surface); border-radius:8px; box-shadow:0 3px 6px -4px rgba(0,0,0,.12),0 6px 16px rgba(0,0,0,.08),0 9px 28px 8px rgba(0,0,0,.05); animation:pl-slide-up .2s ease-out;"><span style="color:var(--pl-success);">{{ ic.checkCircle }}</span>{{ toast }}</div>
+    </div>
+  </sc-if>
+
+  <!-- CARREGANDO: Skeleton com capa e 3 cards -->
+  <sc-if value="{{ isLoading }}" hint-placeholder-val="{{ false }}">
+    <main aria-busy="true" aria-label="Carregando a lista" style="max-width:720px; margin:0 auto;">
+      <div style="aspect-ratio:16/9; max-height:260px; margin:{{ coverMargin }}; border-radius:{{ coverRadius }}; background:var(--pl-skeleton); background-size:400% 100%; animation:pl-shimmer 1.4s ease infinite;"></div>
+      <div style="padding:16px; display:flex; flex-direction:column; gap:12px;">
+        <div style="height:24px; width:70%; border-radius:6px; background:var(--pl-skeleton); background-size:400% 100%; animation:pl-shimmer 1.4s ease infinite;"></div>
+        <div style="height:14px; width:50%; border-radius:6px; background:var(--pl-skeleton); background-size:400% 100%; animation:pl-shimmer 1.4s ease infinite;"></div>
+        <div style="height:14px; width:60%; border-radius:6px; background:var(--pl-skeleton); background-size:400% 100%; animation:pl-shimmer 1.4s ease infinite;"></div>
+        <div style="margin-top:8px; display:flex; flex-direction:column; gap:12px;">
+          <div style="background:var(--pl-surface); border-radius:12px; padding:16px; display:flex; gap:12px;"><div style="width:72px; height:72px; border-radius:8px; flex:none; background:var(--pl-skeleton); background-size:400% 100%; animation:pl-shimmer 1.4s ease infinite;"></div><div style="flex:1; display:flex; flex-direction:column; gap:10px;"><div style="height:16px; width:60%; border-radius:6px; background:var(--pl-skeleton); background-size:400% 100%; animation:pl-shimmer 1.4s ease infinite;"></div><div style="height:12px; width:90%; border-radius:6px; background:var(--pl-skeleton); background-size:400% 100%; animation:pl-shimmer 1.4s ease infinite;"></div><div style="height:6px; width:100%; border-radius:6px; background:var(--pl-skeleton); background-size:400% 100%; animation:pl-shimmer 1.4s ease infinite;"></div></div></div>
+          <div style="background:var(--pl-surface); border-radius:12px; padding:16px; display:flex; gap:12px;"><div style="width:72px; height:72px; border-radius:8px; flex:none; background:var(--pl-skeleton); background-size:400% 100%; animation:pl-shimmer 1.4s ease infinite;"></div><div style="flex:1; display:flex; flex-direction:column; gap:10px;"><div style="height:16px; width:45%; border-radius:6px; background:var(--pl-skeleton); background-size:400% 100%; animation:pl-shimmer 1.4s ease infinite;"></div><div style="height:12px; width:80%; border-radius:6px; background:var(--pl-skeleton); background-size:400% 100%; animation:pl-shimmer 1.4s ease infinite;"></div><div style="height:6px; width:100%; border-radius:6px; background:var(--pl-skeleton); background-size:400% 100%; animation:pl-shimmer 1.4s ease infinite;"></div></div></div>
+          <div style="background:var(--pl-surface); border-radius:12px; padding:16px; display:flex; gap:12px;"><div style="width:72px; height:72px; border-radius:8px; flex:none; background:var(--pl-skeleton); background-size:400% 100%; animation:pl-shimmer 1.4s ease infinite;"></div><div style="flex:1; display:flex; flex-direction:column; gap:10px;"><div style="height:16px; width:55%; border-radius:6px; background:var(--pl-skeleton); background-size:400% 100%; animation:pl-shimmer 1.4s ease infinite;"></div><div style="height:12px; width:70%; border-radius:6px; background:var(--pl-skeleton); background-size:400% 100%; animation:pl-shimmer 1.4s ease infinite;"></div><div style="height:6px; width:100%; border-radius:6px; background:var(--pl-skeleton); background-size:400% 100%; animation:pl-shimmer 1.4s ease infinite;"></div></div></div>
+        </div>
+      </div>
+    </main>
+  </sc-if>
+
+  <!-- ERRO DE REDE: Result -->
+  <sc-if value="{{ isError }}" hint-placeholder-val="{{ false }}">
+    <main style="max-width:720px; margin:0 auto; padding:64px 24px; text-align:center; display:flex; flex-direction:column; align-items:center; gap:8px;">
+      <span style="color:var(--pl-error); margin-bottom:8px;">{{ ic.closeCircleBig }}</span>
+      <h1 style="font-size:20px; font-weight:600;">Não deu para carregar a lista</h1>
+      <p style="color:var(--pl-text2); max-width:320px;">Verifique sua conexão e tente de novo.</p>
+      <button style="margin-top:16px; height:44px; padding:0 20px; border-radius:8px; border:1px solid var(--pl-primary); background:var(--pl-primary); color:#fff; font-size:15px; display:inline-flex; align-items:center; gap:8px;" onClick="{{ retry }}">{{ ic.reload }}Tentar de novo</button>
+    </main>
+  </sc-if>
+
+  <!-- LINK INVÁLIDO: Result -->
+  <sc-if value="{{ isInvalid }}" hint-placeholder-val="{{ false }}">
+    <main style="max-width:720px; margin:0 auto; padding:64px 24px; text-align:center; display:flex; flex-direction:column; align-items:center; gap:8px;">
+      <span style="color:var(--pl-warning); margin-bottom:8px;">{{ ic.disconnectBig }}</span>
+      <h1 style="font-size:20px; font-weight:600;">Lista não encontrada</h1>
+      <p style="color:var(--pl-text2); max-width:340px; text-wrap:pretty;">Esta lista não existe ou o link mudou. Peça o link novo a quem te convidou.</p>
+    </main>
+  </sc-if>
+
+  <!-- LISTA -->
+  <sc-if value="{{ isReady }}" hint-placeholder-val="{{ true }}">
+    <main style="max-width:720px; margin:0 auto; padding-bottom:32px;">
+
+      <div style="position:relative; aspect-ratio:16/9; max-height:260px; margin:{{ coverMargin }}; border-radius:{{ coverRadius }}; overflow:hidden; background:var(--pl-fill2);">
+        <image-slot id="convidado-capa" shape="rect" placeholder="Capa da lista (solte uma foto)" style="position:absolute; inset:0; width:100%; height:100%;"></image-slot>
+        <div style="position:absolute; left:0; right:0; bottom:0; padding:56px 16px 14px; background:linear-gradient(180deg, transparent, rgba(0,0,0,.72)); pointer-events:none;">
+          <h1 style="color:#fff; font-size:22px; line-height:1.25; font-weight:600; text-wrap:balance; text-shadow:0 1px 2px rgba(0,0,0,.3);">Chá de casa nova da Ana e do Lucas</h1>
+        </div>
+      </div>
+
+      <div style="padding:16px; display:flex; flex-direction:column; gap:16px;">
+        <div style="display:flex; flex-direction:column; gap:8px;">
+          <div style="display:flex; align-items:center; gap:10px;"><span style="color:var(--pl-primary);">{{ ic.calendar }}</span><span>Sábado, 15 de novembro às 16h</span></div>
+          <div style="display:flex; align-items:center; gap:10px;"><span style="color:var(--pl-primary);">{{ ic.environment }}</span><span>Rua das Flores, 120, Apto 302</span></div>
+        </div>
+
+        <div style="display:flex; gap:12px; padding:12px 16px; background:var(--pl-warning-bg); border:1px solid var(--pl-warning-bd); border-radius:12px;">
+          <span style="color:var(--pl-warning); margin-top:2px;">{{ ic.message }}</span>
+          <div><div style="font-size:12px; color:var(--pl-text2); margin-bottom:2px;">Recado da Ana e do Lucas</div><p style="font-size:15px; line-height:1.45; white-space:pre-line;">Obrigado por fazer parte desse momento! 🏡</p></div>
+        </div>
+
+        <div style="background:var(--pl-surface); border-radius:12px; box-shadow:var(--pl-shadow); padding:14px 16px; display:flex; flex-direction:column; gap:10px;">
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap;">
+            <sc-if value="{{ hasGuest }}" hint-placeholder-val="{{ true }}">
+              <div style="display:flex; align-items:center; gap:10px; min-height:32px;">
+                <span style="display:inline-flex; align-items:center; justify-content:center; width:32px; height:32px; border-radius:50%; background:var(--pl-primary-bg); color:var(--pl-primary); font-weight:600; font-size:14px;">{{ guestInitial }}</span>
+                <span style="font-size:15px;">Olá, {{ guestName }} · <button style="background:none; border:0; padding:0; color:var(--pl-primary); font-size:15px; min-height:32px;" onClick="{{ openNameModal }}">trocar</button></span>
+              </div>
+            </sc-if>
+            <sc-if value="{{ noGuest }}" hint-placeholder-val="{{ false }}">
+              <button style="display:inline-flex; align-items:center; gap:8px; background:none; border:0; padding:0; color:var(--pl-primary); font-size:15px; min-height:32px;" onClick="{{ openNameModal }}">{{ ic.user }}Informar meu nome</button>
+            </sc-if>
+            <span style="font-size:13px; color:var(--pl-text2);">{{ summary }}</span>
+          </div>
+          <div role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ summaryPct }}" aria-label="{{ summary }}" style="height:8px; border-radius:100px; background:var(--pl-fill2); overflow:hidden;"><div style="height:100%; border-radius:100px; background:var(--pl-primary); width:{{ summaryWidth }}; transition:width .4s cubic-bezier(.08,.82,.17,1);"></div></div>
+        </div>
+
+        <sc-if value="{{ closed }}" hint-placeholder-val="{{ false }}">
+          <div role="alert" style="display:flex; gap:10px; align-items:flex-start; padding:12px 16px; background:var(--pl-warning-bg); border:1px solid var(--pl-warning-bd); border-radius:8px;"><span style="color:var(--pl-warning); margin-top:2px;">{{ ic.exclamationCircle }}</span><div><div style="font-weight:500;">Esta lista foi encerrada pelo anfitrião.</div><div style="font-size:13px; color:var(--pl-text2);">Você ainda pode ver quem vai levar o quê, mas as escolhas estão fechadas.</div></div></div>
+        </sc-if>
+
+        <sc-if value="{{ isEmpty }}" hint-placeholder-val="{{ false }}">
+          <div style="padding:40px 16px; text-align:center; display:flex; flex-direction:column; align-items:center; gap:8px; color:var(--pl-text2);"><span style="color:var(--pl-text3);">{{ ic.inboxBig }}</span>Esta lista ainda não tem itens.</div>
+        </sc-if>
+
+        <sc-for list="{{ openItems }}" as="it" hint-placeholder-count="3">
+          <article aria-label="{{ it.name }}" style="background:var(--pl-surface); border-radius:12px; box-shadow:var(--pl-shadow); padding:16px; display:flex; flex-direction:column; gap:12px; animation:{{ it.anim }};">
+            <div style="display:flex; gap:12px; align-items:flex-start;">
+              <sc-if value="{{ it.hasImg }}" hint-placeholder-val="{{ true }}">
+                <div style="width:72px; height:72px; flex:none; border-radius:8px; overflow:hidden; background:var(--pl-fill2);"><image-slot id="{{ it.slotId }}" shape="rounded" radius="8" placeholder="foto"></image-slot></div>
+              </sc-if>
+              <div style="flex:1; min-width:0;">
+                <h2 style="font-size:16px; font-weight:600; line-height:1.35; overflow-wrap:anywhere;">{{ it.name }}</h2>
+                <sc-if value="{{ it.hasDesc }}" hint-placeholder-val="{{ true }}">
+                  <p style="color:var(--pl-text2); font-size:13px; margin-top:2px; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden;">{{ it.desc }}</p>
+                </sc-if>
+              </div>
+            </div>
+            <div style="display:flex; flex-direction:column; gap:6px;">
+              <div style="display:flex; justify-content:space-between; font-size:13px; color:var(--pl-text2);"><span>{{ it.label }}</span><span style="color:var(--pl-primary); font-weight:500;">{{ it.remainingLabel }}</span></div>
+              <div role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ it.pct }}" aria-label="{{ it.label }}" style="height:6px; border-radius:100px; background:var(--pl-fill2); overflow:hidden;"><div style="height:100%; border-radius:100px; background:var(--pl-primary); width:{{ it.width }}; transition:width .4s cubic-bezier(.08,.82,.17,1);"></div></div>
+            </div>
+            <sc-if value="{{ it.hasGroups }}" hint-placeholder-val="{{ true }}">
+              <div style="display:flex; flex-wrap:wrap; gap:8px;">
+                <sc-for list="{{ it.groups }}" as="g" hint-placeholder-count="1">
+                  <span style="display:inline-flex; align-items:center; gap:6px; height:36px; padding:0 4px 0 4px; border-radius:100px; background:{{ g.bg }}; border:1px solid {{ g.bd }}; color:{{ g.fg }}; font-size:13px; animation:{{ g.anim }};">
+                    <span style="display:inline-flex; align-items:center; justify-content:center; width:26px; height:26px; border-radius:50%; background:var(--pl-surface); color:var(--pl-primary); font-size:12px; font-weight:600;">{{ g.initial }}</span>
+                    <span style="padding-right:{{ g.padRight }};">{{ g.label }}</span>
+                    <sc-if value="{{ g.showAction }}" hint-placeholder-val="{{ false }}">
+                      <button aria-label="{{ g.ariaLabel }}" disabled="{{ g.disabled }}" style="height:28px; min-width:28px; padding:0 10px; border-radius:100px; border:0; background:var(--pl-primary); color:#fff; font-size:12px; font-weight:500;" onClick="{{ g.onReduce }}">{{ g.action }}</button>
+                    </sc-if>
+                  </span>
+                </sc-for>
+              </div>
+            </sc-if>
+            <sc-if value="{{ it.showClaim }}" hint-placeholder-val="{{ true }}">
+              <button style="height:44px; border-radius:8px; border:1px solid var(--pl-primary); background:var(--pl-primary); color:#fff; font-size:15px; font-weight:500; display:flex; align-items:center; justify-content:center; gap:8px; box-shadow:0 2px 0 rgba(0,0,0,.04);" style-hover="background:var(--pl-primary-h); border-color:var(--pl-primary-h)" onClick="{{ it.startClaim }}">{{ ic.plus }}Vou levar</button>
+            </sc-if>
+            <sc-if value="{{ it.formOpen }}" hint-placeholder-val="{{ false }}">
+              <form aria-label="Quantas unidades você vai levar" style="background:var(--pl-fill); border:1px solid var(--pl-split); border-radius:8px; padding:14px; display:flex; flex-direction:column; gap:12px; animation:pl-slide-up .2s ease-out;" onSubmit="{{ confirm }}">
+                <div style="display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap;">
+                  <div><div style="font-weight:500;">Quantas unidades você vai levar?</div><div style="font-size:12px; color:var(--pl-text2);">{{ qtyHint }}</div></div>
+                  <div style="display:inline-flex; align-items:center; border:1px solid var(--pl-border); border-radius:8px; background:var(--pl-surface); overflow:hidden;">
+                    <button type="button" aria-label="Menos uma unidade" disabled="{{ cannotDec }}" style="width:44px; height:44px; border:0; background:none; color:{{ decColor }}; display:inline-flex; align-items:center; justify-content:center;" onClick="{{ dec }}">{{ ic.minus }}</button>
+                    <input aria-label="Quantidade" inputMode="numeric" value="{{ qty }}" readOnly="{{ true }}" style="width:40px; height:44px; border:0; border-left:1px solid var(--pl-split); border-right:1px solid var(--pl-split); text-align:center; font-size:16px; font-weight:600; background:transparent; color:var(--pl-text); font-family:inherit;">
+                    <button type="button" aria-label="Mais uma unidade" disabled="{{ cannotInc }}" style="width:44px; height:44px; border:0; background:none; color:{{ incColor }}; display:inline-flex; align-items:center; justify-content:center;" onClick="{{ inc }}">{{ ic.plus }}</button>
+                  </div>
+                </div>
+                <sc-if value="{{ hasErr }}" hint-placeholder-val="{{ false }}">
+                  <div role="alert" style="display:flex; gap:8px; align-items:flex-start; padding:8px 12px; background:var(--pl-error-bg); border:1px solid var(--pl-error-bd); border-radius:8px; font-size:13px;"><span style="color:var(--pl-error); margin-top:2px;">{{ ic.closeCircle }}</span>{{ err }}</div>
+                </sc-if>
+                <div style="display:flex; gap:8px; justify-content:flex-end;">
+                  <button type="button" style="height:44px; padding:0 16px; border-radius:8px; border:1px solid var(--pl-border); background:var(--pl-surface); color:var(--pl-text); font-size:15px;" onClick="{{ cancel }}">Cancelar</button>
+                  <button type="submit" disabled="{{ busy }}" style="height:44px; padding:0 20px; border-radius:8px; border:1px solid var(--pl-primary); background:var(--pl-primary); color:#fff; font-size:15px; font-weight:500; display:inline-flex; align-items:center; gap:8px; opacity:{{ confirmOpacity }};">{{ confirmIcon }}Confirmar</button>
+                </div>
+              </form>
+            </sc-if>
+          </article>
+        </sc-for>
+
+        <sc-if value="{{ hasDone }}" hint-placeholder-val="{{ true }}">
+          <div role="separator" style="display:flex; align-items:center; gap:12px; color:var(--pl-text2); font-size:13px; margin-top:8px;"><span style="flex:1; height:1px; background:var(--pl-border);"></span>Já completos<span style="flex:1; height:1px; background:var(--pl-border);"></span></div>
+        </sc-if>
+
+        <sc-for list="{{ doneItems }}" as="it" hint-placeholder-count="1">
+          <article aria-label="{{ it.name }}" style="background:var(--pl-surface); border-radius:12px; border:1px solid var(--pl-split); padding:14px 16px; display:flex; flex-direction:column; gap:10px; opacity:.85;">
+            <div style="display:flex; gap:12px; align-items:flex-start;">
+              <sc-if value="{{ it.hasImg }}" hint-placeholder-val="{{ true }}">
+                <div style="width:48px; height:48px; flex:none; border-radius:8px; overflow:hidden; background:var(--pl-fill2); filter:saturate(.6);"><image-slot id="{{ it.slotId }}" shape="rounded" radius="8" placeholder="foto"></image-slot></div>
+              </sc-if>
+              <div style="flex:1; min-width:0;">
+                <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;"><h2 style="font-size:15px; font-weight:600; line-height:1.35; color:var(--pl-text2); overflow-wrap:anywhere;">{{ it.name }}</h2><span style="display:inline-flex; align-items:center; height:22px; padding:0 8px; border-radius:6px; font-size:12px; color:var(--pl-success); background:var(--pl-success-bg); border:1px solid var(--pl-success-bd);">Completo ✓</span></div>
+                <div style="font-size:12px; color:var(--pl-text2); margin-top:2px;">{{ it.label }}</div>
+              </div>
+            </div>
+            <div style="display:flex; flex-wrap:wrap; gap:8px;">
+              <sc-for list="{{ it.groups }}" as="g" hint-placeholder-count="1">
+                <span style="display:inline-flex; align-items:center; gap:6px; height:32px; padding:0 10px 0 4px; border-radius:100px; background:{{ g.bg }}; border:1px solid {{ g.bd }}; color:{{ g.fg }}; font-size:13px;">
+                  <span style="display:inline-flex; align-items:center; justify-content:center; width:24px; height:24px; border-radius:50%; background:var(--pl-surface); color:var(--pl-primary); font-size:11px; font-weight:600;">{{ g.initial }}</span>{{ g.label }}
+                  <sc-if value="{{ g.showAction }}" hint-placeholder-val="{{ false }}">
+                    <button aria-label="{{ g.ariaLabel }}" disabled="{{ g.disabled }}" style="height:26px; padding:0 10px; margin-right:-6px; border-radius:100px; border:0; background:var(--pl-primary); color:#fff; font-size:12px; font-weight:500;" onClick="{{ g.onReduce }}">{{ g.action }}</button>
+                  </sc-if>
+                </span>
+              </sc-for>
+            </div>
+          </article>
+        </sc-for>
+      </div>
+
+      <footer style="padding:8px 16px 24px; text-align:center; font-size:13px;"><a href="05 Privacidade.dc.html">Privacidade</a></footer>
+    </main>
+
+    <sc-if value="{{ showNameModal }}" hint-placeholder-val="{{ false }}">
+      <div style="position:fixed; inset:0; z-index:30; width:{{ frameMax }}; margin:0 auto; box-sizing:border-box; border-radius:{{ frameRadius }}; background:var(--pl-mask); display:flex; align-items:{{ modalAlign }}; justify-content:center; padding:16px;">
+        <div role="dialog" aria-modal="true" aria-labelledby="pl-name-title" style="width:100%; max-width:420px; background:var(--pl-surface); border-radius:12px; padding:24px; box-shadow:0 6px 16px rgba(0,0,0,.08),0 9px 28px 8px rgba(0,0,0,.05); display:flex; flex-direction:column; gap:12px; animation:pl-slide-up .25s cubic-bezier(.08,.82,.17,1);">
+          <div style="display:flex; align-items:center; gap:12px;"><span style="display:inline-flex; align-items:center; justify-content:center; width:40px; height:40px; border-radius:50%; background:var(--pl-primary-bg); color:var(--pl-primary);">{{ ic.smile }}</span><h2 id="pl-name-title" style="font-size:18px; font-weight:600;">Como você se chama?</h2></div>
+          <p style="color:var(--pl-text2); text-wrap:pretty;">Seu nome aparece para todos com o link, junto do que você vai levar.</p>
+          <input aria-label="Seu nome" autoComplete="name" placeholder="Ex.: Maria" value="{{ nameDraft }}" onChange="{{ setNameDraft }}" style="height:44px; padding:0 12px; border:1px solid var(--pl-border); border-radius:8px; font-size:16px; background:var(--pl-surface); color:var(--pl-text); font-family:inherit;">
+          <span style="font-size:12px; color:var(--pl-text2);">De 2 a 80 caracteres. Fica salvo neste aparelho.</span>
+          <div style="display:flex; gap:8px; justify-content:flex-end; margin-top:8px; flex-wrap:wrap;">
+            <button style="height:44px; padding:0 16px; border-radius:8px; border:1px solid var(--pl-border); background:var(--pl-surface); color:var(--pl-text); font-size:15px;" onClick="{{ skipName }}">{{ nameCancelLabel }}</button>
+            <button disabled="{{ nameInvalid }}" style="height:44px; padding:0 20px; border-radius:8px; border:1px solid var(--pl-primary); background:var(--pl-primary); color:#fff; font-size:15px; font-weight:500; opacity:{{ nameOkOpacity }};" onClick="{{ saveName }}">{{ nameOkLabel }}</button>
+          </div>
+        </div>
+      </div>
+    </sc-if>
+  </sc-if>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;estado&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;default&quot;:&quot;normal&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;options&quot;:[&quot;normal&quot;,&quot;formulario&quot;,&quot;erro-quantidade&quot;,&quot;encerrada&quot;,&quot;sem-nome&quot;,&quot;modal-nome&quot;,&quot;ao-vivo&quot;,&quot;carregando&quot;,&quot;erro&quot;,&quot;link-invalido&quot;,&quot;vazio&quot;],&quot;section&quot;:&quot;Estado&quot;},&quot;tela&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;default&quot;:&quot;celular&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;options&quot;:[&quot;celular&quot;,&quot;desktop&quot;],&quot;section&quot;:&quot;Visualização&quot;},&quot;tema&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;default&quot;:&quot;claro&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;options&quot;:[&quot;claro&quot;,&quot;escuro&quot;],&quot;section&quot;:&quot;Visualização&quot;}}">
+const icon = (n, s) => window.PL.icon(n, s);
+const icons = () => ({ home: icon('home', 16), calendar: icon('calendar', 16), environment: icon('environment', 16), message: icon('message', 16), user: icon('user', 16), plus: icon('plus', 14), minus: icon('minus', 14), reload: icon('reload', 14), checkCircle: icon('check-circle', 16), closeCircle: icon('close-circle', 14), exclamationCircle: icon('exclamation-circle', 16), smile: icon('smile', 20), closeCircleBig: icon('close-circle', 56), disconnectBig: icon('disconnect', 56), inboxBig: icon('inbox', 48) });
+const spinner = window.PL.spinner('#fff', 14);
+const BASE = [
+  { id: 1, name: 'Jogo de copos', needed: 3, desc: 'Seis copos de vidro, 300 ml, de preferência transparentes', img: true, groups: [{ n: 'Maria', q: 2 }] },
+  { id: 2, name: 'Panela de pressão', needed: 1, desc: '', img: true, groups: [{ n: 'João', q: 1 }] },
+  { id: 3, name: 'Toalhas de banho', needed: 4, desc: 'Jogo com 4 toalhas, cores claras', img: false, groups: [{ n: 'Carla', q: 1 }, { n: 'Pedro', q: 1 }] },
+  { id: 4, name: 'Liquidificador', needed: 1, desc: '', img: true, groups: [] },
+  { id: 5, name: 'Jogo de cama casal', needed: 2, desc: 'Lençol com elástico, fronhas e lençol de cima, 200 fios', img: false, groups: [{ n: 'Maria', q: 1 }] },
+  { id: 6, name: 'Kit de utensílios de cozinha com espátula, concha, pegador e escumadeira', needed: 1, desc: 'Nome comprido de propósito, para testar as quebras de linha no card', img: false, groups: [] },
+];
+class Component extends DCLogic {
+  state = { items: BASE, openId: undefined, qty: 1, busy: false, err: null, toast: null, guest: 'Maria', nameModal: false, nameDraft: '', reducing: false };
+  componentDidMount() { this.applyTheme(); this._off = window.PL.bind(this); }
+  componentWillUnmount() { this._off && this._off(); }
+  componentDidUpdate() { this.applyTheme(); }
+  applyTheme() { document.documentElement.dataset.theme = this.props.tema ?? 'claro'; }
+  say(msg) { clearTimeout(this._t); this.setState({ toast: msg }); this._t = setTimeout(() => this.setState({ toast: null }), 2200); }
+  confirm(e, item) {
+    e.preventDefault(); if (this.state.busy) return;
+    this.setState({ busy: true, err: null });
+    setTimeout(() => {
+      const name = this.state.guest ?? 'Você';
+      const items = this.state.items.map(it => {
+        if (it.id !== item.id) return it;
+        const groups = it.groups.some(g => g.n === name) ? it.groups.map(g => g.n === name ? { ...g, q: g.q + this.state.qty, fresh: true } : g) : [...it.groups, { n: name, q: this.state.qty, fresh: true }];
+        return { ...it, groups };
+      });
+      this.setState({ items, busy: false, openId: null, qty: 1 });
+      this.say('Escolha registrada.');
+    }, 700);
+  }
+  reduce(itemId, n) {
+    if (this.state.reducing) return;
+    this.setState({ reducing: true });
+    setTimeout(() => {
+      const items = this.state.items.map(it => it.id !== itemId ? it : { ...it, groups: it.groups.map(g => g.n === n ? { ...g, q: g.q - 1, fresh: false } : g).filter(g => g.q > 0) });
+      this.setState({ items, reducing: false });
+      this.say('Escolha desfeita.');
+    }, 400);
+  }
+  renderVals() {
+    const estado = this.props.estado ?? 'normal';
+    const mobile = (this.props.tela ?? 'celular') === 'celular';
+    const closed = estado === 'encerrada';
+    const forcedOpen = estado === 'formulario' || estado === 'erro-quantidade';
+    const openId = this.state.openId === undefined ? (forcedOpen ? 3 : null) : this.state.openId;
+    const guest = estado === 'sem-nome' ? null : this.state.guest;
+    const err = estado === 'erro-quantidade' && this.state.err === null && this.state.openId === undefined ? 'Quantidade indisponível. Restam apenas 2 unidade(s).' : this.state.err;
+    const items = estado === 'vazio' ? [] : this.state.items;
+    const dec = items.map(it => {
+      const claimed = it.groups.reduce((a, g) => a + g.q, 0), remaining = it.needed - claimed, complete = remaining === 0;
+      const groups = it.groups.map(g => {
+        const own = !!guest && g.n === guest;
+        return { key: g.n, label: `${g.n} (${g.q})`, initial: g.n[0], own, action: g.q > 1 ? '−1' : 'Desfazer', showAction: own && !closed, disabled: this.state.reducing,
+          ariaLabel: g.q > 1 ? `Tirar 1 unidade de ${g.n}` : `Desfazer a escolha de ${g.n}`, onReduce: () => this.reduce(it.id, g.n),
+          bg: own ? 'var(--pl-primary-bg)' : 'var(--pl-fill2)', bd: own ? 'var(--pl-primary-bd)' : 'var(--pl-border)', fg: own ? 'var(--pl-primary)' : 'var(--pl-text)',
+          padRight: own && !closed ? '0' : '8px', anim: g.fresh ? 'pl-pop .35s cubic-bezier(.34,1.56,.64,1)' : 'none' };
+      });
+      return { ...it, claimed, remaining, complete, pct: Math.round(claimed / it.needed * 100), width: `${Math.round(claimed / it.needed * 100)}%`,
+        label: `${claimed} de ${it.needed} já escolhido(s)`, remainingLabel: remaining === 1 ? 'falta 1' : `faltam ${remaining}`, groups, hasGroups: groups.length > 0, hasDesc: !!it.desc, hasImg: it.img,
+        slotId: `convidado-item-${it.id}`, showClaim: !complete && !closed && openId !== it.id, formOpen: openId === it.id,
+        startClaim: () => this.setState({ openId: it.id, qty: 1, err: null }), anim: estado === 'ao-vivo' && it.id === 3 ? 'pl-flash 1.6s ease-out' : 'none' };
+    });
+    const openItems = dec.filter(i => !i.complete), doneItems = dec.filter(i => i.complete);
+    const cur = dec.find(i => i.id === openId);
+    const max = cur ? cur.remaining : 1;
+    const completeCount = doneItems.length;
+    const pct = items.length ? Math.round(completeCount / items.length * 100) : 0;
+    const nameValid = this.state.nameDraft.trim().length >= 2 && this.state.nameDraft.trim().length <= 80;
+    const showNameModal = (estado === 'modal-nome' && !this.state.nameDismissed) || this.state.nameModal;
+    return {
+      ic: icons(), outerPad: mobile ? '24px 0' : '0', frameMax: mobile ? '375px' : '100%', frameRadius: mobile ? '28px' : '0', frameBorder: mobile ? '1px solid var(--pl-border)' : '0', frameMinH: mobile ? '780px' : '100vh', frameShadow: mobile ? 'var(--pl-shadow)' : 'none',
+      coverMargin: mobile ? '0' : '16px 16px 0', coverRadius: mobile ? '0' : '12px', modalAlign: mobile ? 'flex-end' : 'center',
+      isLoading: estado === 'carregando', isError: estado === 'erro', isInvalid: estado === 'link-invalido', isReady: !['carregando', 'erro', 'link-invalido'].includes(estado), isEmpty: items.length === 0,
+      closed, hasGuest: !!guest, noGuest: !guest, guestName: guest ?? '', guestInitial: guest ? guest[0] : '',
+      summary: `${completeCount} de ${items.length} itens já completos`, summaryPct: pct, summaryWidth: `${pct}%`,
+      openItems, doneItems, hasDone: doneItems.length > 0,
+      qty: this.state.qty, qtyHint: max === 1 ? 'Só falta 1 unidade' : `De 1 até ${max}`, cannotDec: this.state.qty <= 1, cannotInc: this.state.qty >= max,
+      decColor: this.state.qty <= 1 ? 'var(--pl-text3)' : 'var(--pl-text)', incColor: this.state.qty >= max ? 'var(--pl-text3)' : 'var(--pl-text)',
+      inc: () => this.setState(s => ({ qty: Math.min(max, s.qty + 1) })), dec: () => this.setState(s => ({ qty: Math.max(1, s.qty - 1) })),
+      confirm: (e) => this.confirm(e, cur), cancel: () => this.setState({ openId: null, err: null }), busy: this.state.busy, confirmOpacity: this.state.busy ? '.75' : '1', confirmIcon: this.state.busy ? spinner : null,
+      err, hasErr: !!err, toast: this.state.toast, hasToast: !!this.state.toast, retry: () => this.say('Tentando de novo…'),
+      showNameModal, nameDraft: this.state.nameDraft, setNameDraft: (e) => this.setState({ nameDraft: e.target.value }), nameInvalid: !nameValid, nameOkOpacity: nameValid ? '1' : '.5',
+      nameOkLabel: guest ? 'Salvar' : 'Continuar', nameCancelLabel: guest ? 'Cancelar' : 'Só quero olhar',
+      openNameModal: () => this.setState({ nameModal: true, nameDraft: guest ?? '' }),
+      skipName: () => this.setState({ nameModal: false, nameDismissed: true }),
+      saveName: () => { if (!nameValid) return; this.setState({ guest: this.state.nameDraft.trim(), nameModal: false, nameDismissed: true }); this.say('Nome salvo neste aparelho.'); },
+    };
+  }
+}
+</script>
+</body>
+</html>

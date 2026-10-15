@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+  <meta name="design_doc_mode" content="canvas">
+  <script src="./pl-icons.js"></script>
+  <style>
+    :root{--pl-primary:#1890ff;--pl-primary-h:#40a9ff;--pl-primary-bg:#e6f7ff;--pl-primary-bd:#91d5ff;--pl-success:#52c41a;--pl-success-bg:#f6ffed;--pl-success-bd:#b7eb8f;--pl-warning:#faad14;--pl-warning-bg:#fffbe6;--pl-warning-bd:#ffe58f;--pl-text:rgba(0,0,0,.85);--pl-text2:rgba(0,0,0,.45);--pl-text3:rgba(0,0,0,.25);--pl-body:#f7f5f1;--pl-surface:#fff;--pl-border:#d9d9d9;--pl-split:#f0f0f0;--pl-fill:#fafafa;--pl-fill2:#f5f5f5;--pl-shadow:0 1px 2px rgba(0,0,0,.03),0 2px 8px rgba(0,0,0,.06)}
+    body{margin:0;background:#e9e6e0;color:var(--pl-text);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,'Noto Sans',sans-serif;font-size:14px;line-height:1.5715;-webkit-font-smoothing:antialiased}
+    a{color:var(--pl-primary);text-decoration:none}a:hover{color:var(--pl-primary-h)}
+    h1,h2,h3,p{margin:0}
+  </style>
+</helmet>
+<section style="padding:40px; display:flex; flex-direction:column; gap:48px;">
+  <div style="display:flex; flex-direction:column; gap:4px;"><h1 style="font-size:22px; font-weight:600;">Variações · turno 1</h1><p style="color:var(--pl-text2);">Escolhas: <a href="#1a">1a</a>, <a href="#2b">2b</a> e <a href="#3a">3a</a>, já aplicadas nas telas. Fale pelo código (ex.: <a href="#1b">1b</a>).</p></div>
+
+  <!-- Card do item do convidado -->
+  <div style="display:flex; flex-direction:column; gap:16px;">
+    <h2 style="font-size:16px; font-weight:600;">Card do item · tela do convidado (375 px)</h2>
+    <div style="display:flex; flex-wrap:wrap; gap:32px; align-items:flex-start;">
+
+      <div id="1a" style="width:343px; display:flex; flex-direction:column; gap:10px;">
+        <div style="display:flex; align-items:center; gap:8px;"><span style="font:600 12px/20px ui-monospace,Menlo,monospace; padding:0 8px; border-radius:6px; background:var(--pl-text); color:#fff;">1a</span><span style="font-size:13px; color:var(--pl-text2);">Botão largo embaixo — gesto grande, polegar (escolhida, aplicada)</span></div>
+        <article style="background:var(--pl-surface); border-radius:12px; box-shadow:var(--pl-shadow); padding:16px; display:flex; flex-direction:column; gap:12px;">
+          <div style="display:flex; gap:12px;"><div style="width:72px; height:72px; flex:none; border-radius:8px; background:repeating-linear-gradient(45deg, var(--pl-fill2) 0 6px, var(--pl-fill) 6px 12px); display:flex; align-items:center; justify-content:center; color:var(--pl-text3);">{{ ic.picture }}</div><div style="flex:1;"><h3 style="font-size:16px; font-weight:600;">Jogo de copos</h3><p style="color:var(--pl-text2); font-size:13px;">Seis copos de vidro, 300 ml</p></div></div>
+          <div style="display:flex; flex-direction:column; gap:6px;"><div style="display:flex; justify-content:space-between; font-size:13px; color:var(--pl-text2);"><span>2 de 3 já escolhido(s)</span><span style="color:var(--pl-primary); font-weight:500;">falta 1</span></div><div style="height:6px; border-radius:100px; background:var(--pl-fill2);"><div style="height:100%; width:66%; border-radius:100px; background:var(--pl-primary);"></div></div></div>
+          <div style="display:flex; gap:8px;"><span style="display:inline-flex; align-items:center; gap:6px; height:36px; padding:0 4px; border-radius:100px; background:var(--pl-primary-bg); border:1px solid var(--pl-primary-bd); color:var(--pl-primary); font-size:13px;"><span style="display:inline-flex; align-items:center; justify-content:center; width:26px; height:26px; border-radius:50%; background:#fff; font-size:12px; font-weight:600;">M</span>Maria (2)<span style="height:28px; padding:0 10px; border-radius:100px; background:var(--pl-primary); color:#fff; font-size:12px; font-weight:500; display:inline-flex; align-items:center;">−1</span></span></div>
+          <div style="height:44px; border-radius:8px; background:var(--pl-primary); color:#fff; font-size:15px; font-weight:500; display:flex; align-items:center; justify-content:center; gap:8px;">{{ ic.plus }}Vou levar</div>
+        </article>
+      </div>
+
+      <div id="1b" style="width:343px; display:flex; flex-direction:column; gap:10px;">
+        <div style="display:flex; align-items:center; gap:8px;"><span style="font:600 12px/20px ui-monospace,Menlo,monospace; padding:0 8px; border-radius:6px; background:var(--pl-text); color:#fff;">1b</span><span style="font-size:13px; color:var(--pl-text2);">Compacto — botão ao lado do progresso, mais itens por tela</span></div>
+        <article style="background:var(--pl-surface); border-radius:12px; box-shadow:var(--pl-shadow); padding:14px 16px; display:flex; flex-direction:column; gap:10px;">
+          <div style="display:flex; gap:12px; align-items:center;"><div style="width:48px; height:48px; flex:none; border-radius:8px; background:repeating-linear-gradient(45deg, var(--pl-fill2) 0 6px, var(--pl-fill) 6px 12px); display:flex; align-items:center; justify-content:center; color:var(--pl-text3);">{{ ic.picture }}</div><div style="flex:1; min-width:0;"><h3 style="font-size:15px; font-weight:600;">Jogo de copos</h3><p style="color:var(--pl-text2); font-size:12px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">Seis copos de vidro, 300 ml</p></div><div style="height:40px; padding:0 14px; border-radius:8px; background:var(--pl-primary); color:#fff; font-size:14px; font-weight:500; display:inline-flex; align-items:center; gap:6px; flex:none;">{{ ic.plus }}Vou levar</div></div>
+          <div style="display:flex; align-items:center; gap:10px;"><div style="flex:1; height:6px; border-radius:100px; background:var(--pl-fill2);"><div style="height:100%; width:66%; border-radius:100px; background:var(--pl-primary);"></div></div><span style="font-size:12px; color:var(--pl-text2); white-space:nowrap;">2 de 3 já escolhido(s)</span></div>
+          <div style="display:flex; gap:6px; align-items:center;"><span style="display:inline-flex; align-items:center; gap:6px; height:30px; padding:0 10px 0 4px; border-radius:100px; background:var(--pl-primary-bg); border:1px solid var(--pl-primary-bd); color:var(--pl-primary); font-size:13px;"><span style="display:inline-flex; align-items:center; justify-content:center; width:22px; height:22px; border-radius:50%; background:#fff; font-size:11px; font-weight:600;">M</span>Maria (2)</span><span style="font-size:13px; color:var(--pl-primary); padding:0 6px; min-height:30px; display:inline-flex; align-items:center;">−1</span></div>
+        </article>
+      </div>
+
+      <div id="1c" style="width:343px; display:flex; flex-direction:column; gap:10px;">
+        <div style="display:flex; align-items:center; gap:8px;"><span style="font:600 12px/20px ui-monospace,Menlo,monospace; padding:0 8px; border-radius:6px; background:var(--pl-text); color:#fff;">1c</span><span style="font-size:13px; color:var(--pl-text2);">Foto grande em cima — mais “vitrine”, mais rolagem</span></div>
+        <article style="background:var(--pl-surface); border-radius:12px; box-shadow:var(--pl-shadow); overflow:hidden; display:flex; flex-direction:column;">
+          <div style="position:relative; height:150px; background:repeating-linear-gradient(45deg, var(--pl-fill2) 0 8px, var(--pl-fill) 8px 16px); display:flex; align-items:center; justify-content:center; color:var(--pl-text3);">{{ ic.pictureLg }}<span style="position:absolute; left:12px; bottom:12px; height:26px; padding:0 10px; border-radius:100px; background:rgba(0,0,0,.6); color:#fff; font-size:12px; display:inline-flex; align-items:center;">falta 1</span></div>
+          <div style="padding:16px; display:flex; flex-direction:column; gap:12px;">
+            <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:12px;"><div><h3 style="font-size:17px; font-weight:600;">Jogo de copos</h3><p style="color:var(--pl-text2); font-size:13px;">Seis copos de vidro, 300 ml</p></div><div style="display:flex; align-items:center; gap:4px; flex:none;"><span style="display:inline-flex; align-items:center; justify-content:center; width:28px; height:28px; border-radius:50%; background:var(--pl-primary-bg); color:var(--pl-primary); font-size:12px; font-weight:600; border:2px solid #fff;">M</span><span style="font-size:12px; color:var(--pl-text2);">2 de 3</span></div></div>
+            <div style="height:6px; border-radius:100px; background:var(--pl-fill2);"><div style="height:100%; width:66%; border-radius:100px; background:var(--pl-primary);"></div></div>
+            <div style="display:flex; gap:8px;"><div style="flex:1; height:44px; border-radius:8px; background:var(--pl-primary); color:#fff; font-size:15px; font-weight:500; display:flex; align-items:center; justify-content:center; gap:8px;">{{ ic.plus }}Vou levar</div><div style="height:44px; padding:0 14px; border-radius:8px; border:1px solid var(--pl-primary-bd); background:var(--pl-primary-bg); color:var(--pl-primary); font-size:14px; display:inline-flex; align-items:center;">−1</div></div>
+          </div>
+        </article>
+      </div>
+    </div>
+  </div>
+
+  <!-- Painel lateral do editor -->
+  <div style="display:flex; flex-direction:column; gap:16px;">
+    <h2 style="font-size:16px; font-weight:600;">Painel lateral · editor (340 px, Affix)</h2>
+    <div style="display:flex; flex-wrap:wrap; gap:32px; align-items:flex-start;">
+      <div id="2a" style="width:340px; display:flex; flex-direction:column; gap:10px;">
+        <div style="display:flex; align-items:center; gap:8px;"><span style="font:600 12px/20px ui-monospace,Menlo,monospace; padding:0 8px; border-radius:6px; background:var(--pl-text); color:#fff;">2a</span><span style="font-size:13px; color:var(--pl-text2);">Dois cards: estado + números / compartilhar</span></div>
+        <div style="background:var(--pl-surface); border-radius:12px; box-shadow:var(--pl-shadow); padding:20px; display:flex; flex-direction:column; gap:16px;">
+          <div style="display:flex; justify-content:space-between; align-items:center;"><div><div style="font-weight:600;">Lista aberta</div><div style="font-size:12px; color:var(--pl-text2);">Convidados podem escolher itens.</div></div><span style="position:relative; width:44px; height:22px; border-radius:100px; background:var(--pl-primary); display:inline-block;"><span style="position:absolute; top:2px; left:24px; width:18px; height:18px; border-radius:50%; background:#fff;"></span></span></div>
+          <div style="display:grid; grid-template-columns:repeat(3,1fr); gap:12px; padding-top:16px; border-top:1px solid var(--pl-split);"><div><div style="font-size:12px; color:var(--pl-text2);">Itens completos</div><div style="font-size:24px; font-weight:500; line-height:1.2;">1<span style="font-size:13px; color:var(--pl-text2); font-weight:400;"> / 6</span></div></div><div><div style="font-size:12px; color:var(--pl-text2);">Unidades</div><div style="font-size:24px; font-weight:500; line-height:1.2;">6<span style="font-size:13px; color:var(--pl-text2); font-weight:400;"> / 12</span></div></div><div><div style="font-size:12px; color:var(--pl-text2);">Convidados</div><div style="font-size:24px; font-weight:500; line-height:1.2;">4</div></div></div>
+          <div style="height:40px; border-radius:8px; border:1px solid var(--pl-border); display:flex; align-items:center; justify-content:center; gap:6px; font-size:14px;">{{ ic.lock }}Encerrar lista</div>
+        </div>
+        <div style="background:var(--pl-surface); border-radius:12px; box-shadow:var(--pl-shadow); padding:20px; display:flex; flex-direction:column; gap:14px;">
+          <div style="display:flex; align-items:center; gap:8px; font-weight:600;">{{ ic.shareAlt }}Link para os convidados</div>
+          <div style="display:flex; align-items:center; gap:4px; padding:4px 4px 4px 12px; border:1px solid var(--pl-border); border-radius:8px; background:var(--pl-fill); font:13px ui-monospace,Menlo,monospace;"><span style="flex:1;">potluck.app/l/k7x2m9</span><span style="width:36px; height:36px; display:inline-flex; align-items:center; justify-content:center; color:var(--pl-text2);">{{ ic.copy }}</span></div>
+          <div style="display:flex; gap:16px; align-items:center;"><div style="width:112px; height:112px; flex:none; border:1px solid var(--pl-split); border-radius:8px; background:repeating-conic-gradient(var(--pl-text) 0 25%, #fff 0 50%) 0 0/14px 14px;"></div><span style="font-size:13px; color:var(--pl-text2);">Quem apontar a câmera abre a lista direto.</span></div>
+          <div style="display:flex; flex-direction:column; gap:8px;"><div style="height:40px; border-radius:8px; background:var(--pl-primary); color:#fff; display:flex; align-items:center; justify-content:center; gap:6px; font-weight:500;">{{ ic.copy }}Copiar</div><div style="height:40px; border-radius:8px; border:1px solid var(--pl-border); display:flex; align-items:center; justify-content:center; gap:6px;">{{ ic.eye }}Ver como convidado</div><div style="height:40px; border-radius:8px; border:1px dashed var(--pl-border); color:var(--pl-text2); display:flex; align-items:center; justify-content:center; gap:6px;">{{ ic.reload }}Gerar novo link</div></div>
+        </div>
+      </div>
+
+      <div id="2b" style="width:340px; display:flex; flex-direction:column; gap:10px;">
+        <div style="display:flex; align-items:center; gap:8px;"><span style="font:600 12px/20px ui-monospace,Menlo,monospace; padding:0 8px; border-radius:6px; background:var(--pl-text); color:#fff;">2b</span><span style="font-size:13px; color:var(--pl-text2);">Um card com Segmented “Resumo | Compartilhar” — mais curto, QR em destaque (escolhida, aplicada)</span></div>
+        <div style="background:var(--pl-surface); border-radius:12px; box-shadow:var(--pl-shadow); padding:20px; display:flex; flex-direction:column; gap:16px;">
+          <div style="display:flex; padding:2px; background:var(--pl-fill2); border-radius:8px; font-size:13px;"><span style="flex:1; text-align:center; padding:6px; border-radius:6px; color:var(--pl-text2);">Resumo</span><span style="flex:1; text-align:center; padding:6px; border-radius:6px; background:var(--pl-surface); box-shadow:var(--pl-shadow); font-weight:500;">Compartilhar</span></div>
+          <div style="display:flex; flex-direction:column; align-items:center; gap:12px; padding:8px 0;"><div style="width:168px; height:168px; border:1px solid var(--pl-split); border-radius:12px; background:repeating-conic-gradient(var(--pl-text) 0 25%, #fff 0 50%) 0 0/16px 16px;"></div><div style="display:flex; align-items:center; gap:6px; font:13px ui-monospace,Menlo,monospace; color:var(--pl-text2);">potluck.app/l/k7x2m9 {{ ic.copy }}</div></div>
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;"><div style="height:40px; border-radius:8px; background:var(--pl-primary); color:#fff; display:flex; align-items:center; justify-content:center; gap:6px; font-weight:500;">{{ ic.copy }}Copiar</div><div style="height:40px; border-radius:8px; border:1px solid var(--pl-border); display:flex; align-items:center; justify-content:center; gap:6px;">{{ ic.eye }}Ver como convidado</div></div>
+          <div style="display:flex; justify-content:space-between; align-items:center; padding-top:12px; border-top:1px solid var(--pl-split); font-size:13px;"><span style="color:var(--pl-text2);">Gerar novo link</span><span style="display:inline-flex; align-items:center; gap:8px;"><span style="color:var(--pl-text2);">Lista aberta</span><span style="position:relative; width:44px; height:22px; border-radius:100px; background:var(--pl-primary); display:inline-block;"><span style="position:absolute; top:2px; left:24px; width:18px; height:18px; border-radius:50%; background:#fff;"></span></span></span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Hero da página inicial -->
+  <div style="display:flex; flex-direction:column; gap:16px;">
+    <h2 style="font-size:16px; font-weight:600;">Página inicial · hero (também como ajuste “hero” em <a href="01 Inicial.dc.html">01 Inicial</a>)</h2>
+    <div style="display:flex; flex-wrap:wrap; gap:32px; align-items:flex-start;">
+      <div id="3a" style="width:560px; display:flex; flex-direction:column; gap:10px;">
+        <div style="display:flex; align-items:center; gap:8px;"><span style="font:600 12px/20px ui-monospace,Menlo,monospace; padding:0 8px; border-radius:6px; background:var(--pl-text); color:#fff;">3a</span><span style="font-size:13px; color:var(--pl-text2);">Lado a lado: texto + card do produto (escolhida, aplicada)</span></div>
+        <div style="background:var(--pl-body); border-radius:12px; padding:32px; display:flex; gap:24px; align-items:center;">
+          <div style="flex:1; display:flex; flex-direction:column; gap:10px;"><span style="width:max-content; height:24px; padding:0 10px; border-radius:100px; background:var(--pl-primary-bg); color:var(--pl-primary); font-size:12px; display:inline-flex; align-items:center;">Chá de casa nova</span><div style="font-size:24px; font-weight:700; line-height:1.15;">Chá de casa nova sem confusão</div><div style="font-size:13px; color:var(--pl-text2);">Monte a lista do seu chá de casa nova e compartilhe com os convidados</div><div style="width:max-content; height:36px; padding:0 14px; border-radius:8px; background:var(--pl-primary); color:#fff; font-size:13px; font-weight:500; display:inline-flex; align-items:center; gap:6px;">{{ ic.google }}Criar minha lista</div></div>
+          <div style="width:200px; background:var(--pl-surface); border-radius:10px; box-shadow:var(--pl-shadow); padding:12px; display:flex; flex-direction:column; gap:8px;"><div style="font-size:12px; font-weight:600;">Jogo de copos</div><div style="height:5px; border-radius:100px; background:var(--pl-fill2);"><div style="height:100%; width:66%; border-radius:100px; background:var(--pl-primary);"></div></div><div style="display:flex; gap:4px;"><span style="height:22px; padding:0 8px; border-radius:100px; background:var(--pl-primary-bg); color:var(--pl-primary); font-size:11px; display:inline-flex; align-items:center;">Maria (2)</span></div><div style="height:30px; border-radius:6px; background:var(--pl-primary); color:#fff; font-size:12px; display:flex; align-items:center; justify-content:center;">Vou levar</div></div>
+        </div>
+      </div>
+      <div id="3b" style="width:560px; display:flex; flex-direction:column; gap:10px;">
+        <div style="display:flex; align-items:center; gap:8px;"><span style="font:600 12px/20px ui-monospace,Menlo,monospace; padding:0 8px; border-radius:6px; background:var(--pl-text); color:#fff;">3b</span><span style="font-size:13px; color:var(--pl-text2);">Centralizado: texto, botão e prévia embaixo em “mesa”</span></div>
+        <div style="background:var(--pl-body); border-radius:12px; padding:32px; display:flex; flex-direction:column; gap:16px; align-items:center; text-align:center;">
+          <div style="font-size:24px; font-weight:700; line-height:1.15; max-width:360px;">Chá de casa nova sem confusão</div><div style="font-size:13px; color:var(--pl-text2); max-width:360px;">Monte a lista do seu chá de casa nova e compartilhe com os convidados</div><div style="height:36px; padding:0 14px; border-radius:8px; background:var(--pl-primary); color:#fff; font-size:13px; font-weight:500; display:inline-flex; align-items:center; gap:6px;">{{ ic.google }}Criar minha lista</div>
+          <div style="display:flex; gap:12px; margin-top:8px;"><div style="width:180px; background:var(--pl-surface); border-radius:10px; box-shadow:var(--pl-shadow); padding:12px; display:flex; flex-direction:column; gap:8px; text-align:left;"><div style="font-size:12px; font-weight:600;">Jogo de copos</div><div style="height:5px; border-radius:100px; background:var(--pl-fill2);"><div style="height:100%; width:66%; border-radius:100px; background:var(--pl-primary);"></div></div><span style="width:max-content; height:22px; padding:0 8px; border-radius:100px; background:var(--pl-primary-bg); color:var(--pl-primary); font-size:11px; display:inline-flex; align-items:center;">Maria (2)</span></div><div style="width:180px; background:var(--pl-surface); border-radius:10px; box-shadow:var(--pl-shadow); padding:12px; display:flex; flex-direction:column; gap:8px; text-align:left; opacity:.8;"><div style="font-size:12px; font-weight:600;">Panela de pressão</div><div style="height:5px; border-radius:100px; background:var(--pl-fill2);"><div style="height:100%; width:100%; border-radius:100px; background:var(--pl-success);"></div></div><span style="width:max-content; height:22px; padding:0 8px; border-radius:6px; background:var(--pl-success-bg); border:1px solid var(--pl-success-bd); color:var(--pl-success); font-size:11px; display:inline-flex; align-items:center;">Completo ✓</span></div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+</x-dc>
+<script type="text/x-dc" data-dc-script>
+const icon = (n, s) => window.PL.icon(n, s);
+class Component extends DCLogic {
+  componentDidMount() { this._off = window.PL.bind(this); }
+  componentWillUnmount() { this._off && this._off(); }
+  renderVals() { return { ic: { picture: icon('picture', 20), pictureLg: icon('picture', 32), plus: icon('plus', 14), lock: icon('lock', 14), shareAlt: icon('share-alt', 16), copy: icon('copy', 16), eye: icon('eye', 16), reload: icon('reload', 14), google: icon('google', 14) } }; }
+}
+</script>
+</body>
+</html>
