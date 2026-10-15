@@ -296,5 +296,8 @@ export function createMemoryStore(): Store {
       listeners.add(subscription);
       return () => listeners.delete(subscription);
     },
+
+    // Em memória, o feed não depende de conexão
+    async changeFeedReady() {},
   };
 }

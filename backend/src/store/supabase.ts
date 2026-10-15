@@ -1,5 +1,6 @@
 import { createClient } from '@supabase/supabase-js';
 import { ShareCodeTakenError } from '../share-code.js';
+import { CHANGE_TABLES, changedListIds, createChangeFeed, type ChannelStatus, type OpenChannel } from './change-feed.js';
 import {
   ClaimNotFoundError,
   ClaimNotYoursError,
@@ -179,6 +180,36 @@ function itemColumns(changes: ItemChanges) {
   return row;
 }
 
+// Tópico e evento do Broadcast que o trigger dos DELETE em items e claims envia (ver supabase/migrations)
+export const CHANGES_TOPIC = 'list-changes';
+const DELETED_EVENT = 'deleted';
+
+// Canal do Realtime com a chave secreta (ver change-feed.ts), num cliente só dele: fechar o canal desliga
+// o WebSocket, e um canal reaberto não se confunde com o antigo (o cliente identifica os canais pelo tópico).
+// O DELETE em items e claims chega pelo postgres_changes só com o id (a RLS corta o resto do registro);
+// o list_id dele vem pelo Broadcast.
+function openChangesChannel(url: string, secretKey: string): OpenChannel {
+  return ({ change, status }) => {
+    const client = createClient(url, secretKey, {
+      auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+    });
+    // Privado: só a chave secreta assina (realtime.messages tem RLS e nenhuma policy)
+    const channel = client.channel(CHANGES_TOPIC, { config: { private: true } });
+    for (const table of CHANGE_TABLES) {
+      channel.on('postgres_changes', { event: '*', schema: 'public', table }, (payload) => {
+        for (const listId of changedListIds(table, { new: payload.new, old: payload.old })) change(listId);
+      });
+    }
+    channel.on('broadcast', { event: DELETED_EVENT }, ({ payload }) => {
+      if (typeof payload?.list_id === 'string') change(payload.list_id);
+    });
+    channel.subscribe((state, error) => status(`${state}` as ChannelStatus, error));
+    return () => {
+      client.removeAllChannels().catch((error: unknown) => console.error('Realtime: falha ao fechar o canal de mudanças', error));
+    };
+  };
+}
+
 export interface SupabaseStoreOptions {
   url: string;
   // Chave secreta (ignora a RLS). Só o Node a conhece (ADR 0001); nunca vai para o navegador nem para o log
@@ -191,6 +222,7 @@ export function createSupabaseStore({ url, secretKey }: SupabaseStoreOptions): S
   const db = createClient(url, secretKey, {
     auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
   });
+  const changes = createChangeFeed(openChangesChannel(url, secretKey));
 
   // Resultado do supabase-js: devolve os dados ou lança o erro já traduzido
   function unwrap<T>({ data, error }: { data: T; error: DatabaseError | null }): T {
@@ -411,10 +443,7 @@ export function createSupabaseStore({ url, secretKey }: SupabaseStoreOptions): S
       return updateItemRow(id, { image_path: path });
     },
 
-    // Ainda não avisa nada: o feed vem do Realtime (`postgres_changes` em lists, items e claims), na issue #17.
-    // Até lá, com STORE_DRIVER=supabase os streams SSE recebem só o estado inicial.
-    subscribeToChanges() {
-      return () => {};
-    },
+    subscribeToChanges: changes.subscribe,
+    changeFeedReady: changes.ready,
   };
 }

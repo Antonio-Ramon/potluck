@@ -56,8 +56,13 @@ export interface Store {
 
   // Feed de mudanças: avisa o id da List a cada gravação nela, nos seus Items ou nos seus Claims
   // (inclusive quando a List é apagada ou troca de Share code). Em memória, avisa a cada método que grava;
-  // no Supabase, vem do Realtime (`postgres_changes` em lists, items e claims). Devolve a função que cancela.
+  // no Supabase, vem do Realtime (`postgres_changes` em lists, items e claims, e o Broadcast dos DELETE em
+  // items e claims), num canal que abre com a primeira assinatura e fecha com a última. Devolve a função que cancela.
   subscribeToChanges(listener: ListChangeListener): () => void;
+  // Espera o feed estar ligado. Chamado a cada stream novo, antes de ler o estado inicial, para nenhuma
+  // mudança feita depois da leitura escapar. No Supabase, reabre o canal do Realtime se ele caiu e espera
+  // a assinatura ser confirmada (rejeita se ela falhar); em memória, o feed está sempre ligado.
+  changeFeedReady(): Promise<void>;
 }
 
 export type ListChangeListener = (listId: string) => void;

@@ -10,6 +10,7 @@ import { DEFAULT_REALTIME_TIMINGS, type RealtimeTimings } from '../src/realtime.
 import { createMemoryStore } from '../src/store/memory.js';
 import type { Store } from '../src/store/store.js';
 import { TEST_BASE_URL, buildTestApp, signInAsHost } from './helpers.js';
+import { openStream } from './sse-client.js';
 
 // Escritas precisam vir da origem do app (checagem de Origin)
 const ORIGIN = { Origin: TEST_BASE_URL };
@@ -37,8 +38,8 @@ interface CreatedList {
 }
 
 // App rodando numa porta, com um Host logado (Ana) e uma List dela
-// Store em memória também no modo Supabase: lá o feed de mudanças vem do Realtime, que chega na issue #17
-// (até então, subscribeToChanges do Supabase não avisa nada e estes testes não teriam o que observar).
+// Store em memória também no modo Supabase: estes testes medem o SSE e o debounce em milissegundos, e o atraso
+// do Realtime os deixaria instáveis. O feed do Supabase tem os seus em realtime-supabase.test.ts.
 async function setup({
   config = {},
   timings = {},
@@ -66,85 +67,6 @@ async function createItem(host: Agent, listId: string, body: Record<string, unkn
   const res = await host.post(`/api/lists/${listId}/items`).set(ORIGIN).send(body);
   expect(res.status).toBe(201);
   return res.body;
-}
-
-type SseEvent = { kind: 'data'; data: string } | { kind: 'comment'; text: string };
-
-// Um bloco do stream (separado por linha em branco): comentário (": ping") ou evento de dados
-function parseBlock(block: string): SseEvent {
-  const lines = block.split('\n');
-  if (lines.every((l) => l.startsWith(':'))) return { kind: 'comment', text: lines.map((l) => l.slice(1).trim()).join('\n') };
-  const data = lines.filter((l) => l.startsWith('data:')).map((l) => l.slice(5).replace(/^ /, ''));
-  return { kind: 'data', data: data.join('\n') };
-}
-
-// Abre o stream como o EventSource do navegador e entrega os eventos em ordem
-async function openStream(baseUrl: string, shareCode: string, headers: Record<string, string> = {}) {
-  const abort = new AbortController();
-  const res = await fetch(`${baseUrl}/sse/lists/${shareCode}`, { headers, signal: abort.signal });
-  const events: SseEvent[] = [];
-  let ended = false;
-  let wake = () => {};
-  const changed = () => new Promise<void>((resolve) => (wake = resolve));
-
-  const reading = (async () => {
-    if (!res.body || !res.headers.get('content-type')?.startsWith('text/event-stream')) return;
-    const decoder = new TextDecoder();
-    let buffer = '';
-    try {
-      for await (const chunk of res.body) {
-        buffer += decoder.decode(chunk, { stream: true });
-        let end: number;
-        while ((end = buffer.indexOf('\n\n')) >= 0) {
-          events.push(parseBlock(buffer.slice(0, end)));
-          buffer = buffer.slice(end + 2);
-          wake();
-        }
-      }
-    } catch {
-      // conexão abortada pelo próprio teste
-    }
-    ended = true;
-    wake();
-  })();
-
-  let cursor = 0;
-  // Próximo evento; erro se o stream terminar ou nada chegar no prazo
-  async function next(timeoutMs = 2000): Promise<SseEvent> {
-    const deadline = Date.now() + timeoutMs;
-    while (cursor >= events.length) {
-      if (ended) throw new Error('o stream foi encerrado');
-      const left = deadline - Date.now();
-      if (left <= 0) throw new Error('nenhum evento chegou no prazo');
-      await Promise.race([changed(), new Promise((resolve) => setTimeout(resolve, left))]);
-    }
-    return events[cursor++]!;
-  }
-
-  // Próximo estado da List, ignorando os pings
-  async function nextState(timeoutMs = 2000): Promise<PublicList> {
-    for (;;) {
-      const event = await next(timeoutMs);
-      if (event.kind === 'data') return JSON.parse(event.data) as PublicList;
-    }
-  }
-
-  // Confere que nenhum estado novo chega no intervalo
-  async function expectNoState(ms: number) {
-    await new Promise((resolve) => setTimeout(resolve, ms));
-    expect(events.slice(cursor).filter((e) => e.kind === 'data')).toEqual([]);
-  }
-
-  // Resolve quando o servidor encerra o stream
-  async function ended_(timeoutMs = 2000) {
-    await Promise.race([
-      reading,
-      new Promise((_, reject) => setTimeout(() => reject(new Error('o stream não foi encerrado')), timeoutMs)),
-    ]);
-    expect(ended).toBe(true);
-  }
-
-  return { res, next, nextState, expectNoState, ended: ended_, close: () => abort.abort() };
 }
 
 async function publicList(guest: ReturnType<typeof request>, shareCode: string): Promise<PublicList> {
@@ -440,6 +362,112 @@ describe('SSE com leituras lentas do Store', () => {
     expect((await stream.nextState()).items[0]!.quantity_claimed).toBe(1);
     await stream.expectNoState(500);
     stream.close();
+  });
+});
+
+// Store em memória que conta as assinaturas do feed e deixa o teste decidir quando o feed fica pronto
+// (no Supabase, quando o canal do Realtime confirma a assinatura)
+function feedStore(readiness: 'ready' | 'manual' | 'fail' = 'ready') {
+  const inner = createMemoryStore();
+  const log: string[] = [];
+  const pending: (() => void)[] = [];
+  let subscriptions = 0;
+  const store: Store = {
+    ...inner,
+    subscribeToChanges(listener) {
+      subscriptions++;
+      const unsubscribe = inner.subscribeToChanges(listener);
+      let active = true;
+      return () => {
+        if (!active) return;
+        active = false;
+        subscriptions--;
+        unsubscribe();
+      };
+    },
+    async changeFeedReady() {
+      log.push('ready');
+      if (readiness === 'fail') throw new Error('canal caiu');
+      if (readiness === 'manual') await new Promise<void>((resolve) => pending.push(resolve));
+    },
+    async itemStatusesOfList(listId) {
+      log.push('read');
+      return inner.itemStatusesOfList(listId);
+    },
+  };
+  return { store, log, pending, subscriptions: () => subscriptions };
+}
+
+// Espera a condição valer (o fechamento da conexão chega ao servidor com algum atraso)
+async function eventually(condition: () => boolean, timeoutMs = 1000) {
+  const deadline = Date.now() + timeoutMs;
+  while (!condition()) {
+    if (Date.now() > deadline) throw new Error('a condição não foi atendida no prazo');
+    await wait(10);
+  }
+}
+
+describe('SSE e o feed de mudanças do Store', () => {
+  it('assina o feed só enquanto há stream aberto na instância', async () => {
+    const feed = feedStore();
+    const { baseUrl, host, list } = await setup({ store: feed.store });
+    const other = await createList(host, 'Outro chá');
+    expect(feed.subscriptions()).toBe(0);
+
+    const one = await openStream(baseUrl, list.shareCode);
+    await one.nextState();
+    const two = await openStream(baseUrl, other.shareCode);
+    await two.nextState();
+    expect(feed.subscriptions()).toBe(1);
+
+    one.close();
+    await wait(100);
+    expect(feed.subscriptions()).toBe(1);
+    two.close();
+    await eventually(() => feed.subscriptions() === 0);
+
+    // Stream novo depois de tudo fechado: assina de novo
+    const three = await openStream(baseUrl, list.shareCode);
+    await three.nextState();
+    expect(feed.subscriptions()).toBe(1);
+    three.close();
+  });
+
+  it('cada stream novo espera o feed ficar pronto antes de ler o estado inicial', async () => {
+    const feed = feedStore('manual');
+    const { baseUrl, list } = await setup({ store: feed.store });
+
+    const stream = await openStream(baseUrl, list.shareCode);
+    await eventually(() => feed.pending.length === 1);
+    await stream.expectNoState(100);
+    expect(feed.log).toEqual(['ready']);
+
+    feed.pending.shift()!();
+    expect((await stream.nextState()).title).toBe('Chá da Ana');
+    expect(feed.log).toEqual(['ready', 'read']);
+
+    // O segundo stream também pergunta: é a chance de reabrir um canal que caiu
+    const second = await openStream(baseUrl, list.shareCode);
+    await eventually(() => feed.pending.length === 1);
+    feed.pending.shift()!();
+    await second.nextState();
+    expect(feed.log).toEqual(['ready', 'read', 'ready', 'read']);
+    stream.close();
+    second.close();
+  });
+
+  it('feed indisponível: o stream recebe o estado inicial mesmo assim', async () => {
+    const feed = feedStore('fail');
+    const { baseUrl, list } = await setup({ store: feed.store });
+    const errors = console.error;
+    console.error = () => {};
+    try {
+      const stream = await openStream(baseUrl, list.shareCode);
+      expect((await stream.nextState()).title).toBe('Chá da Ana');
+      stream.close();
+    } finally {
+      console.error = errors;
+    }
   });
 });
 

@@ -50,10 +50,10 @@ Decisões estruturais (ver ADRs):
 │   │   ├── app.ts            # fábrica do Express a partir das dependências (seam de teste)
 │   │   ├── openapi.ts        # documento OpenAPI servido pelo Swagger UI em /docs
 │   │   ├── config.ts         # leitura e validação das variáveis de ambiente
-│   │   ├── store/            # interface de armazenamento + implementações em memória e Supabase
+│   │   ├── store/            # interface de armazenamento + implementações em memória e Supabase (change-feed.ts: canal do Realtime)
 │   │   ├── auth/             # Passport Google, cookie de sessão, guarda requireHost
 │   │   ├── routes/           # public.ts, host.ts, auth.ts, sse.ts
-│   │   ├── realtime.ts       # escuta o Realtime do Supabase e distribui aos streams SSE
+│   │   ├── realtime.ts       # recebe o feed de mudanças do Store (Realtime do Supabase) e distribui aos streams SSE
 │   │   ├── images.ts         # sharp + upload/remoção no Storage
 │   │   └── share-code.ts
 │   └── Dockerfile
@@ -147,6 +147,7 @@ O schema está em [`supabase/migrations/20261015175157_schema.sql`](supabase/mig
 - a view `item_status` (Claimed, Remaining e chips agrupados por Guest name) e a view `list_summary` ("X de Y Items completos" e número de Guests de "Minhas listas");
 - RLS ligada e sem policies, e `revoke` de tudo para `anon` e `authenticated`;
 - `replica identity full` em `items` e `claims`, e as três tabelas na publicação `supabase_realtime`;
+- o trigger `items_broadcast_deletes` / `claims_broadcast_deletes` (migration `20261015201936_realtime_deletes.sql`), que avisa por Broadcast o `list_id` dos DELETE em `items` e `claims` (seção 6.4);
 - o bucket `images` (seção 5.1).
 
 Em relação ao SQL original do briefing, a migration acrescenta a view `list_summary`, a coluna `created_at` em `item_status`, `security_invoker` nas views e `search_path` vazio nas funções (com nomes qualificados), como pede o verificador de segurança do Supabase. Mudanças de schema entram como migration nova nessa pasta, nunca editando uma já aplicada.
@@ -243,11 +244,12 @@ Nomes dos campos: as rotas do Host (`/api/me`, `/api/lists`, `/api/items`, `/api
 A tela do Host usa o mesmo stream, pelo Share link da List.
 
 ### 6.4 Tempo real
-- Na subida, cada instância abre **um** canal do Supabase Realtime (`postgres_changes` em `lists`, `items`, `claims`) com a chave secreta.
+- Cada instância abre **um** canal do Supabase Realtime (`postgres_changes` em `lists`, `items`, `claims`) com a chave secreta. O canal abre com o primeiro stream SSE da instância e fecha quando o último stream fecha; cada stream novo espera a assinatura do canal ser confirmada antes de ler o estado inicial, para nenhuma mudança escapar entre a leitura e o canal.
 - A cada evento, descobre o `list_id` (em `claims` e `items` pelo registro, em `lists` pelo `id`). Com um debounce de ~200 ms por List, recarrega o estado e envia a todos os streams daquela List naquela instância.
+- DELETE em `items` e `claims`: com RLS ligada, o Realtime entrega no `old` só a chave primária, mesmo com `replica identity full` (verificado em 15/10/2026 na [documentação de Postgres Changes](https://supabase.com/docs/guides/realtime/postgres-changes) e em `realtime.apply_rls`). Por isso um trigger por comando (`after delete ... for each statement`) chama `realtime.send` com o `list_id` no tópico **privado** `list-changes` (evento `deleted`), que o mesmo canal assina. Sem policy em `realtime.messages`, a chave publicável não entra no tópico.
 - Se o `share_code` de uma List mudar ou a List for apagada, encerra os streams abertos com o código antigo.
 - A cada 25 s, envia um comentário `: ping` para manter a conexão viva. O `EventSource` do navegador reconecta sozinho, e a reconexão recebe o estado completo.
-- Se o canal do Realtime cair (por exemplo, quando o Cloud Run reduz a CPU com a instância ociosa), o Node reconecta ao receber o próximo stream.
+- Se o canal do Realtime cair (por exemplo, quando o Cloud Run reduz a CPU com a instância ociosa), o Node reconecta ao receber o próximo stream. Cada reabertura usa um cliente do Realtime novo; o antigo é fechado.
 
 ### 6.5 Imagens
 - `multer` em memória, com limite de **10 MB** e só `image/*`.

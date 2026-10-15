@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { createClient } from '@supabase/supabase-js';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { Store } from '../src/store/store.js';
+import { CHANGES_TOPIC } from '../src/store/supabase.js';
 import { adminClient, createTestStore, supabaseMode } from './test-store.js';
 
 // ADR 0001: o Node é a única porta para o Supabase. A chave publicável (a que um navegador poderia ter)
@@ -81,6 +82,17 @@ describe.skipIf(!supabaseMode)('Supabase: a chave publicável não lê nem grava
     const [status] = await store.itemStatusesOfList(ids.listId);
     expect(status?.claimed).toBe(1);
     expect(status?.groups.map((g) => g.guestName)).toEqual(['Maria']);
+  });
+
+  it('não assina o canal privado de mudanças (o Broadcast dos DELETE)', async () => {
+    const anon = publishable();
+    const status = await new Promise<string>((resolve) => {
+      anon.channel(CHANGES_TOPIC, { config: { private: true } }).subscribe((state) => {
+        if (state !== 'CLOSED') resolve(`${state}`);
+      });
+    });
+    await anon.removeAllChannels();
+    expect(status).toBe('CHANNEL_ERROR');
   });
 
   it('não grava no bucket de imagens', async () => {

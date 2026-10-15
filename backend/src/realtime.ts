@@ -28,7 +28,8 @@ export interface Realtime {
 // Distribui as mudanças do Store aos streams SSE desta instância (ver briefing, seção 6.4).
 // A cada mudança numa List com streams abertos, espera a janela do debounce, recarrega o estado e
 // envia a todos os streams dela. A janela começa na primeira mudança e não é estendida pelas seguintes,
-// para uma List movimentada não ficar sem atualização.
+// para uma List movimentada não ficar sem atualização. O feed do Store só fica assinado enquanto houver
+// stream aberto na instância, e cada stream novo espera o feed estar ligado antes de ler o estado inicial.
 //
 // Ordem dos envios: cada leitura do estado (a inicial de um stream e as das mudanças) recebe um número
 // crescente antes de começar. Uma leitura que começou depois enxerga tudo o que a anterior enxergou,
@@ -39,12 +40,18 @@ export function createRealtime(store: Store, loadPublicList: PublicListLoader, {
   const streamsByList = new Map<string, Map<ListStream, number>>();
   const pending = new Set<string>();
   let lastRead = 0;
+  // Assinatura do feed do Store: existe enquanto houver stream aberto nesta instância
+  let unsubscribe: (() => void) | null = null;
 
   const leave = (listId: string, stream: ListStream) => {
     const streams = streamsByList.get(listId);
     if (!streams) return;
     streams.delete(stream);
     if (streams.size === 0) streamsByList.delete(listId);
+    if (streamsByList.size === 0 && unsubscribe) {
+      unsubscribe();
+      unsubscribe = null;
+    }
   };
 
   const close = (listId: string, stream: ListStream) => {
@@ -89,8 +96,8 @@ export function createRealtime(store: Store, loadPublicList: PublicListLoader, {
     }
   }
 
-  store.subscribeToChanges((listId) => {
-    // Sem stream aberto nesta instância, não há a quem avisar
+  const onChange = (listId: string) => {
+    // Sem stream aberto desta List nesta instância, não há a quem avisar
     if (!streamsByList.has(listId) || pending.has(listId)) return;
     pending.add(listId);
     const timer = setTimeout(() => {
@@ -99,19 +106,27 @@ export function createRealtime(store: Store, loadPublicList: PublicListLoader, {
     }, debounceMs);
     // O timer sozinho não segura o processo aberto
     timer.unref();
-  });
+  };
 
   return {
     join(listId, stream) {
+      // O primeiro stream da instância assina o feed (no Supabase, abre o canal do Realtime)
+      if (!unsubscribe) unsubscribe = store.subscribeToChanges(onChange);
       let streams = streamsByList.get(listId);
       if (!streams) streamsByList.set(listId, (streams = new Map()));
       // Leituras que começaram antes de o stream entrar não chegam a ele: a inicial já é mais nova
       streams.set(stream, lastRead);
-      deliver(listId, stream).catch((error: unknown) => {
-        console.error('Erro ao enviar o estado inicial da List', listId, error);
-        // Sem o estado inicial o stream não serve; o EventSource reconecta e tenta de novo
-        close(listId, stream);
-      });
+      // O estado inicial é lido com o feed já ligado (se o canal tinha caído, ele é reaberto aqui).
+      // Sem o feed, o stream recebe ao menos o estado inicial; o próximo stream tenta religar.
+      store
+        .changeFeedReady()
+        .catch((error: unknown) => console.error('Feed de mudanças indisponível ao abrir o stream da List', listId, error))
+        .then(() => deliver(listId, stream))
+        .catch((error: unknown) => {
+          console.error('Erro ao enviar o estado inicial da List', listId, error);
+          // Sem o estado inicial o stream não serve; o EventSource reconecta e tenta de novo
+          close(listId, stream);
+        });
       return () => leave(listId, stream);
     },
   };
