@@ -56,7 +56,8 @@ Decisões estruturais (ver ADRs):
 │   │   ├── realtime.ts       # recebe o feed de mudanças do Store (Realtime do Supabase) e distribui aos streams SSE
 │   │   ├── images.ts         # sharp + upload/remoção no Storage
 │   │   └── share-code.ts
-│   └── Dockerfile
+│   ├── Dockerfile            # imagem do Cloud Run (contexto de build = raiz)
+│   └── cloudbuild.yaml       # build da imagem no Cloud Build (seção 6.8)
 └── frontend/
     ├── vercel.json           # rewrites /api e /auth + fallback de SPA
     ├── proxy.conf.json       # dev: /api e /auth → localhost:3000
@@ -180,7 +181,7 @@ Pontos de atenção:
 | `PUBLIC_BASE_URL` | URL pública da Vercel (monta o callback do OAuth e os Share links). Obrigatória em produção; padrão em desenvolvimento: `http://localhost:4200` |
 | `CORS_ORIGIN` | origem da Vercel, liberada **só** nas rotas `/sse/*`. Padrão: a origem do `PUBLIC_BASE_URL` |
 | `MAX_LISTS_PER_HOST` (5), `MAX_ITEMS_PER_LIST` (100) | limites |
-| `PORT` (3000) | porta HTTP (o Cloud Run define sozinho) |
+| `PORT` (3000) | porta HTTP (o Cloud Run define sozinho; a imagem Docker usa 8080) |
 | `STORE_DRIVER` (`memory`) | `memory` ou `supabase`; as variáveis do Supabase só são exigidas com `supabase` |
 | `SUPABASE_PUBLISHABLE_KEY` | só testes: `npm run test:supabase -w backend` roda a suíte da API contra o projeto real, banco e bucket `images` (lê as `SUPABASE_*` do ambiente ou do `backend/.env`, apaga o que gravou; as imagens de teste ficam sob `tests/` no bucket) e confere que esta chave não lê nem grava nada |
 | `ENABLE_API_DOCS` | `true`/`false`; Swagger em `/docs`. Padrão: ligado fora de produção (`NODE_ENV=production`) |
@@ -270,7 +271,53 @@ A tela do Host usa o mesmo stream, pelo Share link da List.
 
 ### 6.8 Cloud Run
 - Região `southamerica-east1`, mínimo 0 e **máximo 2** instâncias, timeout de **3600 s** (SSE), concorrência 250.
-- `Dockerfile` multi-stage com Node 24. O `sharp` precisa da imagem Debian (não Alpine) ou dos binários certos.
+- `backend/Dockerfile` multi-stage com Node 24 em `node:24-trixie-slim` (Debian; o `sharp` não funciona bem em Alpine). O contexto do build é a raiz do monorepo, por causa do workspace `@potluck/shared`: `docker build -f backend/Dockerfile -t potluck-backend .`
+  - A etapa de build instala as dependências do back-end (`npm ci --workspace backend`) e compila com `tsc -p tsconfig.build.json`. O shared entra só na compilação: o back-end importa apenas tipos dele, que somem do JavaScript.
+  - A imagem final tem só as dependências de produção (`npm ci --workspace backend --omit=dev`) e o `backend/dist`, sem devDependencies, testes nem o front. Roda como o usuário `node`, com `NODE_ENV=production` e `PORT=8080` (o Cloud Run define `PORT`).
+  - `.dockerignore` e `.gcloudignore` mantêm fora do build os `.env`, os `node_modules`, o front, os testes e a documentação.
+- Com `NODE_ENV=production`, o Swagger fica desligado (salvo `ENABLE_API_DOCS=true`), as variáveis de login e sessão são obrigatórias e `DEV_LOGIN=true` impede a subida.
+- Variáveis do serviço: `STORE_DRIVER=supabase` como variável comum; `SUPABASE_URL`, `SUPABASE_SECRET_KEY`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `SESSION_SECRET` e `PUBLIC_BASE_URL` vindas do Secret Manager (seção 6.1). `CORS_ORIGIN` e os limites ficam no padrão. `ENABLE_API_DOCS` e `DEV_LOGIN` não são definidas.
+
+Deploy (a partir da raiz do repositório; `PROJECT_ID` é o projeto GCP novo):
+
+```bash
+gcloud config set project "$PROJECT_ID"
+
+# Uma vez: repositório de imagens no Artifact Registry
+gcloud artifacts repositories create potluck --repository-format=docker --location=southamerica-east1
+
+# Uma vez por secret (o valor vem da entrada padrão, sem ficar no histórico do shell)
+for name in SUPABASE_URL SUPABASE_SECRET_KEY GOOGLE_CLIENT_ID GOOGLE_CLIENT_SECRET SESSION_SECRET PUBLIC_BASE_URL; do
+  read -rsp "$name: " value && echo
+  printf '%s' "$value" | gcloud secrets create "$name" --replication-policy=automatic --data-file=-
+done
+
+# Uma vez: a conta de serviço do Cloud Run (a padrão do Compute Engine) lê os secrets
+PROJECT_NUMBER=$(gcloud projects describe "$PROJECT_ID" --format='value(projectNumber)')
+gcloud projects add-iam-policy-binding "$PROJECT_ID" \
+  --member="serviceAccount:${PROJECT_NUMBER}-compute@developer.gserviceaccount.com" \
+  --role=roles/secretmanager.secretAccessor
+
+# A cada deploy: imagem no Cloud Build (backend/cloudbuild.yaml), marcada com o commit
+TAG=$(git rev-parse --short HEAD)
+gcloud builds submit --config backend/cloudbuild.yaml --substitutions _TAG="$TAG" .
+
+gcloud run deploy potluck-backend \
+  --image="southamerica-east1-docker.pkg.dev/$PROJECT_ID/potluck/backend:$TAG" \
+  --region=southamerica-east1 \
+  --allow-unauthenticated \
+  --port=8080 \
+  --min-instances=0 \
+  --max-instances=2 \
+  --timeout=3600 \
+  --concurrency=250 \
+  --set-env-vars=STORE_DRIVER=supabase \
+  --set-secrets=SUPABASE_URL=SUPABASE_URL:latest,SUPABASE_SECRET_KEY=SUPABASE_SECRET_KEY:latest,GOOGLE_CLIENT_ID=GOOGLE_CLIENT_ID:latest,GOOGLE_CLIENT_SECRET=GOOGLE_CLIENT_SECRET:latest,SESSION_SECRET=SESSION_SECRET:latest,PUBLIC_BASE_URL=PUBLIC_BASE_URL:latest
+```
+
+- `--allow-unauthenticated` porque o serviço é público: a Vercel repassa `/api/*` e `/auth/*` e o SSE dos Guests chega direto (ADR 0004).
+- Conferência depois do deploy: `GET https://<url-do-servico>/api/health` responde 200 e `GET /docs/` responde 404. A URL do serviço vai para os rewrites do `frontend/vercel.json`.
+- Os secrets com `:latest` são lidos quando a instância sobe: depois de trocar um valor, um novo `gcloud run deploy` (ou nova revisão) aplica a troca.
 
 ## 7. Front-end (Angular 22)
 

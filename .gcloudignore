@@ -1,0 +1,5 @@
+# O que o `gcloud builds submit` não envia ao Cloud Build: o mesmo que fica fora do contexto
+# do Docker (.dockerignore) e do git (.gitignore). Assim nenhum .env nem worktree local sobe.
+.gcloudignore
+#!include:.gitignore
+#!include:.dockerignore

@@ -1,0 +1,17 @@
+# Build da imagem do back-end no Cloud Build, com o contexto na raiz do monorepo
+# (o `gcloud builds submit --tag` só acha um Dockerfile na raiz). Uso, a partir da raiz:
+#   gcloud builds submit --config backend/cloudbuild.yaml --substitutions _TAG=$(git rev-parse --short HEAD) .
+# Detalhes e o deploy no Cloud Run: briefing.md, seção 6.8.
+steps:
+  - name: gcr.io/cloud-builders/docker
+    args:
+      - build
+      - --file=backend/Dockerfile
+      - --tag=${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPOSITORY}/backend:${_TAG}
+      - .
+images:
+  - ${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPOSITORY}/backend:${_TAG}
+substitutions:
+  _REGION: southamerica-east1
+  _REPOSITORY: potluck
+  _TAG: latest

@@ -1,0 +1,35 @@
+# Contexto do build da imagem do back-end (backend/Dockerfile, contexto = raiz do monorepo).
+# O Dockerfile só copia manifestos e fontes; isto mantém fora do contexto o que não deve
+# nem chegar ao Docker: credenciais, dependências locais, front, testes e documentação.
+
+# Credenciais e ambiente local
+**/.env
+**/.env.*
+!**/.env.example
+
+# Dependências e saídas locais (a imagem instala e compila as suas)
+**/node_modules
+**/dist
+**/.angular
+**/*.log
+**/*.tsbuildinfo
+
+# Git, ferramentas e documentação
+.git
+.gitignore
+.claude
+.agents
+.scratch
+docs
+supabase
+*.md
+skills-lock.json
+
+# Front-end: só o package.json entra (o npm ci confere o lockfile contra todos os workspaces)
+frontend/*
+!frontend/package.json
+
+# Testes do back-end
+backend/test
+backend/vitest.config.ts
+**/*.test.ts
