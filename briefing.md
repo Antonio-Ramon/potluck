@@ -40,11 +40,11 @@ Decisões estruturais (ver ADRs):
 ├── CONTEXT.md
 ├── briefing.md
 ├── docs/adr/
+├── supabase/migrations/      # schema do banco (aplicado pelo MCP do Supabase ou pela CLI)
 ├── package.json              # "workspaces": ["frontend", "backend", "shared"]
 ├── shared/                   # tipos compartilhados (formatos da API)
 │   └── src/index.ts
 ├── backend/
-│   ├── db/001_schema.sql     # rodado no SQL Editor do Supabase
 │   ├── src/
 │   │   ├── main.ts           # subida: lê a config, escolhe as implementações e escuta a porta
 │   │   ├── app.ts            # fábrica do Express a partir das dependências (seam de teste)
@@ -138,264 +138,18 @@ Decisões estruturais (ver ADRs):
 
 Todo acesso ao banco é feito pelo Node com a **chave secreta** (`service_role` / `sb_secret_...`), que ignora a RLS. Por isso a autorização ("este Host é dono desta List") é checada **no Node**, e as invariantes de dados (quantidades, closed, proteção de Claims) ficam **no banco**. A RLS fica ligada e sem policies, para que as chaves publicáveis não acessem nada.
 
-```sql
--- 001_schema.sql — rodar no SQL Editor do projeto Supabase novo
+O schema está em [`supabase/migrations/20261015175157_schema.sql`](supabase/migrations/20261015175157_schema.sql), já aplicado no projeto Supabase `potluck` (`sa-east-1`, ref `gdwwwmgctnylqrxzxgdp`). Ele cria:
 
-create extension if not exists unaccent with schema extensions;
+- as tabelas `hosts`, `lists`, `items` e `claims` (com os limites de tamanho e de quantidade em `check`);
+- `guest_name_key` (normaliza o Guest name: sem acento, minúsculo, espaços colapsados);
+- o trigger `items_guard_needed` (Needed nunca abaixo do Claimed);
+- as funções `claim_item` (Claim atômico), `reduce_claim` (Reduction/Cancellation) e `move_item` (↑/↓);
+- a view `item_status` (Claimed, Remaining e chips agrupados por Guest name) e a view `list_summary` ("X de Y Items completos" e número de Guests de "Minhas listas");
+- RLS ligada e sem policies, e `revoke` de tudo para `anon` e `authenticated`;
+- `replica identity full` em `items` e `claims`, e as três tabelas na publicação `supabase_realtime`;
+- o bucket `images` (seção 5.1).
 
--- Normaliza o Guest name para agrupamento: sem acento, minúsculo, espaços colapsados
-create or replace function guest_name_key(p_name text)
-returns text
-language sql
-stable
-as $$
-  select lower(extensions.unaccent(regexp_replace(trim(p_name), '\s+', ' ', 'g')))
-$$;
-
-create table hosts (
-  id uuid primary key default gen_random_uuid(),
-  google_sub text not null unique,
-  email text not null,
-  name text,
-  avatar_url text,
-  created_at timestamptz not null default now()
-);
-
-create table lists (
-  id uuid primary key default gen_random_uuid(),
-  host_id uuid not null references hosts(id) on delete cascade,
-  title text not null check (char_length(trim(title)) between 1 and 120),
-  event_at timestamptz,
-  location text check (char_length(location) <= 200),
-  message text check (char_length(message) <= 1000),
-  cover_image_path text,
-  share_code text not null unique check (share_code ~ '^[a-z0-9]{16}$'),
-  closed_at timestamptz,                       -- não nulo = Closed
-  created_at timestamptz not null default now()
-);
-
-create index on lists (host_id);
-
-create table items (
-  id uuid primary key default gen_random_uuid(),
-  list_id uuid not null references lists(id) on delete cascade,
-  name text not null check (char_length(trim(name)) between 1 and 120),
-  description text check (char_length(description) <= 500),
-  image_path text,
-  quantity_needed int not null check (quantity_needed between 1 and 999),
-  sort_order int not null,
-  created_at timestamptz not null default now()
-);
-
-create index on items (list_id, sort_order);
-
-create table claims (
-  id uuid primary key default gen_random_uuid(),
-  list_id uuid not null references lists(id) on delete cascade,   -- desnormalizado para rotear eventos do Realtime
-  -- "no action" (padrão), não "restrict": apagar a List apaga Items e Claims no mesmo comando
-  -- e a checagem só acontece no fim; apagar um Item com Claims continua falhando
-  item_id uuid not null references items(id),
-  guest_name text not null check (char_length(trim(guest_name)) between 2 and 80),
-  guest_name_key text not null,
-  quantity int not null check (quantity > 0),
-  cancel_token_hash text not null,
-  created_at timestamptz not null default now()
-);
-
-create index on claims (item_id);
-create index on claims (list_id);
-
--- Proteção dos Claims: Needed nunca abaixo do Claimed
-create or replace function items_guard_needed()
-returns trigger
-language plpgsql
-as $$
-declare
-  v_claimed int;
-begin
-  if new.quantity_needed < old.quantity_needed then
-    select coalesce(sum(quantity), 0) into v_claimed from claims where item_id = new.id;
-    if new.quantity_needed < v_claimed then
-      raise exception 'Já há % unidade(s) escolhida(s). Cancele as escolhas antes.', v_claimed;
-    end if;
-  end if;
-  return new;
-end;
-$$;
-
-create trigger items_guard_needed
-before update of quantity_needed on items
-for each row execute function items_guard_needed();
-
--- Claim atômico: trava o Item, confere List aberta e Remaining, e só então grava
-create or replace function claim_item(
-  p_list_id uuid,
-  p_item_id uuid,
-  p_guest_name text,
-  p_quantity int,
-  p_cancel_token_hash text
-)
-returns uuid
-language plpgsql
-as $$
-declare
-  v_item items%rowtype;
-  v_closed_at timestamptz;
-  v_claimed int;
-  v_id uuid;
-begin
-  select * into v_item from items where id = p_item_id and list_id = p_list_id for update;
-  if not found then
-    raise exception 'Item não encontrado.';
-  end if;
-
-  select closed_at into v_closed_at from lists where id = p_list_id;
-  if v_closed_at is not null then
-    raise exception 'Esta lista foi encerrada.';
-  end if;
-
-  select coalesce(sum(quantity), 0) into v_claimed from claims where item_id = p_item_id;
-
-  if p_quantity < 1 or p_quantity > (v_item.quantity_needed - v_claimed) then
-    raise exception 'Quantidade indisponível. Restam apenas % unidade(s).', (v_item.quantity_needed - v_claimed);
-  end if;
-
-  insert into claims (list_id, item_id, guest_name, guest_name_key, quantity, cancel_token_hash)
-  values (
-    p_list_id,
-    p_item_id,
-    regexp_replace(trim(p_guest_name), '\s+', ' ', 'g'),
-    guest_name_key(p_guest_name),
-    p_quantity,
-    p_cancel_token_hash
-  )
-  returning id into v_id;
-
-  return v_id;
-end;
-$$;
-
--- Reduction: tira 1 unidade de um Claim; chegando a 0, é Cancellation (apaga)
--- p_as_host = true só é passado pelo Node depois de conferir que a sessão é do Host da List
-create or replace function reduce_claim(p_claim_id uuid, p_cancel_token_hash text, p_as_host boolean)
-returns void
-language plpgsql
-as $$
-declare
-  v_claim claims%rowtype;
-  v_closed_at timestamptz;
-begin
-  select * into v_claim from claims where id = p_claim_id for update;
-  if not found then
-    raise exception 'Escolha não encontrada.';
-  end if;
-
-  if not p_as_host then
-    if p_cancel_token_hash is null or v_claim.cancel_token_hash <> p_cancel_token_hash then
-      raise exception 'Você não pode alterar esta escolha.';
-    end if;
-    select closed_at into v_closed_at from lists where id = v_claim.list_id;
-    if v_closed_at is not null then
-      raise exception 'Esta lista foi encerrada.';
-    end if;
-  end if;
-
-  if v_claim.quantity > 1 then
-    update claims set quantity = quantity - 1 where id = p_claim_id;
-  else
-    delete from claims where id = p_claim_id;
-  end if;
-end;
-$$;
-
--- Troca a posição do Item com o vizinho (direction: -1 = subir, 1 = descer)
-create or replace function move_item(p_item_id uuid, p_direction int)
-returns void
-language plpgsql
-as $$
-declare
-  v_item items%rowtype;
-  v_other items%rowtype;
-begin
-  select * into v_item from items where id = p_item_id for update;
-  if not found then
-    raise exception 'Item não encontrado.';
-  end if;
-
-  if p_direction < 0 then
-    select * into v_other from items
-    where list_id = v_item.list_id and sort_order < v_item.sort_order
-    order by sort_order desc limit 1 for update;
-  else
-    select * into v_other from items
-    where list_id = v_item.list_id and sort_order > v_item.sort_order
-    order by sort_order asc limit 1 for update;
-  end if;
-
-  if not found then
-    return;  -- já está na ponta
-  end if;
-
-  update items set sort_order = v_other.sort_order where id = v_item.id;
-  update items set sort_order = v_item.sort_order where id = v_other.id;
-end;
-$$;
-
--- Estado de cada Item com os chips agrupados por Guest name
-create view item_status as
-with groups as (
-  select
-    item_id,
-    guest_name_key,
-    (array_agg(guest_name order by created_at))[1] as guest_name,
-    sum(quantity)::int as quantity,
-    min(created_at) as first_at,
-    json_agg(json_build_object('id', id, 'quantity', quantity) order by created_at) as claims
-  from claims
-  group by item_id, guest_name_key
-)
-select
-  i.id,
-  i.list_id,
-  i.name,
-  i.description,
-  i.image_path,
-  i.quantity_needed,
-  i.sort_order,
-  coalesce(sum(g.quantity), 0)::int as quantity_claimed,
-  (i.quantity_needed - coalesce(sum(g.quantity), 0))::int as quantity_remaining,
-  coalesce(
-    json_agg(
-      json_build_object(
-        'guest_name', g.guest_name,
-        'guest_name_key', g.guest_name_key,
-        'quantity', g.quantity,
-        'claims', g.claims
-      )
-      order by g.first_at
-    ) filter (where g.item_id is not null),
-    '[]'::json
-  ) as groups
-from items i
-left join groups g on g.item_id = i.id
-group by i.id;
-
--- Acesso: só o Node (chave secreta). Chaves publicáveis não enxergam nada.
-alter table hosts enable row level security;
-alter table lists enable row level security;
-alter table items enable row level security;
-alter table claims enable row level security;
-
-revoke all on hosts, lists, items, claims, item_status from anon, authenticated;
-revoke execute on function claim_item(uuid, uuid, text, int, text) from public, anon, authenticated;
-revoke execute on function reduce_claim(uuid, text, boolean) from public, anon, authenticated;
-revoke execute on function move_item(uuid, int) from public, anon, authenticated;
-
--- Realtime: o Node escuta as três tabelas. "replica identity full" faz o DELETE trazer list_id.
-alter table items replica identity full;
-alter table claims replica identity full;
-alter publication supabase_realtime add table lists, items, claims;
-```
+Em relação ao SQL original do briefing, a migration acrescenta a view `list_summary`, a coluna `created_at` em `item_status`, `security_invoker` nas views e `search_path` vazio nas funções (com nomes qualificados), como pede o verificador de segurança do Supabase. Mudanças de schema entram como migration nova nessa pasta, nunca editando uma já aplicada.
 
 Pontos de atenção:
 
@@ -589,9 +343,9 @@ Estilo: componentes do NG-ZORRO (importados um a um, standalone), visual limpo e
 ## 8. Setup
 
 Supabase:
-1. Pausar o projeto `list-ai` (o plano Free permite 2 projetos ativos).
-2. Criar um projeto novo em `sa-east-1` e rodar `backend/db/001_schema.sql` no SQL Editor.
-3. Criar o bucket `images` no Storage.
+1. Pausar o projeto `list-ai` (o plano Free permite 2 projetos ativos). Feito em 15/10/2026.
+2. Criar o projeto `potluck` em `sa-east-1` e aplicar as migrations de `supabase/migrations/` (que também criam o bucket `images`). Feito em 15/10/2026 pelo MCP do Supabase.
+3. Colocar `SUPABASE_URL` e `SUPABASE_SECRET_KEY` no `backend/.env` (a chave secreta vem do painel: Project Settings → API Keys).
 4. Lembrete: projetos Free pausam após ~7 dias sem uso. Acessar perto da data de cada evento ou manter o tráfego.
 
 Google Cloud (projeto novo):
