@@ -20,8 +20,9 @@ export const appConfig: ApplicationConfig = {
     { provide: LOCALE_ID, useValue: 'pt-BR' },
     // Textos internos do NG-ZORRO (paginação, upload, confirmações) em português
     provideNzI18n(pt_BR),
-    // Toasts (NzMessage) somem em 2,2 s
-    provideNzConfig({ message: { nzDuration: 2200 } }),
+    // Toasts (NzMessage) somem em 2,2 s e ficam 12 px abaixo do cabeçalho de 56 px, como no protótipo
+    // (60 px do topo + os 8 px de padding do aviso)
+    provideNzConfig({ message: { nzDuration: 2200, nzTop: 60 } }),
     // Ícones estáticos, sem baixar nada em tempo de execução: os da moldura aqui, os de cada tela no componente dela
     provideNzIcons(GLOBAL_ICONS),
   ],

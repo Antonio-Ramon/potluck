@@ -1,103 +1,150 @@
 @if (loadError(); as error) {
   @if (error.gone) {
-    <nz-alert nzType="warning" nzShowIcon [nzMessage]="error.message" />
+    <nz-result class="state-result" nzStatus="warning" nzTitle="Lista não encontrada" [nzSubTitle]="goneMessage">
+      <nz-icon nz-result-icon nzType="disconnect" aria-hidden="true" />
+    </nz-result>
   } @else {
-    <nz-alert nzType="error" nzShowIcon [nzMessage]="error.message" [nzDescription]="retry" />
-    <ng-template #retry>
-      <button nz-button nzSize="small" (click)="load()">Tentar de novo</button>
-    </ng-template>
+    <nz-result
+      class="state-result"
+      nzStatus="error"
+      nzTitle="Não deu para carregar a lista"
+      nzSubTitle="Verifique sua conexão e tente de novo."
+    >
+      <!-- Ícone outline, como no protótipo (o padrão do nz-result é o preenchido) -->
+      <nz-icon nz-result-icon nzType="close-circle" aria-hidden="true" />
+      <div nz-result-extra>
+        <button nz-button nzType="primary" nzSize="large" type="button" (click)="load()">
+          <nz-icon nzType="reload" aria-hidden="true" />Tentar de novo
+        </button>
+      </div>
+    </nz-result>
   }
 } @else if (list(); as list) {
-  <header class="list-header">
+  <!-- Capa 16:9 com o título sobreposto num degradê -->
+  <div class="cover">
     @if (list.cover_url) {
-      <img class="cover" [src]="list.cover_url" alt="" />
+      <img class="cover-image" [src]="list.cover_url" alt="" loading="eager" />
+    } @else {
+      <div class="cover-placeholder"><nz-icon nzType="gift" aria-hidden="true" /></div>
     }
-    <h1 nz-typography>{{ list.title }}</h1>
-    @if (list.event_at) {
-      <p class="event-at">{{ list.event_at | date: "EEEE, d 'de' MMMM 'às' HH:mm" }}</p>
-    }
-    @if (list.location) {
-      <p><span nz-typography nzType="secondary">Local:</span> {{ list.location }}</p>
-    }
-    @if (list.message) {
-      <p class="message">{{ list.message }}</p>
-    }
-    <p class="greeting">
-      @if (guestName(); as name) {
-        Olá, {{ name }} ·
-        <button nz-button nzType="link" class="inline-link" (click)="askName('change')">trocar</button>
-      } @else {
-        <button nz-button nzType="link" class="inline-link" (click)="askName('change')">Informar meu nome</button>
-      }
-    </p>
-  </header>
+    <div class="cover-shade">
+      <h1 class="title">{{ list.title }}</h1>
+    </div>
+  </div>
 
-  @if (list.closed) {
-    <nz-alert class="closed-banner" nzType="warning" nzShowIcon nzMessage="Esta lista foi encerrada pelo anfitrião." />
-  }
-
-  @for (item of list.items; track item.id) {
-    <nz-card class="item-card">
-      @if (item.image_url) {
-        <img class="item-image" [src]="item.image_url" [alt]="item.name" />
-      }
-      <div class="item-title">
-        <strong class="item-name">{{ item.name }}</strong>
-        @if (item.quantity_remaining === 0) {
-          <nz-tag nzColor="success">Completo ✓</nz-tag>
+  <div class="content">
+    @if (eventDate() || list.location) {
+      <div class="facts">
+        @if (eventDate(); as date) {
+          <div class="fact">
+            <nz-icon nzType="calendar" aria-hidden="true" /><span class="event-at">{{ date }}</span>
+          </div>
+        }
+        @if (list.location) {
+          <div class="fact">
+            <nz-icon nzType="environment" aria-hidden="true" /><span>{{ list.location }}</span>
+          </div>
         }
       </div>
-      @if (item.description) {
-        <p nz-typography nzType="secondary" class="description">{{ item.description }}</p>
-      }
-      <div class="progress">
-        {{ item.quantity_claimed }} de {{ item.quantity_needed }} já escolhido(s)
-        <nz-progress [nzPercent]="percent(item)" [nzShowInfo]="false" />
-      </div>
-      @if (item.groups.length) {
-        <div class="chips">
-          @for (group of item.groups; track group.guest_name_key) {
-            <app-claim-chip
-              [group]="group"
-              [reducible]="reducible(group)"
-              [disabled]="reducing()"
-              (reduce)="reduce(item, group)"
-            />
-          }
-        </div>
-      }
-      @if (reduceError()?.itemId === item.id) {
-        <nz-alert class="reduce-error" nzType="error" nzShowIcon [nzMessage]="reduceError()!.message" />
-      }
+    }
 
-      @if (claimingId() === item.id) {
-        <app-claim-form
-          [remaining]="item.quantity_remaining"
-          [busy]="claimBusy()"
-          [error]="claimError()"
-          (confirmed)="confirmClaim(item, $event)"
-          (cancelled)="closeClaim()"
-        />
-      } @else if (item.quantity_remaining > 0 && !list.closed) {
-        <!-- Numa List Closed não há Claim (regra 5); o formulário aberto fecha ao reler a List -->
-        <div class="claim-action">
-          <button nz-button nzType="primary" (click)="startClaim(item)">Vou levar</button>
+    @if (list.message) {
+      <div class="host-message">
+        <nz-icon nzType="message" aria-hidden="true" />
+        <div>
+          <div class="message-legend">{{ messageLegend() }}</div>
+          <p class="message">{{ list.message }}</p>
         </div>
-      }
+      </div>
+    }
+
+    <nz-card class="greeting-card" nzSize="small" [nzBordered]="false">
+      <div class="greeting-row">
+        @if (guestName(); as name) {
+          <div class="greeting">
+            <nz-avatar class="guest-avatar" [nzSize]="32" [nzText]="guestInitial()" aria-hidden="true" />
+            <span>
+              Olá, {{ name }} ·
+              <button nz-button nzType="link" type="button" class="inline-link" (click)="askName('change')">trocar</button>
+            </span>
+          </div>
+        } @else {
+          <button nz-button nzType="link" type="button" class="inline-link name-link" (click)="askName('change')">
+            <nz-icon nzType="user" aria-hidden="true" />Informar meu nome
+          </button>
+        }
+        <span class="summary">{{ summary() }}</span>
+      </div>
+      <nz-progress
+        [nzPercent]="summaryPercent()"
+        [nzShowInfo]="false"
+        [nzStrokeWidth]="8"
+        role="progressbar"
+        aria-valuemin="0"
+        aria-valuemax="100"
+        [attr.aria-valuenow]="summaryPercent()"
+        [attr.aria-label]="summary()"
+      />
     </nz-card>
-  } @empty {
-    <nz-empty [nzNotFoundContent]="emptyText">
-      <ng-template #emptyText>Esta lista ainda não tem itens.</ng-template>
-    </nz-empty>
-  }
+
+    @if (list.closed) {
+      <nz-alert
+        class="closed-banner"
+        nzType="warning"
+        nzShowIcon
+        [nzIcon]="closedIcon"
+        nzMessage="Esta lista foi encerrada pelo anfitrião."
+        nzDescription="Você ainda pode ver quem vai levar o quê, mas as escolhas estão fechadas."
+        role="alert"
+      />
+      <ng-template #closedIcon><nz-icon nzType="exclamation-circle" aria-hidden="true" /></ng-template>
+    }
+
+    @for (item of openItems(); track item.id) {
+      <ng-container *ngTemplateOutlet="card; context: { $implicit: item }" />
+    } @empty {
+      @if (!doneItems().length) {
+        <nz-empty class="empty" [nzNotFoundImage]="emptyImage" nzNotFoundContent="Esta lista ainda não tem itens." />
+        <ng-template #emptyImage><nz-icon class="empty-image" nzType="inbox" aria-hidden="true" /></ng-template>
+      }
+    }
+
+    @if (doneItems().length) {
+      <nz-divider class="done-divider" nzText="Já completos" nzPlain />
+    }
+    @for (item of doneItems(); track item.id) {
+      <ng-container *ngTemplateOutlet="card; context: { $implicit: item }" />
+    }
+  </div>
+
+  <ng-template #card let-item>
+    <app-guest-item-card
+      [item]="item"
+      [closed]="list.closed"
+      [formOpen]="claimingId() === item.id"
+      [claimBusy]="claimBusy()"
+      [claimError]="claimError()"
+      [reducing]="reducingChip() !== null"
+      [busyChip]="busyChip(item)"
+      [reduceError]="reduceError()?.itemId === item.id ? reduceError()!.message : null"
+      [flash]="flashing().has(item.id)"
+      [freshChips]="freshByItem().get(item.id) ?? noChips"
+      (startClaim)="startClaim(item)"
+      (confirmClaim)="confirmClaim(item, $event)"
+      (cancelClaim)="closeClaim()"
+      (reduce)="reduce(item, $event)"
+    />
+  </ng-template>
 
   <nz-modal
     [(nzVisible)]="askingName"
-    nzTitle="Como você se chama?"
-    [nzOkText]="nameAsk() === 'change' ? 'Salvar' : 'Continuar'"
-    [nzCancelText]="nameAsk() === 'open' ? 'Só quero olhar' : 'Cancelar'"
-    [nzOkDisabled]="!nameValid()"
-    (nzOnOk)="saveName()"
+    [nzTitle]="nameTitle"
+    [nzFooter]="nameFooter"
+    nzCentered
+    nzClassName="pl-modal name-modal"
+    nzWrapClassName="pl-modal-wrap"
+    [nzWidth]="420"
+    [nzClosable]="false"
     (nzOnCancel)="skipName()"
   >
     <ng-container *nzModalContent>
@@ -107,15 +154,30 @@
           id="guest-name"
           name="guestName"
           nz-input
+          nzSize="large"
           autocomplete="name"
           placeholder="Ex.: Maria"
+          cdkFocusInitial
           [ngModel]="nameDraft()"
           (ngModelChange)="nameDraft.set($event)"
         />
-        <span nz-typography nzType="secondary" class="hint">De 2 a 80 caracteres. Fica salvo neste aparelho.</span>
+        <span class="hint">De 2 a 80 caracteres. Fica salvo neste aparelho.</span>
       </form>
     </ng-container>
   </nz-modal>
+  <ng-template #nameTitle>
+    <span class="name-title"
+      ><span class="name-icon"><nz-icon nzType="smile" aria-hidden="true" /></span>Como você se chama?</span
+    >
+  </ng-template>
+  <ng-template #nameFooter>
+    <button nz-button nzSize="large" type="button" class="name-skip" (click)="skipName()">
+      {{ nameAsk() === 'open' ? 'Só quero olhar' : 'Cancelar' }}
+    </button>
+    <button nz-button nzType="primary" nzSize="large" type="button" [disabled]="!nameValid()" (click)="saveName()">
+      {{ nameAsk() === 'change' ? 'Salvar' : 'Continuar' }}
+    </button>
+  </ng-template>
 } @else {
-  <nz-card [nzLoading]="true" />
+  <app-guest-list-skeleton />
 }

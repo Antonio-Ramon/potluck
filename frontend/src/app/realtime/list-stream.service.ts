@@ -4,6 +4,7 @@ import { Observable } from 'rxjs';
 import { environment } from '../../environments/environment';
 import type { PublicList } from '../api-types';
 import { PublicListService } from '../guest/public-list.service';
+import { LiveStatus } from './live-status';
 
 // Valores de EventSource.readyState (a constante global não existe fora do navegador, ex.: no jsdom)
 export const EVENT_SOURCE_CONNECTING = 0;
@@ -32,16 +33,19 @@ export const LIST_STREAM_CONFIG = new InjectionToken<ListStreamConfig>('LIST_STR
 export type ListStreamEvent = { type: 'state'; list: PublicList } | { type: 'gone' };
 
 // Tempo real (briefing, seção 6.4): EventSource direto no back-end (Cloud Run), pelo Share link.
-// Guest e Host usam o mesmo stream.
+// Guest e Host usam o mesmo stream. O estado da conexão vai para o LiveStatus (indicador "ao vivo" do cabeçalho).
 @Injectable({ providedIn: 'root' })
 export class ListStreamService {
   private readonly config = inject(LIST_STREAM_CONFIG);
   private readonly lists = inject(PublicListService);
+  private readonly live = inject(LiveStatus);
 
   // O back-end envia o estado completo ao conectar e a cada mudança; numa reconexão, de novo.
   // Numa queda passageira o EventSource reconecta sozinho. Quando ele desiste (resposta que não é
   // um stream, como o 404 do Share link trocado), a List é lida por HTTP para saber o motivo:
   // 404 encerra com `gone`; qualquer outro caso entrega o estado lido (se houver) e reconecta depois.
+  // "ao vivo" a cada estado recebido pelo stream (o back-end envia um ao conectar); "reconectando…" a cada
+  // erro da conexão; nada quando o stream termina ou deixa de ser observado.
   watch(shareCode: string): Observable<ListStreamEvent> {
     return new Observable<ListStreamEvent>((subscriber) => {
       let source: EventSourceLike | null = null;
@@ -53,9 +57,12 @@ export class ListStreamService {
         source = opened;
         opened.onmessage = (event) => {
           const list = parseState(event.data);
-          if (list) subscriber.next({ type: 'state', list });
+          if (!list) return;
+          this.live.state.set('connected');
+          subscriber.next({ type: 'state', list });
         };
         opened.onerror = () => {
+          this.live.state.set('reconnecting');
           // Ainda CONNECTING: o próprio navegador tenta de novo
           if (opened.readyState !== EVENT_SOURCE_CLOSED) return;
           opened.close();
@@ -72,6 +79,7 @@ export class ListStreamService {
         } catch (error) {
           if (stopped) return;
           if (error instanceof HttpErrorResponse && error.status === 404) {
+            this.live.state.set(null);
             subscriber.next({ type: 'gone' });
             subscriber.complete();
             return;
@@ -83,6 +91,7 @@ export class ListStreamService {
       connect();
       return () => {
         stopped = true;
+        this.live.state.set(null);
         clearTimeout(retry);
         source?.close();
       };

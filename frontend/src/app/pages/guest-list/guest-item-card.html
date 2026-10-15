@@ -1,0 +1,84 @@
+<nz-card class="item-card" [class.item-done]="complete()" [nzBordered]="false" role="article" [attr.aria-label]="item().name">
+  <div class="item-body" [class.pl-flash]="flash()">
+    <div class="item-head">
+      @if (item().image_url; as src) {
+        <nz-avatar class="thumb" nzShape="square" [nzSize]="complete() ? 48 : 72" [nzSrc]="src" [nzAlt]="item().name" />
+      }
+      <div class="item-text">
+        @if (complete()) {
+          <div class="title-row">
+            <h2 class="item-name">{{ item().name }}</h2>
+            <nz-tag nzColor="success">Completo ✓</nz-tag>
+          </div>
+          <div class="done-count">{{ label() }}</div>
+        } @else {
+          <h2 class="item-name">{{ item().name }}</h2>
+          @if (item().description; as description) {
+            <p nz-typography nzType="secondary" nzEllipsis [nzEllipsisRows]="2" class="description">
+              {{ description }}
+            </p>
+          }
+        }
+      </div>
+    </div>
+
+    @if (!complete()) {
+      <div class="item-progress">
+        <div class="numbers">
+          <span>{{ label() }}</span>
+          <span class="remaining">{{ remainingLabel() }}</span>
+        </div>
+        <nz-progress
+          nzSize="small"
+          [nzStrokeWidth]="6"
+          [nzPercent]="percent()"
+          [nzShowInfo]="false"
+          role="progressbar"
+          aria-valuemin="0"
+          aria-valuemax="100"
+          [attr.aria-valuenow]="percent()"
+          [attr.aria-label]="label()"
+        />
+      </div>
+    }
+
+    @if (item().groups.length) {
+      <div class="chips">
+        @for (group of item().groups; track group.guest_name_key) {
+          <app-claim-chip
+            [group]="group"
+            [size]="complete() ? 'default' : 'large'"
+            [own]="own(group)"
+            [reducible]="reducible(group)"
+            [disabled]="reducing()"
+            [busy]="busyChip() === group.guest_name_key"
+            [fresh]="freshChips().has(group.guest_name_key)"
+            (reduce)="reduce.emit(group)"
+          />
+        }
+      </div>
+    }
+
+    @if (reduceError(); as error) {
+      <div role="alert">
+        <nz-alert class="reduce-error" nzType="error" nzShowIcon [nzIcon]="errorIcon" [nzMessage]="error" />
+      </div>
+      <ng-template #errorIcon><nz-icon nzType="close-circle" aria-hidden="true" /></ng-template>
+    }
+
+    @if (formOpen() && canClaim()) {
+      <app-claim-form
+        [remaining]="item().quantity_remaining"
+        [busy]="claimBusy()"
+        [error]="claimError()"
+        (confirmed)="confirmClaim.emit($event)"
+        (cancelled)="cancelClaim.emit()"
+      />
+    } @else if (canClaim()) {
+      <!-- Numa List Closed não há Claim (regra 5); some também quando o Item fica Complete -->
+      <button nz-button nzType="primary" nzSize="large" nzBlock type="button" class="claim-button" (click)="startClaim.emit()">
+        <nz-icon nzType="plus" aria-hidden="true" />Vou levar
+      </button>
+    }
+  </div>
+</nz-card>

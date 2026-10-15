@@ -1,0 +1,59 @@
+<form class="claim-form pl-slide-up" aria-label="Quantas unidades você vai levar" (ngSubmit)="submit()">
+  <div class="quantity-row">
+    <div>
+      <label class="question" for="claim-quantity">Quantas unidades você vai levar?</label>
+      <div class="hint">{{ hint() }}</div>
+    </div>
+    <nz-input-number
+      class="stepper"
+      name="quantity"
+      nzId="claim-quantity"
+      [nzControls]="false"
+      [nzMin]="1"
+      [nzMax]="remaining()"
+      [nzStep]="1"
+      [nzPrecision]="0"
+      [nzDisabled]="busy()"
+      [ngModel]="quantity()"
+      (ngModelChange)="setQuantity($event)"
+      (input)="typed($event)"
+    >
+      <button
+        nzInputAddonBefore
+        nz-button
+        nzType="text"
+        type="button"
+        class="step"
+        aria-label="Menos uma unidade"
+        [disabled]="busy() || (quantity() ?? 1) <= 1"
+        (click)="step(-1)"
+      >
+        <nz-icon nzType="minus" aria-hidden="true" />
+      </button>
+      <button
+        nzInputAddonAfter
+        nz-button
+        nzType="text"
+        type="button"
+        class="step"
+        aria-label="Mais uma unidade"
+        [disabled]="busy() || (quantity() ?? 0) >= remaining()"
+        (click)="step(1)"
+      >
+        <nz-icon nzType="plus" aria-hidden="true" />
+      </button>
+    </nz-input-number>
+  </div>
+
+  @if (message(); as message) {
+    <div #alert tabindex="-1" role="alert" class="alert-anchor">
+      <nz-alert nzType="error" nzShowIcon [nzIcon]="errorIcon" [nzMessage]="message" />
+    </div>
+    <ng-template #errorIcon><nz-icon nzType="close-circle" aria-hidden="true" /></ng-template>
+  }
+
+  <div class="actions">
+    <button nz-button nzSize="large" type="button" [disabled]="busy()" (click)="cancelled.emit()">Cancelar</button>
+    <button nz-button nzType="primary" nzSize="large" type="submit" [disabled]="!valid()" [nzLoading]="busy()">Confirmar</button>
+  </div>
+</form>

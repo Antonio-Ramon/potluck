@@ -1,0 +1,130 @@
+@import '../../../theme/tokens.less';
+
+:host {
+  display: block;
+}
+
+// Capa 16:9 de até 260 px; no desktop, com margem e cantos arredondados (como a capa de verdade)
+nz-skeleton-element.cover {
+  display: block;
+
+  ::ng-deep {
+    .ant-skeleton-element,
+    .ant-skeleton-image {
+      display: block;
+      width: 100%;
+    }
+
+    .ant-skeleton-image {
+      height: auto;
+      max-height: 260px;
+      aspect-ratio: 16 / 9;
+      border-radius: 0;
+    }
+
+    .ant-skeleton-image-svg {
+      display: none;
+    }
+  }
+
+  @media (min-width: @screen-md) {
+    margin: 16px 16px 0;
+
+    ::ng-deep .ant-skeleton-image {
+      border-radius: @card-radius;
+    }
+  }
+}
+
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+}
+
+// O nz-skeleton é display: table; com display: block o conteúdo (table-cell) ficaria com largura 0
+nz-skeleton {
+  width: 100%;
+
+  ::ng-deep .ant-skeleton-content {
+    .ant-skeleton-title {
+      margin: 0;
+      border-radius: @border-radius-sm;
+    }
+
+    .ant-skeleton-paragraph {
+      margin: 0; // é um <ul>
+    }
+
+    .ant-skeleton-paragraph > li {
+      border-radius: @border-radius-sm;
+    }
+  }
+}
+
+// Título 24 px, data e local 14 px
+.lines ::ng-deep .ant-skeleton-content {
+  .ant-skeleton-title {
+    height: 24px;
+  }
+
+  .ant-skeleton-title + .ant-skeleton-paragraph {
+    margin-top: 12px;
+  }
+
+  .ant-skeleton-paragraph > li {
+    height: 14px;
+
+    + li {
+      margin-top: 12px;
+    }
+  }
+}
+
+.card {
+  display: flex;
+  gap: 12px;
+  padding: 16px;
+  background: @component-background;
+  border-radius: @card-radius;
+
+  &:first-of-type {
+    margin-top: 8px;
+  }
+}
+
+nz-skeleton-element.thumb {
+  flex: none;
+
+  ::ng-deep .ant-skeleton-image {
+    width: 72px;
+    height: 72px;
+    border-radius: @border-radius-base;
+  }
+
+  ::ng-deep .ant-skeleton-image-svg {
+    display: none;
+  }
+}
+
+// Nome 16 px, descrição 12 px e a barra de 6 px
+.card-lines ::ng-deep .ant-skeleton-content {
+  .ant-skeleton-title {
+    height: 16px;
+  }
+
+  .ant-skeleton-title + .ant-skeleton-paragraph {
+    margin-top: 10px;
+  }
+
+  .ant-skeleton-paragraph > li {
+    height: 12px;
+
+    + li {
+      height: 6px;
+      margin-top: 10px;
+      border-radius: @pl-pill-radius;
+    }
+  }
+}

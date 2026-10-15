@@ -1,0 +1,146 @@
+@import '../../../theme/tokens.less';
+
+:host {
+  display: block;
+}
+
+// Card elevado (sombra do tema, raio 12). O respiro fica no .item-body, que recebe o pl-flash.
+.item-card {
+  border-radius: @card-radius;
+  box-shadow: @card-shadow;
+
+  ::ng-deep > .ant-card-body {
+    padding: 0;
+
+    &::before,
+    &::after {
+      display: none;
+    }
+  }
+}
+
+.item-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  border-radius: @card-radius;
+}
+
+.item-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.thumb {
+  flex: none;
+  background: @background-color-base;
+}
+
+.item-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.item-name {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.description {
+  margin: 2px 0 0;
+  font-size: 13px;
+}
+
+.item-progress {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+
+  nz-progress {
+    display: block;
+    line-height: 0;
+  }
+
+  // Só a barra: sem a altura da linha de texto do nz-progress
+  ::ng-deep {
+    .ant-progress,
+    .ant-progress-outer,
+    .ant-progress-inner {
+      display: block;
+      margin: 0;
+      line-height: 0;
+    }
+  }
+}
+
+.numbers {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 13px;
+  color: @text-color-secondary;
+}
+
+.remaining {
+  font-weight: 500;
+  color: @primary-color;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.reduce-error ::ng-deep .ant-alert {
+  padding: 8px 12px;
+  font-size: 13px;
+}
+
+.claim-button {
+  font-size: 15px;
+}
+
+// Item Complete: borda leve no lugar da sombra, miniatura menor e dessaturada, nome secundário
+.item-done {
+  opacity: 0.85;
+  border: 1px solid @border-color-split;
+  box-shadow: none;
+
+  .item-body {
+    gap: 10px;
+    padding: 14px 16px;
+  }
+
+  .thumb {
+    filter: saturate(0.6);
+  }
+
+  .item-name {
+    font-size: 15px;
+    color: @text-color-secondary;
+  }
+}
+
+.title-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+
+  nz-tag {
+    margin: 0;
+    font-size: 12px;
+  }
+}
+
+.done-count {
+  margin-top: 2px;
+  font-size: 12px;
+  color: @text-color-secondary;
+}

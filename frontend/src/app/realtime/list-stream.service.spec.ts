@@ -6,12 +6,21 @@ import type { PublicList } from '../api-types';
 import { environment } from '../../environments/environment';
 import { FakeEventSource, provideFakeEventSource } from './fake-event-source';
 import { ListStreamEvent, ListStreamService } from './list-stream.service';
+import { LiveStatus } from './live-status';
 
 const CODE = 'abcdefghij012345';
 const LIST_URL = `/api/public/lists/${CODE}`;
 
 function publicList(title: string): PublicList {
-  return { title, event_at: null, location: null, message: null, cover_url: null, closed: false, items: [] };
+  return {
+    title,
+    event_at: null,
+    location: null,
+    message: null,
+    cover_url: null,
+    closed: false,
+    items: [],
+  };
 }
 
 describe('ListStreamService', () => {
@@ -31,7 +40,9 @@ describe('ListStreamService', () => {
   }
 
   beforeEach(() => {
-    TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting(), provideFakeEventSource()] });
+    TestBed.configureTestingModule({
+      providers: [provideHttpClient(), provideHttpClientTesting(), provideFakeEventSource()],
+    });
     http = TestBed.inject(HttpTestingController);
   });
 
@@ -122,5 +133,49 @@ describe('ListStreamService', () => {
 
     expect(events).toEqual([]);
     expect(FakeEventSource.instances).toHaveLength(1);
+  });
+  describe('indicador "ao vivo" (LiveStatus)', () => {
+    const live = () => TestBed.inject(LiveStatus).state();
+
+    it('fica "ao vivo" quando o primeiro estado chega pelo stream', () => {
+      watch();
+      expect(live()).toBeNull();
+      FakeEventSource.open()[0]!.send(publicList('Chá da Ana'));
+      expect(live()).toBe('connected');
+    });
+
+    it('numa queda vira "reconectando…" e volta a "ao vivo" com o estado da reconexão', () => {
+      watch();
+      const source = FakeEventSource.open()[0]!;
+      source.send(publicList('Chá da Ana'));
+      source.drop();
+      expect(live()).toBe('reconnecting');
+      source.send(publicList('Chá da Ana'));
+      expect(live()).toBe('connected');
+    });
+
+    it('o estado lido por HTTP enquanto reconecta não conta como "ao vivo"', async () => {
+      watch();
+      FakeEventSource.open()[0]!.fail();
+      http.expectOne(LIST_URL).flush(publicList('Chá da Ana'));
+      await tick();
+      await tick();
+      expect(live()).toBe('reconnecting');
+    });
+
+    it('some com o link inválido (404) e ao cancelar a inscrição', async () => {
+      watch();
+      FakeEventSource.open()[0]!.send(publicList('Chá da Ana'));
+      FakeEventSource.open()[0]!.fail();
+      http.expectOne(LIST_URL).flush({ error: 'Esta lista não existe' }, { status: 404, statusText: 'Not Found' });
+      await tick();
+      await tick();
+      expect(live()).toBeNull();
+
+      watch();
+      FakeEventSource.open()[0]!.send(publicList('Chá da Ana'));
+      subscription.unsubscribe();
+      expect(live()).toBeNull();
+    });
   });
 });

@@ -1,0 +1,121 @@
+@import '../../theme/tokens.less';
+
+:host {
+  display: inline-flex;
+}
+
+// Pílula com a inicial à esquerda; sem a ação, o nome ganha respiro à direita
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  padding: 0 4px;
+  font-size: 13px;
+  line-height: 1;
+  color: @text-color;
+  background: @background-color-base;
+  border: 1px solid @border-color-base;
+  border-radius: @pl-pill-radius;
+  transition: opacity 0.2s;
+}
+
+.chip-large {
+  height: 36px;
+}
+
+.chip-default {
+  height: 32px;
+}
+
+.chip-small {
+  height: 30px;
+}
+
+// O do próprio aparelho: primário claro
+.chip-own {
+  color: @primary-color;
+  background: @primary-1;
+  border-color: @primary-3;
+}
+
+// A Reduction deste chip está em andamento
+.chip-busy {
+  opacity: 0.6;
+}
+
+.chip-avatar {
+  flex: none;
+  font-size: 11px;
+  font-weight: 600;
+  color: @primary-color;
+  background: @component-background;
+}
+
+.chip-large .chip-avatar {
+  font-size: 12px;
+}
+
+.chip-host .chip-avatar {
+  background: @primary-1;
+}
+
+.chip-label {
+  padding-right: 6px;
+  white-space: nowrap;
+}
+
+.chip-large .chip-label {
+  padding-right: 8px;
+}
+
+// Com a ação, o botão encosta no nome (o respiro fica no padding do chip)
+.chip-actionable .chip-label {
+  padding-right: 0;
+}
+
+// "−1"/"Desfazer": 28 px no chip de 36 (26 no de 32, 24 no de 30)
+.chip-action {
+  height: 26px;
+  padding: 0 10px;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1;
+
+  // Área de toque estendida até 44 px sem mudar o visual (documentação, seção 5)
+  &::before {
+    display: block;
+    top: -8px;
+    right: -4px;
+    bottom: -8px;
+    left: -4px;
+    background: transparent;
+  }
+
+  // Desabilitado só durante uma Reduction: mantém a aparência, sem o cinza do botão desabilitado
+  &[disabled] {
+    color: @text-color-inverse;
+    background: @primary-color;
+    border-color: @primary-color;
+  }
+}
+
+.chip-large .chip-action {
+  height: 28px;
+}
+
+.chip-small .chip-action {
+  height: 24px;
+  padding: 0 8px;
+}
+
+.chip-host .chip-action,
+.chip-host .chip-action[disabled] {
+  color: @primary-color;
+  background: @component-background;
+  border-color: @border-color-base;
+}
+
+.chip-host .chip-action:not([disabled]):hover {
+  border-color: @primary-color;
+}
