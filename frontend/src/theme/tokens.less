@@ -1,0 +1,62 @@
+// Tokens de tema do Potluck (protótipo do redesign, documentação seção 2).
+// Só variáveis: não gera CSS. O styles.less importa este arquivo depois dos `entry.less` dos componentes
+// (no Less vale a última definição), e o .less de cada componente importa para usar as mesmas variáveis.
+// Cores primária, sucesso, aviso, erro e cinzas ficam no padrão do NG-ZORRO; a única cor nova é o fundo da página.
+@import 'ng-zorro-antd/style/themes/default.less';
+
+// Forma: mais redondo, mais macio
+@border-radius-base: 8px;
+@border-radius-sm: 6px;
+@card-radius: 12px;
+@btn-border-radius-base: 8px;
+@btn-border-radius-sm: 6px;
+@tag-border-radius: 6px;
+@modal-border-radius: 12px;
+@progress-radius: 100px;
+
+// Fundo da página levemente quente; componentes continuam brancos
+@layout-body-background: #f7f5f1;
+@body-background: #f7f5f1;
+@component-background: #fff;
+@background-color-light: #fafafa;
+
+// Sombra de card (substitui a borda em cards "elevados")
+@card-shadow: 0 1px 2px rgba(0, 0, 0, 0.03), 0 2px 8px rgba(0, 0, 0, 0.06);
+@shadow-2: 0 3px 6px -4px rgba(0, 0, 0, 0.12), 0 6px 16px rgba(0, 0, 0, 0.08), 0 9px 28px 8px rgba(0, 0, 0, 0.05);
+
+// Tipografia
+@font-size-base: 14px;
+@font-size-lg: 16px;
+@heading-1-size: 28px;
+@heading-2-size: 24px;
+@heading-3-size: 20px;
+@heading-4-size: 16px;
+@typography-title-font-weight: 600;
+@line-height-base: 1.5715;
+
+// Alturas: tudo um pouco maior, pensando no polegar
+@height-base: 40px;
+@height-lg: 44px;
+@height-sm: 32px;
+@btn-font-weight: 500;
+@input-padding-horizontal-base: 12px;
+
+// Espaçamento
+@card-padding-base: 20px;
+@card-head-padding: 12px;
+@layout-header-height: 56px;
+@layout-header-background: #fff;
+@layout-header-padding: 0 16px;
+@padding-lg: 24px;
+@padding-md: 16px;
+
+// Tags e chips
+@tag-font-size: 13px;
+@tag-line-height: 22px;
+
+// Próprios do Potluck, derivados do tema
+@pl-shadow-raised: 0 4px 12px rgba(0, 0, 0, 0.06), 0 12px 32px rgba(0, 0, 0, 0.06); // prévia em destaque
+@pl-placeholder: repeating-linear-gradient(45deg, @background-color-base 0 6px, @background-color-light 6px 12px);
+@pl-pill-radius: 100px;
+@pl-ease-pop: cubic-bezier(0.34, 1.56, 0.64, 1);
+@pl-ease-out-circ: cubic-bezier(0.08, 0.82, 0.17, 1);

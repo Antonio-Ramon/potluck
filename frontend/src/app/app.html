@@ -1,11 +1,32 @@
 <div class="app">
   <header class="app-header">
-    <a class="brand" routerLink="/">Potluck</a>
+    <a class="brand" routerLink="/" aria-label="Potluck, página inicial">
+      <span class="brand-mark"><nz-icon nzType="home" aria-hidden="true" /></span>Potluck
+    </a>
+    <div class="header-actions">
+      @if (live(); as state) {
+        @defer {
+          <app-live-indicator [state]="state" />
+        }
+      }
+      @if (host(); as host) {
+        @defer {
+          <app-account-menu [host]="host" />
+        }
+      } @else if (onLanding()) {
+        <!-- Navegação de página inteira: o login acontece no back-end -->
+        <a class="sign-in" href="/auth/google"><nz-icon nzType="google" aria-hidden="true" />Entrar</a>
+      }
+    </div>
   </header>
   <main class="app-content">
     <router-outlet />
   </main>
   <footer class="app-footer">
-    <a routerLink="/privacidade">Privacidade</a>
+    @if (onPrivacy()) {
+      <a routerLink="/">Voltar ao início</a>
+    } @else {
+      <a routerLink="/privacidade">Privacidade</a>
+    }
   </footer>
 </div>

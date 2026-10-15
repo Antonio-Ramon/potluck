@@ -1,39 +1,63 @@
-<article nz-typography>
-  <h1>Privacidade</h1>
+<div class="privacy">
+  <nz-card [nzBordered]="false" class="privacy-card">
+    <article nz-typography>
+      <header class="intro">
+        <span class="eyebrow"><nz-icon nzType="safety" aria-hidden="true" />Privacidade</span>
+        <h1>O que o Potluck guarda, quem vê e como apagar</h1>
+        <p class="lead">Em linguagem simples, sem juridiquês.</p>
+      </header>
 
-  <h2>Que dados guardamos</h2>
-  <ul>
-    <li><strong>De quem cria listas:</strong> o nome, o e-mail e a foto da conta Google usada para entrar.</li>
-    <li><strong>De cada lista:</strong> título, data, local, mensagem, imagens e os itens com as quantidades.</li>
-    <li>
-      <strong>De quem escolhe itens:</strong> só o nome digitado e as quantidades escolhidas. Não há cadastro nem login.
-      O seu aparelho guarda o nome e um código para você poder desfazer as próprias escolhas.
-    </li>
-  </ul>
+      <section>
+        <h2><nz-icon nzType="database" aria-hidden="true" />Que dados guardamos</h2>
+        <ul>
+          <li><strong>De quem cria listas:</strong> o nome, o e-mail e a foto da conta Google usada para entrar.</li>
+          <li><strong>De cada lista:</strong> título, data, local, mensagem, imagens e os itens com as quantidades.</li>
+          <li>
+            <strong>De quem escolhe itens:</strong> só o nome digitado e as quantidades escolhidas. Não há cadastro nem
+            login. O seu aparelho guarda o nome e um código para você poder desfazer as próprias escolhas.
+          </li>
+        </ul>
+      </section>
 
-  <h2>Quem vê o quê</h2>
-  <p>
-    Qualquer pessoa com o link da lista vê tudo o que está nela, <strong>inclusive o local</strong> e os
-    <strong>nomes de quem escolheu cada item</strong>, com as quantidades. Compartilhe o link só com quem você
-    convidou. Se o link vazar, quem criou a lista pode gerar um novo, e o antigo para de funcionar na hora.
-  </p>
+      <section>
+        <h2><nz-icon nzType="eye" aria-hidden="true" />Quem vê o quê</h2>
+        <p>
+          Qualquer pessoa com o link da lista vê tudo o que está nela, <strong>inclusive o local</strong> e os
+          <strong>nomes de quem escolheu cada item</strong>, com as quantidades. Compartilhe o link só com quem você
+          convidou.
+        </p>
+        <nz-alert
+          nzType="warning"
+          nzShowIcon
+          [nzIcon]="warningIcon"
+          nzMessage="Se o link vazar, quem criou a lista pode gerar um novo em “Gerar novo link”. O antigo para de funcionar na hora."
+          class="link-alert"
+        />
+        <ng-template #warningIcon><nz-icon nzType="exclamation-circle" aria-hidden="true" /></ng-template>
+      </section>
 
-  <h2>Como apagar seus dados</h2>
-  <ul>
-    <li>
-      Quem criou listas pode apagar cada lista ou usar <strong>“Excluir minha conta”</strong>, em “Minhas listas”, que
-      apaga a conta, todas as listas, as escolhas e as imagens.
-    </li>
-    <li>
-      Quem escolheu itens pode desfazer as próprias escolhas pelo mesmo aparelho, ou pedir a quem criou a lista que as
-      remova.
-    </li>
-  </ul>
+      <section>
+        <h2><nz-icon nzType="delete" aria-hidden="true" />Como apagar seus dados</h2>
+        <ul>
+          <li>
+            Quem criou listas pode apagar cada lista ou usar <strong>“Excluir minha conta”</strong>, no menu da conta em
+            “Minhas listas”, que apaga a conta, todas as listas, as escolhas e as imagens.
+          </li>
+          <li>
+            Quem escolheu itens pode desfazer as próprias escolhas pelo mesmo aparelho, ou pedir a quem criou a lista que
+            as remova.
+          </li>
+        </ul>
+      </section>
 
-  <h2>Contato</h2>
-  @if (contactEmail) {
-    <p>Dúvidas sobre os seus dados: <a [href]="'mailto:' + contactEmail">{{ contactEmail }}</a>.</p>
-  } @else {
-    <p>Dúvidas sobre os seus dados: fale com quem criou a lista.</p>
-  }
-</article>
+      <section class="contact">
+        <h2><nz-icon nzType="mail" aria-hidden="true" />Contato</h2>
+        @if (contactEmail) {
+          <p>Dúvidas sobre os seus dados: <a [href]="'mailto:' + contactEmail">{{ contactEmail }}</a>.</p>
+        } @else {
+          <p>Dúvidas sobre os seus dados: fale com quem criou a lista.</p>
+        }
+      </section>
+    </article>
+  </nz-card>
+</div>

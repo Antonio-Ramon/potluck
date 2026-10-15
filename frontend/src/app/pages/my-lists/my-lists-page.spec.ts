@@ -114,45 +114,4 @@ describe('MyListsPage', () => {
 
     expect(navigate).toHaveBeenCalledWith('/minhas-listas/nova');
   });
-
-  it('"Sair" encerra a sessão e volta para a página inicial', async () => {
-    const page = await open([]);
-    const navigate = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
-
-    button(page, 'Sair')!.click();
-    http.expectOne('/auth/logout').flush(null, { status: 204, statusText: 'No Content' });
-    await settle();
-
-    expect(navigate).toHaveBeenCalledWith('/');
-  });
-
-  it('"Excluir minha conta" só libera com o e-mail da conta e manda confirmEmail', async () => {
-    const page = await open([]);
-    const navigate = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
-    button(page, 'Excluir minha conta')!.click();
-    await fixture.whenStable();
-
-    const okButton = () => button(document, 'Excluir tudo')!;
-    const input = document.querySelector<HTMLInputElement>('#confirm-email')!;
-    expect(okButton().disabled).toBe(true);
-
-    input.value = 'outra@example.com';
-    input.dispatchEvent(new Event('input'));
-    await fixture.whenStable();
-    expect(okButton().disabled).toBe(true);
-
-    input.value = ' ANA@example.com ';
-    input.dispatchEvent(new Event('input'));
-    await fixture.whenStable();
-    expect(okButton().disabled).toBe(false);
-
-    okButton().click();
-    const remove = http.expectOne('/api/me');
-    expect(remove.request.method).toBe('DELETE');
-    expect(remove.request.body).toEqual({ confirmEmail: 'ANA@example.com' });
-    remove.flush(null, { status: 204, statusText: 'No Content' });
-    await settle();
-
-    expect(navigate).toHaveBeenCalledWith('/');
-  });
 });

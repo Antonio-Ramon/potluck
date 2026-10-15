@@ -1,6 +1,67 @@
-<section class="landing">
-  <h1 nz-typography>Chá de casa nova sem confusão</h1>
-  <p nz-typography class="lead">Monte a lista do seu chá de casa nova e compartilhe com os convidados</p>
-  <!-- Navegação de página inteira: o login acontece no back-end (/auth via proxy ou rewrite) -->
-  <a nz-button nzType="primary" nzSize="large" href="/auth/google">Criar minha lista</a>
-</section>
+<div class="landing">
+  <section class="hero">
+    <div class="hero-text">
+      <nz-tag nzColor="processing" class="badge"><nz-icon nzType="gift" aria-hidden="true" />Chá de casa nova</nz-tag>
+      <h1 nz-typography class="title">Chá de casa nova sem confusão</h1>
+      <p nz-typography nzType="secondary" class="lead">
+        Monte a lista do seu chá de casa nova e compartilhe com os convidados
+      </p>
+      <div class="cta">
+        <!-- Navegação de página inteira: o login acontece no back-end (/auth via proxy ou rewrite) -->
+        <a nz-button nzType="primary" nzSize="large" href="/auth/google" class="cta-button">
+          <nz-icon nzType="google" aria-hidden="true" />Criar minha lista
+        </a>
+        <span class="cta-hint">Entre com a sua conta Google. Os convidados não precisam de cadastro.</span>
+      </div>
+    </div>
+
+    <!-- Prévia do produto: um item como o convidado vê (estática) -->
+    <div class="preview" role="img" aria-label="Prévia de um item da lista">
+      <div class="preview-head" aria-hidden="true">
+        <span class="preview-list">Chá da Ana e do Lucas</span>
+        <app-live-indicator state="connected" />
+      </div>
+      <nz-card class="preview-card" [nzBordered]="false" aria-hidden="true">
+        <div class="preview-item">
+          <nz-avatar nzShape="square" [nzSize]="64" nzIcon="picture" class="preview-thumb" />
+          <div class="preview-info">
+            <h2>Jogo de copos</h2>
+            <p>Seis copos de vidro, 300 ml</p>
+          </div>
+        </div>
+        <div class="preview-progress">
+          <div class="preview-count"><span>2 de 3 já escolhido(s)</span><span class="remaining">falta 1</span></div>
+          <nz-progress [nzPercent]="66" [nzShowInfo]="false" [nzStrokeWidth]="6" />
+        </div>
+        <div class="preview-chips">
+          <nz-tag class="chip chip-own"><nz-avatar [nzSize]="24" nzText="M" class="chip-avatar" />Maria (2)</nz-tag>
+          <nz-tag class="chip chip-new"><nz-avatar [nzSize]="24" nzText="J" class="chip-avatar" />João (1)</nz-tag>
+        </div>
+        <button nz-button nzType="primary" nzBlock type="button" [tabIndex]="-1" class="preview-cta">
+          <nz-icon nzType="plus" aria-hidden="true" />Vou levar
+        </button>
+      </nz-card>
+    </div>
+  </section>
+
+  <section class="how" aria-labelledby="how-title">
+    <div class="how-head">
+      <h2 id="how-title">Como funciona</h2>
+      <p>Três passos, nenhum cadastro para quem vai levar.</p>
+    </div>
+    <ol nz-row [nzGutter]="[16, 16]" class="steps">
+      @for (step of steps; track step.title; let i = $index) {
+        <li nz-col nzXs="24" nzMd="8">
+          <nz-card class="step" [nzBordered]="false">
+            <div class="step-head">
+              <nz-avatar [nzSize]="32" [nzText]="'' + (i + 1)" class="step-number" />
+              <nz-icon [nzType]="step.icon" class="step-icon" aria-hidden="true" />
+            </div>
+            <h3>{{ step.title }}</h3>
+            <p>{{ step.text }}</p>
+          </nz-card>
+        </li>
+      }
+    </ol>
+  </section>
+</div>

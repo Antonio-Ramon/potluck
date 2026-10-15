@@ -1,9 +1,334 @@
+@import '../../../theme/tokens.less';
+
+@mobile: ~'(max-width: @{screen-sm-max})';
+
 .landing {
-  padding: 48px 0;
-  text-align: center;
+  display: flex;
+  flex-direction: column;
+  gap: 88px;
+  width: 100%;
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 72px 24px 56px;
+
+  @media @mobile {
+    gap: 48px;
+    padding: 40px 16px 24px;
+  }
+
+  h1,
+  h2,
+  h3,
+  p {
+    margin: 0;
+  }
+}
+
+// Hero lado a lado (variação 3a); no celular, centralizado em coluna
+.hero {
+  display: flex;
+  align-items: center;
+  gap: 48px;
+
+  @media @mobile {
+    flex-direction: column;
+    gap: 40px;
+    text-align: center;
+  }
+}
+
+.hero-text {
+  display: flex;
+  flex: 1 1 320px;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 16px;
+  max-width: 560px;
+
+  @media @mobile {
+    flex-basis: auto;
+    align-items: center;
+  }
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  margin: 0;
+  padding: 0 12px;
+  border-color: transparent;
+  border-radius: @pl-pill-radius;
+  font-weight: 500;
+}
+
+h1.title {
+  font-size: 44px;
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.5px;
+  text-wrap: balance;
+
+  @media @mobile {
+    font-size: 32px;
+  }
 }
 
 .lead {
+  max-width: 460px;
   font-size: 18px;
-  margin-bottom: 32px;
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+
+.cta {
+  display: flex;
+  flex-direction: column;
+  align-items: inherit;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.cta-button {
+  display: inline-flex;
+  align-items: center;
+  height: 48px;
+  padding: 0 24px;
+  font-size: 16px;
+
+  nz-icon {
+    font-size: 18px;
+  }
+
+  ::ng-deep .anticon + span {
+    margin-left: 10px;
+  }
+}
+
+.cta-hint {
+  font-size: 12px;
+  color: @text-color-secondary;
+}
+
+// Prévia do produto: o card do item como o convidado vê
+.preview {
+  display: flex;
+  flex: 1 1 320px;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+  max-width: 440px;
+  text-align: left;
+
+  @media @mobile {
+    flex-basis: auto;
+    max-width: 420px;
+  }
+}
+
+.preview-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 4px;
+}
+
+.preview-list {
+  font-size: 13px;
+  font-weight: 600;
+  color: @text-color-secondary;
+}
+
+.preview-card {
+  box-shadow: @pl-shadow-raised;
+
+  ::ng-deep .ant-card-body {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 16px;
+
+    &::before,
+    &::after {
+      display: none;
+    }
+  }
+}
+
+.preview-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+
+  h2 {
+    font-size: 16px;
+    font-weight: 600;
+  }
+
+  p {
+    font-size: 13px;
+    color: @text-color-secondary;
+  }
+}
+
+.preview-thumb {
+  flex: none;
+  border-radius: @border-radius-base;
+  background: @pl-placeholder;
+  color: @disabled-color;
+
+  ::ng-deep .anticon {
+    font-size: 20px;
+  }
+}
+
+.preview-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.preview-progress {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+
+  // Barra de 6 px sem a altura de linha do texto (que aqui não aparece)
+  nz-progress ::ng-deep {
+    .ant-progress {
+      display: block;
+      font-size: 0;
+      line-height: 0;
+    }
+
+    .ant-progress-outer {
+      display: block;
+    }
+  }
+}
+
+.preview-count {
+  display: flex;
+  justify-content: space-between;
+  font-size: 13px;
+  color: @text-color-secondary;
+}
+
+.remaining {
+  font-weight: 500;
+  color: @primary-color;
+}
+
+.preview-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+// Chip: tag arredondada com o avatar de quem escolheu
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 34px;
+  margin: 0;
+  padding: 0 10px 0 4px;
+  border-color: @border-color-base;
+  border-radius: @pl-pill-radius;
+  background: @background-color-base;
+
+  .chip-avatar {
+    background: @component-background;
+    color: @primary-color;
+    font-size: 11px;
+    font-weight: 600;
+  }
+}
+
+// Chip do próprio aparelho
+.chip-own {
+  border-color: @primary-3;
+  background: @primary-1;
+  color: @primary-color;
+}
+
+// Chip que acabou de chegar "ao vivo"
+.chip-new {
+  animation: pl-pop 400ms 600ms @pl-ease-pop both;
+}
+
+.preview-cta {
+  opacity: 0.95;
+  pointer-events: none;
+}
+
+// "Como funciona"
+.how {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.how-head {
+  text-align: center;
+
+  h2 {
+    font-size: 24px;
+    font-weight: 600;
+  }
+
+  p {
+    color: @text-color-secondary;
+  }
+}
+
+.steps {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.step {
+  height: 100%;
+  box-shadow: @card-shadow;
+
+  ::ng-deep .ant-card-body {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+
+    // O clearfix do card viraria item do flex e somaria espaço
+    &::before,
+    &::after {
+      display: none;
+    }
+  }
+
+  h3 {
+    font-size: 16px;
+    font-weight: 600;
+  }
+
+  p {
+    color: @text-color-secondary;
+    text-wrap: pretty;
+  }
+}
+
+.step-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.step-number {
+  background: @primary-color;
+  color: @text-color-inverse;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.step-icon {
+  font-size: 20px;
+  color: @primary-color;
 }

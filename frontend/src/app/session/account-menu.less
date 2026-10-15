@@ -1,0 +1,120 @@
+@import '../../theme/tokens.less';
+
+:host {
+  display: inline-flex;
+}
+
+.trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 40px;
+  padding: 0 4px;
+  border: 0;
+  border-radius: @pl-pill-radius;
+  background: none;
+  color: @text-color;
+  cursor: pointer;
+}
+
+.avatar {
+  background: @primary-1;
+  color: @primary-color;
+  font-weight: 600;
+}
+
+.caret {
+  font-size: 12px;
+}
+
+// O menu fica no overlay (fora do componente), por isso o ::ng-deep com a classe própria
+::ng-deep .account-menu.ant-dropdown-menu {
+  min-width: 220px;
+  padding: 4px;
+  border-radius: @border-radius-base;
+  box-shadow: @shadow-2;
+
+  .ant-dropdown-menu-item {
+    min-height: 40px;
+    padding: 0 12px;
+    border-radius: @border-radius-sm;
+  }
+
+  // O conteúdo do item vem dentro de .ant-menu-title-content
+  .ant-menu-title-content {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    gap: 10px;
+    min-height: 40px;
+
+    > a {
+      display: flex;
+      flex: 1;
+      align-items: center;
+      gap: 10px;
+      align-self: stretch;
+      color: inherit;
+    }
+  }
+
+  // Perigo no tom do protótipo: fundo de erro claro, texto em vermelho
+  .ant-dropdown-menu-item-danger:not(.ant-dropdown-menu-item-disabled):hover {
+    background: @error-color-deprecated-bg;
+    color: @error-color;
+  }
+
+  .ant-dropdown-menu-item.email {
+    min-height: 0;
+    margin-bottom: 4px;
+    padding: 8px 12px 6px;
+    border-bottom: 1px solid @border-color-split;
+    border-radius: 0;
+    font-size: 12px;
+    color: @text-color-secondary;
+    cursor: default;
+
+    .ant-menu-title-content {
+      min-height: 0;
+    }
+  }
+}
+
+.delete-account {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+
+  h2 {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 600;
+  }
+
+  p {
+    margin: 4px 0 0;
+    color: @text-color-secondary;
+    text-wrap: pretty;
+
+    strong {
+      color: @text-color;
+    }
+  }
+
+  label {
+    margin-top: 10px;
+    font-size: 13px;
+  }
+}
+
+.delete-account-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.delete-account-icon {
+  margin-top: 2px;
+  font-size: 22px;
+  color: @error-color;
+}

@@ -22,7 +22,7 @@ import { NzButtonModule } from 'ng-zorro-antd/button';
     </div>
   `,
   styles: `
-    @import 'ng-zorro-antd/style/themes/default.less';
+    @import '../../../theme/tokens.less';
 
     :host {
       display: block;

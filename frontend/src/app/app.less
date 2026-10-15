@@ -1,37 +1,81 @@
-// Só as variáveis do tema padrão do NG-ZORRO (não gera CSS), para as cores seguirem o tema
-@import 'ng-zorro-antd/style/themes/default.less';
+@import '../theme/tokens.less';
 
 .app {
   display: flex;
   flex-direction: column;
   min-height: 100vh;
+  background: @layout-body-background;
 }
 
+// Cabeçalho sticky de 56 px
 .app-header {
+  position: sticky;
+  top: 0;
+  z-index: 5;
   display: flex;
   align-items: center;
-  height: 64px;
-  padding: 0 16px;
+  justify-content: space-between;
+  height: @layout-header-height;
+  padding: @layout-header-padding;
   background: @component-background;
   border-bottom: 1px solid @border-color-split;
 }
 
 .brand {
-  font-size: 18px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 17px;
   font-weight: 600;
-  color: @primary-color;
+  color: @heading-color;
+
+  &:hover {
+    color: @heading-color;
+  }
 }
 
-// Mobile-first: coluna única centralizada
+.brand-mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: @border-radius-base;
+  background: @primary-color;
+  color: @text-color-inverse;
+  font-size: 16px;
+}
+
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.sign-in {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 0 8px;
+  color: @text-color-secondary;
+
+  &:hover {
+    color: @primary-color;
+  }
+}
+
+// Cada página define a própria largura (inicial 1100 px, privacidade 720 px...)
 .app-content {
+  display: flex;
+  flex-direction: column;
   flex: 1;
   width: 100%;
-  max-width: 672px;
-  margin: 0 auto;
-  padding: 24px 16px;
 }
 
 .app-footer {
   padding: 24px 16px;
   text-align: center;
+  font-size: 13px;
+  color: @text-color-secondary;
 }

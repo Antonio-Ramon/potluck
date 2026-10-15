@@ -15,7 +15,7 @@ import { apiErrorMessage } from '../../api-error';
 import { HostListService, HostListSummary } from '../../host/host-list.service';
 import { SessionService } from '../../session/session.service';
 
-// "Minhas listas": as Lists do Host, criar uma nova, sair e excluir a conta
+// "Minhas listas": as Lists do Host e criar uma nova. Sair e excluir a conta ficam no menu da conta (cabeçalho).
 @Component({
   selector: 'app-my-lists-page',
   imports: [
@@ -59,13 +59,6 @@ export class MyListsPage {
   protected readonly saving = signal(false);
   protected newTitle = '';
 
-  // "Excluir minha conta": o OK só libera com o e-mail da conta digitado
-  protected readonly deleting = signal(false);
-  protected readonly removingAccount = signal(false);
-  protected readonly confirmEmail = signal('');
-  protected readonly emailConfirmed = computed(
-    () => this.confirmEmail().trim().toLowerCase() === this.host()?.email.toLowerCase(),
-  );
 
   constructor() {
     void this.reload();
@@ -98,35 +91,6 @@ export class MyListsPage {
       this.message.error(apiErrorMessage(error));
     } finally {
       this.saving.set(false);
-    }
-  }
-
-  protected async logout() {
-    try {
-      await this.session.logout();
-      await this.router.navigateByUrl('/');
-    } catch (error) {
-      this.message.error(apiErrorMessage(error));
-    }
-  }
-
-  protected openDeleteAccount() {
-    this.confirmEmail.set('');
-    this.deleting.set(true);
-  }
-
-  protected async deleteAccount() {
-    if (!this.emailConfirmed()) return;
-    this.removingAccount.set(true);
-    try {
-      await this.session.deleteAccount(this.confirmEmail().trim());
-      this.deleting.set(false);
-      this.message.success('Sua conta e todas as suas listas foram excluídas.');
-      await this.router.navigateByUrl('/');
-    } catch (error) {
-      this.message.error(apiErrorMessage(error));
-    } finally {
-      this.removingAccount.set(false);
     }
   }
 }

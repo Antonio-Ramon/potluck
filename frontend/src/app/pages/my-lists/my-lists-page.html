@@ -44,10 +44,6 @@
 
 <ng-template #closedTag><nz-tag>Encerrada</nz-tag></ng-template>
 
-<div class="account">
-  <button nz-button nzType="link" (click)="logout()">Sair</button>
-  <button nz-button nzType="link" nzDanger (click)="openDeleteAccount()">Excluir minha conta</button>
-</div>
 
 <nz-modal
   [(nzVisible)]="creating"
@@ -73,30 +69,3 @@
   </ng-container>
 </nz-modal>
 
-<nz-modal
-  [(nzVisible)]="deleting"
-  nzTitle="Excluir minha conta"
-  nzOkText="Excluir tudo"
-  nzCancelText="Cancelar"
-  nzOkDanger
-  [nzOkDisabled]="!emailConfirmed()"
-  [nzOkLoading]="removingAccount()"
-  (nzOnOk)="deleteAccount()"
-  (nzOnCancel)="deleting.set(false)"
->
-  <ng-container *nzModalContent>
-    <p>
-      Isso apaga a sua conta, <strong>todas as suas listas</strong>, as escolhas dos convidados e as imagens.
-      Não tem volta.
-    </p>
-    <label for="confirm-email">Para confirmar, digite o e-mail da sua conta ({{ host()?.email }}):</label>
-    <input
-      id="confirm-email"
-      nz-input
-      type="email"
-      autocomplete="off"
-      [ngModel]="confirmEmail()"
-      (ngModelChange)="confirmEmail.set($event)"
-    />
-  </ng-container>
-</nz-modal>

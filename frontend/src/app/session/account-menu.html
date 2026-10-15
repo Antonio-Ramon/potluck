@@ -1,0 +1,72 @@
+<button
+  type="button"
+  class="trigger"
+  aria-label="Menu da conta"
+  aria-haspopup="menu"
+  nz-dropdown
+  nzTrigger="click"
+  nzPlacement="bottomRight"
+  [nzDropdownMenu]="menu"
+>
+  <nz-avatar class="avatar" [nzSize]="32" [nzText]="initial()" />
+  <nz-icon nzType="down" class="caret" aria-hidden="true" />
+</button>
+
+<nz-dropdown-menu #menu="nzDropdownMenu">
+  <ul nz-menu class="account-menu">
+    <li nz-menu-item nzDisabled class="email">{{ host().email }}</li>
+    <li nz-menu-item>
+      <a routerLink="/minhas-listas"><nz-icon nzType="unordered-list" aria-hidden="true" />Minhas listas</a>
+    </li>
+    <li nz-menu-item tabindex="0" (click)="logout()" (keydown.enter)="logout()">
+      <nz-icon nzType="logout" aria-hidden="true" />Sair
+    </li>
+    <li nz-menu-item nzDanger tabindex="0" (click)="openDeleteAccount()" (keydown.enter)="openDeleteAccount()">
+      <nz-icon nzType="user-delete" aria-hidden="true" />Excluir minha conta
+    </li>
+  </ul>
+</nz-dropdown-menu>
+
+<nz-modal
+  [nzVisible]="deleting()"
+  [nzClosable]="false"
+  [nzMaskClosable]="!removingAccount()"
+  [nzKeyboard]="!removingAccount()"
+  nzOkText="Excluir tudo"
+  nzCancelText="Cancelar"
+  nzOkDanger
+  [nzWidth]="460"
+  [nzOkDisabled]="!emailConfirmed()"
+  [nzOkLoading]="removingAccount()"
+  [nzCancelDisabled]="removingAccount()"
+  (nzOnOk)="deleteAccount()"
+  (nzOnCancel)="closeDeleteAccount()"
+>
+  <ng-container *nzModalContent>
+    <div class="delete-account" role="group" aria-labelledby="delete-account-title">
+      <div class="delete-account-head">
+        <nz-icon nzType="exclamation-circle" class="delete-account-icon" aria-hidden="true" />
+        <div>
+          <h2 id="delete-account-title">Excluir minha conta</h2>
+          <p>
+            Isso apaga a sua conta, <strong>todas as suas listas</strong>, as escolhas dos convidados e as imagens.
+            Não tem volta.
+          </p>
+        </div>
+      </div>
+      <label for="confirm-email">
+        Para confirmar, digite o e-mail da sua conta: <strong>{{ host().email }}</strong>
+      </label>
+      <input
+        id="confirm-email"
+        nz-input
+        type="email"
+        autocomplete="off"
+        [disabled]="removingAccount()"
+        [ngModel]="confirmEmail()"
+        (ngModelChange)="confirmEmail.set($event)"
+        (keydown.enter)="deleteAccount()"
+      />
+    </div>
+  </ng-container>
+</nz-modal>

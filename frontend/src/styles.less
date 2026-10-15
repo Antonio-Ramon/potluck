@@ -1,15 +1,122 @@
 // NG-ZORRO (ADR 0005): a base e só os componentes usados, um a um, para o CSS levar só o necessário.
 // Ao usar um componente novo, acrescente o `entry.less` dele aqui.
-// Tema padrão do NG-ZORRO, sem trocar cores
 @root-entry-name: default;
 @import 'ng-zorro-antd/style/entry.less';
 @import 'ng-zorro-antd/alert/style/entry.less';
+@import 'ng-zorro-antd/avatar/style/entry.less';
+@import 'ng-zorro-antd/badge/style/entry.less';
 @import 'ng-zorro-antd/button/style/entry.less';
 @import 'ng-zorro-antd/card/style/entry.less';
+@import 'ng-zorro-antd/dropdown/style/entry.less';
 @import 'ng-zorro-antd/empty/style/entry.less';
+@import 'ng-zorro-antd/grid/style/entry.less';
+@import 'ng-zorro-antd/icon/style/entry.less';
 @import 'ng-zorro-antd/input/style/entry.less';
+@import 'ng-zorro-antd/menu/style/entry.less';
 @import 'ng-zorro-antd/message/style/entry.less';
 @import 'ng-zorro-antd/modal/style/entry.less';
 @import 'ng-zorro-antd/progress/style/entry.less';
 @import 'ng-zorro-antd/tag/style/entry.less';
 @import 'ng-zorro-antd/typography/style/entry.less';
+
+// Tokens do Potluck por último: no Less vale a última definição, então eles valem para todos os componentes acima
+@import './theme/tokens.less';
+
+body {
+  -webkit-font-smoothing: antialiased;
+}
+
+// Foco visível só para teclado (seção 5 da documentação)
+a,
+button,
+input,
+textarea,
+[tabindex] {
+  &:focus-visible {
+    outline: 2px solid @primary-color;
+    outline-offset: 2px;
+  }
+}
+
+// Modal com o raio dos tokens (o NG-ZORRO usa @border-radius-base no conteúdo)
+.ant-modal-content {
+  border-radius: @modal-border-radius;
+}
+
+// Animações compartilhadas (seção 4 da documentação). Aplique pela classe no elemento.
+// Chip novo ou aumentado: escala 0,6 → 1,06 → 1 com fade
+@keyframes pl-pop {
+  0% {
+    transform: scale(0.6);
+    opacity: 0;
+  }
+  70% {
+    transform: scale(1.06);
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+// Formulário inline abrindo: sobe 24 px com fade
+@keyframes pl-slide-up {
+  from {
+    transform: translateY(24px);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+
+// Realce "mudou ao vivo": fundo primário claro até sumir
+@keyframes pl-flash {
+  from {
+    background-color: @primary-1;
+  }
+  to {
+    background-color: transparent;
+  }
+}
+
+// Ponto "ao vivo": anel verde que cresce e some
+@keyframes pl-pulse {
+  0% {
+    box-shadow: 0 0 0 0 @success-color-deprecated-border;
+  }
+  70% {
+    box-shadow: 0 0 0 6px transparent;
+  }
+  100% {
+    box-shadow: 0 0 0 0 transparent;
+  }
+}
+
+.pl-pop {
+  animation: pl-pop 350ms @pl-ease-pop both;
+}
+
+.pl-slide-up {
+  animation: pl-slide-up 200ms ease-out both;
+}
+
+.pl-flash {
+  animation: pl-flash 1600ms ease-out;
+}
+
+.pl-pulse {
+  animation: pl-pulse 2s ease-out infinite;
+}
+
+// Quem pede menos movimento não vê animações nem transições
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
