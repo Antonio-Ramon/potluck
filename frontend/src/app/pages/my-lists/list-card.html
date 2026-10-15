@@ -1,0 +1,39 @@
+<a class="list-link" [routerLink]="['/minhas-listas', list().id]" [attr.aria-label]="list().title">
+  <nz-card class="list-card" nzHoverable [nzBordered]="false" [nzCover]="cover">
+    <div>
+      <h2 class="list-title">{{ list().title }}</h2>
+      <div class="list-date"><nz-icon nzType="calendar" aria-hidden="true" />{{ date() }}</div>
+    </div>
+    <div class="list-progress">
+      <div class="list-numbers">
+        <span>{{ progressLabel() }}</span>
+        <span class="guests"><nz-icon nzType="team" aria-hidden="true" />{{ guestsLabel() }}</span>
+      </div>
+      <!-- Com 100%, o próprio nz-progress passa para o status de sucesso (barra verde) -->
+      <nz-progress
+        nzSize="small"
+        [nzStrokeWidth]="6"
+        [nzPercent]="percent()"
+        [nzShowInfo]="false"
+        role="progressbar"
+        aria-valuemin="0"
+        aria-valuemax="100"
+        [attr.aria-valuenow]="percent()"
+        [attr.aria-label]="progressLabel()"
+      />
+    </div>
+  </nz-card>
+</a>
+
+<ng-template #cover>
+  <div class="cover" [class.cover-closed]="list().closed">
+    @if (list().coverUrl; as coverUrl) {
+      <img nz-image class="cover-image" [nzSrc]="coverUrl" nzDisablePreview alt="" loading="lazy" />
+    } @else {
+      <div class="cover-placeholder"><nz-icon nzType="gift" aria-hidden="true" /></div>
+    }
+    @if (list().closed) {
+      <nz-tag class="closed-tag"><nz-icon nzType="lock" aria-hidden="true" />Encerrada</nz-tag>
+    }
+  </div>
+</ng-template>

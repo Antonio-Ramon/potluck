@@ -134,6 +134,7 @@ export function hostRouter(
     ...toResponse(list),
     itemCount: list.itemCount,
     completeItemCount: list.completeItemCount,
+    guestCount: list.guestCount,
   });
 
   const toItemResponse = (item: Item) => ({

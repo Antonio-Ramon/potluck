@@ -424,4 +424,22 @@ describe('GET /api/lists conta os Items Complete', () => {
       ['Chá da Ana', 3, 2],
     ]);
   });
+
+  it('guestCount conta os Guests distintos da List pelo Guest name', async () => {
+    const { host, list, guest } = await setup();
+    const copos = await createItem(host, list.id, { name: 'Copos', needed: 5 });
+    const pratos = await createItem(host, list.id, { name: 'Pratos', needed: 5 });
+    const other = (await host.post('/api/lists').set(ORIGIN).send({ title: 'Outra' })).body as CreatedList;
+
+    await claim(guest, list.shareCode, copos.id, { guestName: 'José', quantity: 1 });
+    // Mesmo Guest name (maiúsculas, acento e espaços) em outro Item conta uma vez só
+    await claim(guest, list.shareCode, pratos.id, { guestName: '  jose ', quantity: 1 });
+    await claim(guest, list.shareCode, pratos.id, { guestName: 'Maria', quantity: 2 });
+
+    const res = await host.get('/api/lists');
+    expect(res.body.map((l: { id: string; guestCount: number }) => [l.id, l.guestCount])).toEqual([
+      [other.id, 0],
+      [list.id, 2],
+    ]);
+  });
 });

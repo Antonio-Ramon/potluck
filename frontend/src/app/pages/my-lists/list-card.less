@@ -1,0 +1,156 @@
+@import '../../../theme/tokens.less';
+
+:host {
+  display: block;
+  height: 100%;
+}
+
+// Card da List: link no card inteiro, capa 16:9 e rodapé com o progresso
+.list-link {
+  display: block;
+  height: 100%;
+  color: @text-color;
+  border-radius: @card-radius;
+
+  &:hover {
+    color: @text-color;
+  }
+}
+
+.list-card {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow: hidden;
+  border: 1px solid transparent;
+  border-radius: @card-radius;
+  box-shadow: @card-shadow;
+  transition:
+    transform 0.2s @pl-ease-in-out,
+    box-shadow 0.2s;
+
+  &.ant-card-hoverable:hover {
+    border-color: transparent;
+    box-shadow: @pl-shadow-hover;
+    transform: translateY(-2px);
+  }
+
+  ::ng-deep {
+    .ant-card-cover {
+      margin: 0;
+    }
+
+    .ant-card-body {
+      display: flex;
+      flex: 1;
+      flex-direction: column;
+      gap: 10px;
+      padding: 16px;
+
+      // O clearfix do card viraria espaço extra no flex com gap
+      &::before,
+      &::after {
+        display: none;
+      }
+    }
+  }
+}
+
+.cover {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  background: @background-color-base;
+}
+
+// Lista encerrada: capa meio desbotada
+.cover-closed {
+  filter: grayscale(0.6);
+}
+
+.cover-image {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.cover-placeholder {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: @primary-1;
+  color: @primary-color;
+  font-size: 36px;
+}
+
+nz-tag.closed-tag {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 24px;
+  margin: 0;
+  padding: 0 8px;
+  font-size: 12px;
+  line-height: 22px;
+  color: @text-color-secondary;
+  background: @component-background;
+  border-color: @border-color-base;
+  pointer-events: none;
+}
+
+.list-title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.35;
+  color: @heading-color;
+  overflow-wrap: anywhere;
+}
+
+.list-date {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 2px;
+  font-size: 13px;
+  color: @text-color-secondary;
+}
+
+.list-progress {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: auto;
+
+  // Só a barra de 6 px, sem a altura de linha do texto (que o nzShowInfo=false esconde)
+  nz-progress ::ng-deep {
+    .ant-progress,
+    .ant-progress-outer,
+    .ant-progress-inner {
+      display: block;
+      line-height: 0;
+    }
+  }
+}
+
+.list-numbers {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+  color: @text-color-secondary;
+}
+
+.guests {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+}

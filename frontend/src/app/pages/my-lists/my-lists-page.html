@@ -1,71 +1,137 @@
-<div class="heading">
-  <div>
-    <h1 nz-typography>Minhas listas</h1>
-    @if (host()?.name; as name) {
-      <p nz-typography nzType="secondary">Olá, {{ name }}</p>
-    }
+<div class="page">
+  <div class="heading">
+    <div>
+      @if (firstName(); as name) {
+        <p nz-typography nzType="secondary" class="greeting">Olá, {{ name }}</p>
+      }
+      <h1 nz-typography class="title">Minhas listas</h1>
+    </div>
+    <div class="actions">
+      @if (lists(); as lists) {
+        <span class="count">{{ lists.length }} de {{ maxLists() }} listas</span>
+      }
+      <!-- O botão desabilitado não recebe o mouse: o tooltip fica no span em volta -->
+      <span
+        class="new-list-wrap"
+        nz-tooltip
+        nzTooltipPlacement="bottomRight"
+        nzTooltipOverlayClassName="pl-limit-tooltip"
+        [nzTooltipTitle]="atLimit() ? limitMessage() : null"
+      >
+        <button
+          nz-button
+          nzType="primary"
+          type="button"
+          [disabled]="atLimit() || lists() === null"
+          (click)="openCreate()"
+        >
+          <nz-icon nzType="plus" aria-hidden="true" />Nova lista
+        </button>
+      </span>
+    </div>
   </div>
-  <button nz-button nzType="primary" class="new-list" [disabled]="atLimit() || lists() === null" (click)="openCreate()">
-    Nova lista
-  </button>
+
+  @if (atLimit()) {
+    <nz-alert class="limit" nzType="warning" nzShowIcon [nzIcon]="limitIcon" [nzMessage]="limitMessage()" />
+    <!-- Ícone outline, como no protótipo (sem descrição, o nz-alert usaria o preenchido) -->
+    <ng-template #limitIcon><nz-icon nzType="exclamation-circle" aria-hidden="true" /></ng-template>
+  }
+
+  @if (loadError()) {
+    <nz-result
+      class="load-error"
+      nzStatus="error"
+      nzTitle="Não deu para carregar suas listas"
+      nzSubTitle="Verifique sua conexão e tente de novo."
+    >
+      <!-- Ícone outline, como no protótipo (o padrão do nz-result é o preenchido) -->
+      <nz-icon nz-result-icon nzType="close-circle" aria-hidden="true" />
+      <div nz-result-extra>
+        <button nz-button nzType="primary" type="button" (click)="reload()">
+          <nz-icon nzType="reload" aria-hidden="true" />Tentar de novo
+        </button>
+      </div>
+    </nz-result>
+  } @else if (lists(); as lists) {
+    @if (lists.length) {
+      <div nz-row [nzGutter]="[20, 20]">
+        @for (list of lists; track list.id) {
+          <div nz-col nzXs="24" nzMd="12" nzLg="8">
+            <app-list-card [list]="list" />
+          </div>
+        }
+      </div>
+    } @else {
+      <div class="empty">
+        <nz-empty [nzNotFoundImage]="emptyImage" [nzNotFoundContent]="emptyText" [nzNotFoundFooter]="emptyFooter" />
+        <ng-template #emptyImage>
+          <span class="empty-image"><nz-icon nzType="gift" aria-hidden="true" /></span>
+        </ng-template>
+        <ng-template #emptyText>Você ainda não tem listas. Crie a primeira em “Nova lista”.</ng-template>
+        <ng-template #emptyFooter>
+          <button nz-button nzType="primary" type="button" (click)="openCreate()">
+            <nz-icon nzType="plus" aria-hidden="true" />Nova lista
+          </button>
+        </ng-template>
+      </div>
+    }
+  } @else {
+    <!-- Carregando: a mesma grade, com cards do mesmo formato -->
+    <div nz-row [nzGutter]="[20, 20]" class="loading" aria-busy="true" aria-label="Carregando suas listas">
+      @for (skeleton of skeletonCards; track $index) {
+        <div nz-col nzXs="24" nzMd="12" nzLg="8">
+          <div class="skeleton-card">
+            <nz-skeleton-element class="skeleton-cover" nzType="image" [nzActive]="true" />
+            <nz-skeleton
+              class="skeleton-body"
+              [nzActive]="true"
+              [nzTitle]="{ width: skeleton.title }"
+              [nzParagraph]="{ rows: 2, width: [skeleton.date, '100%'] }"
+            />
+          </div>
+        </div>
+      }
+    </div>
+  }
 </div>
 
-@if (atLimit()) {
-  <nz-alert class="limit" nzType="warning" nzShowIcon [nzMessage]="limitMessage()" />
-}
-
-@if (loadError(); as error) {
-  <nz-alert nzType="error" nzShowIcon [nzMessage]="error" [nzDescription]="retry" />
-  <ng-template #retry>
-    <button nz-button nzSize="small" (click)="reload()">Tentar de novo</button>
-  </ng-template>
-} @else if (lists(); as lists) {
-  @for (list of lists; track list.id) {
-    <a class="list-link" [routerLink]="['/minhas-listas', list.id]">
-      <nz-card nzHoverable [nzTitle]="list.title" [nzExtra]="list.closed ? closedTag : undefined">
-        <p class="event-at">
-          @if (list.eventAt) {
-            {{ list.eventAt | date: "EEEE, d 'de' MMMM 'às' HH:mm" }}
-          } @else {
-            <span nz-typography nzType="secondary">Sem data definida</span>
-          }
-        </p>
-        <p class="progress">{{ list.completeItemCount }} de {{ list.itemCount }} itens completos</p>
-      </nz-card>
-    </a>
-  } @empty {
-    <nz-empty [nzNotFoundContent]="emptyText">
-      <ng-template #emptyText>Você ainda não tem listas. Crie a primeira em “Nova lista”.</ng-template>
-    </nz-empty>
-  }
-} @else {
-  <nz-card [nzLoading]="true" />
-}
-
-<ng-template #closedTag><nz-tag>Encerrada</nz-tag></ng-template>
-
-
 <nz-modal
-  [(nzVisible)]="creating"
+  [nzVisible]="creating()"
   nzTitle="Nova lista"
   nzOkText="Criar"
   nzCancelText="Cancelar"
-  [nzOkDisabled]="!newTitle.trim()"
+  nzCentered
+  nzClassName="pl-modal"
+  nzWrapClassName="pl-modal-wrap"
+  [nzWidth]="440"
+  [nzClosable]="false"
+  [nzMaskClosable]="!saving()"
+  [nzKeyboard]="!saving()"
+  [nzOkDisabled]="!titleFilled()"
   [nzOkLoading]="saving()"
+  [nzCancelDisabled]="saving()"
   (nzOnOk)="create()"
-  (nzOnCancel)="creating.set(false)"
+  (nzOnCancel)="closeCreate()"
 >
   <ng-container *nzModalContent>
-    <label for="new-list-title">Título</label>
-    <input
-      id="new-list-title"
-      nz-input
-      maxlength="120"
-      placeholder="Ex.: Chá de casa nova da Ana"
-      [(ngModel)]="newTitle"
-      (keydown.enter)="create()"
-    />
-    <p nz-typography nzType="secondary" class="hint">Data, local, mensagem e itens você preenche depois.</p>
+    <!-- Enter no campo envia o formulário -->
+    <form nz-form nzLayout="vertical" class="new-list-form" (ngSubmit)="create()">
+      <nz-form-item>
+        <nz-form-label nzFor="new-list-title" nzRequired>Título</nz-form-label>
+        <nz-form-control nzExtra="Data, local, mensagem, capa e itens você preenche depois.">
+          <input
+            id="new-list-title"
+            name="title"
+            nz-input
+            maxlength="120"
+            placeholder="Ex.: Chá de casa nova da Ana"
+            cdkFocusInitial
+            [disabled]="saving()"
+            [ngModel]="newTitle()"
+            (ngModelChange)="newTitle.set($event)"
+          />
+        </nz-form-control>
+      </nz-form-item>
+    </form>
   </ng-container>
 </nz-modal>
-

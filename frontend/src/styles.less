@@ -9,6 +9,7 @@
 @import 'ng-zorro-antd/card/style/entry.less';
 @import 'ng-zorro-antd/dropdown/style/entry.less';
 @import 'ng-zorro-antd/empty/style/entry.less';
+@import 'ng-zorro-antd/form/style/entry.less';
 @import 'ng-zorro-antd/grid/style/entry.less';
 @import 'ng-zorro-antd/icon/style/entry.less';
 @import 'ng-zorro-antd/input/style/entry.less';
@@ -16,7 +17,10 @@
 @import 'ng-zorro-antd/message/style/entry.less';
 @import 'ng-zorro-antd/modal/style/entry.less';
 @import 'ng-zorro-antd/progress/style/entry.less';
+@import 'ng-zorro-antd/result/style/entry.less';
+@import 'ng-zorro-antd/skeleton/style/entry.less';
 @import 'ng-zorro-antd/tag/style/entry.less';
+@import 'ng-zorro-antd/tooltip/style/entry.less';
 @import 'ng-zorro-antd/typography/style/entry.less';
 
 // Tokens do Potluck por último: no Less vale a última definição, então eles valem para todos os componentes acima
@@ -41,6 +45,48 @@ textarea,
 // Modal com o raio dos tokens (o NG-ZORRO usa @border-radius-base no conteúdo)
 .ant-modal-content {
   border-radius: @modal-border-radius;
+}
+
+// Modal do protótipo (nzClassName="pl-modal"): sem divisórias, 24 px de respiro e título 16/600
+.pl-modal {
+  .ant-modal-header {
+    padding: 24px 24px 0;
+    border-bottom: 0;
+    border-radius: @modal-border-radius @modal-border-radius 0 0;
+  }
+
+  .ant-modal-title {
+    font-size: 16px;
+    font-weight: 600;
+  }
+
+  .ant-modal-body {
+    padding: 24px 24px 0;
+  }
+
+  .ant-modal-header + .ant-modal-body {
+    padding-top: 12px;
+  }
+
+  .ant-modal-footer {
+    padding: 20px 24px 24px;
+    border-top: 0;
+  }
+}
+
+// No celular o modal vem de baixo (nzWrapClassName="pl-modal-wrap"), com 16 px de margem
+@media (max-width: @screen-sm-max) {
+  .pl-modal-wrap .ant-modal {
+    position: absolute;
+    top: auto;
+    right: 16px;
+    bottom: 16px;
+    left: 16px;
+    width: auto !important; // o nzWidth vem em style inline
+    max-width: none;
+    margin: 0;
+    padding-bottom: 0;
+  }
 }
 
 // Animações compartilhadas (seção 4 da documentação). Aplique pela classe no elemento.

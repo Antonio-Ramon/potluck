@@ -103,10 +103,12 @@ export interface List extends NewList {
   createdAt: Date;
 }
 
-// List com a contagem de "X de Y Items completos" de "Minhas listas"
+// List com a contagem de "X de Y Items completos" e de Guests de "Minhas listas"
 export interface ListSummary extends List {
   itemCount: number;
   completeItemCount: number;
+  // Guests distintos (por Guest name) com Claim em algum Item da List
+  guestCount: number;
 }
 
 // Campos que o Host edita no Item

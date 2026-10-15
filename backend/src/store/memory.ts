@@ -105,7 +105,9 @@ export function createMemoryStore(): Store {
           const listItems = sortedItems(l.id);
           // Complete: Remaining = 0
           const completeItemCount = listItems.filter((i) => claimedOf(i.id) >= i.needed).length;
-          return { ...copyList(l), itemCount: listItems.length, completeItemCount };
+          // Guests: Guest names distintos (pela chave do chip) entre os Claims da List
+          const guestKeys = new Set(listItems.flatMap((i) => claimsOf(i.id).map((c) => c.guestNameKey)));
+          return { ...copyList(l), itemCount: listItems.length, completeItemCount, guestCount: guestKeys.size };
         });
     },
 

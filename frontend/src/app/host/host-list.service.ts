@@ -24,10 +24,12 @@ export interface HostList {
   createdAt: string;
 }
 
-// List em "Minhas listas", com a contagem de "X de Y itens completos"
+// List em "Minhas listas", com a contagem de "X de Y itens completos" e de Guests
 export interface HostListSummary extends HostList {
   itemCount: number;
   completeItemCount: number;
+  // Guests distintos (por Guest name) com Claim na List
+  guestCount: number;
 }
 
 // Campos que o Host edita na List; null apaga um campo opcional

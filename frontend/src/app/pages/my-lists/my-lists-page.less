@@ -1,39 +1,250 @@
-// Coluna única centralizada (largura de antes do redesign desta tela)
+@import '../../../theme/tokens.less';
+
+@mobile: ~'(max-width: @{screen-sm-max})';
+
 :host {
   display: block;
   width: 100%;
-  max-width: 672px;
-  margin: 0 auto;
-  padding: 24px 16px;
 }
 
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  width: 100%;
+  max-width: 1248px; // 1200 px de conteúdo + 2 × 24 px de respiro
+  margin: 0 auto;
+  padding: 32px 24px 40px;
+
+  @media @mobile {
+    padding: 20px 16px 24px;
+  }
+}
+
+// Saudação + título à esquerda; contagem e "Nova lista" à direita
 .heading {
   display: flex;
   flex-wrap: wrap;
-  gap: 12px;
-  align-items: flex-start;
+  align-items: flex-end;
   justify-content: space-between;
-  margin-bottom: 16px;
+  gap: 16px;
 }
 
-.limit {
-  margin-bottom: 16px;
+.greeting {
+  margin: 0;
 }
 
-.list-link {
+h1.title {
+  margin: 0;
+  font-size: @heading-1-size;
+  font-weight: 600;
+  line-height: 1.2;
+
+  @media @mobile {
+    font-size: 24px;
+  }
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.count {
+  font-size: 13px;
+  color: @text-color-secondary;
+}
+
+.new-list-wrap {
+  display: inline-flex;
+}
+
+// O alerta tem o ícone alinhado com a primeira linha
+.limit ::ng-deep .ant-alert {
+  align-items: flex-start;
+  padding: 12px 16px;
+
+  .ant-alert-icon {
+    margin-top: 3px;
+    margin-right: 10px;
+  }
+}
+
+// Vazio: cartão com o círculo do presente, o texto e o botão
+.empty {
+  padding: 56px 24px;
+  background: @component-background;
+  border-radius: @card-radius;
+  box-shadow: @card-shadow;
+
+  ::ng-deep {
+    .ant-empty {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      margin: 0;
+    }
+
+    .ant-empty-image {
+      height: auto;
+      margin: 0;
+    }
+
+    .ant-empty-description {
+      max-width: 360px;
+      margin: 8px 0 0; // é um <p>: sem a margem de baixo do parágrafo
+      color: @text-color-secondary;
+      text-wrap: pretty;
+    }
+
+    .ant-empty-footer {
+      margin-top: 8px;
+    }
+  }
+}
+
+.empty-image {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 80px;
+  height: 80px;
+  border-radius: 50%;
+  background: @primary-1;
+  color: @primary-color;
+  font-size: 36px;
+}
+
+// Erro: ícone 56 px (outline, como no protótipo), título 18/600
+nz-result.load-error {
+  padding: 64px 24px;
+}
+
+.load-error ::ng-deep {
+  .ant-result-icon {
+    margin-bottom: 16px;
+
+    > .anticon {
+      font-size: 56px;
+    }
+  }
+
+  .ant-result-title {
+    font-size: 18px;
+    font-weight: 600;
+    line-height: @line-height-base;
+  }
+
+  .ant-result-subtitle {
+    margin-top: 8px;
+    font-size: @font-size-base;
+  }
+
+  .ant-result-extra {
+    margin-top: 24px;
+  }
+}
+
+// Carregando: mesmo formato do card (capa 16:9, título, data e barra)
+.skeleton-card {
+  height: 100%;
+  overflow: hidden;
+  background: @component-background;
+  border-radius: @card-radius;
+  box-shadow: @card-shadow;
+}
+
+nz-skeleton-element.skeleton-cover {
   display: block;
-  margin-bottom: 16px;
+  width: 100%;
+
+  ::ng-deep {
+    .ant-skeleton-element,
+    .ant-skeleton-image {
+      display: block;
+      width: 100%;
+    }
+
+    .ant-skeleton-image {
+      height: auto;
+      aspect-ratio: 16 / 9;
+      border-radius: 0;
+    }
+
+    .ant-skeleton-image-svg {
+      display: none;
+    }
+  }
 }
 
-.event-at::first-letter {
-  text-transform: uppercase;
+// O nz-skeleton é display: table; com display: block o conteúdo (table-cell) ficaria com largura 0
+nz-skeleton.skeleton-body {
+  width: 100%;
+  padding: 16px;
+
+  ::ng-deep {
+    .ant-skeleton-content {
+      .ant-skeleton-title {
+        height: 18px;
+        margin: 0;
+        border-radius: @border-radius-sm;
+      }
+
+      .ant-skeleton-title + .ant-skeleton-paragraph {
+        margin-top: 10px;
+      }
+
+      .ant-skeleton-paragraph {
+        margin-bottom: 0; // é um <ul>
+      }
+
+      .ant-skeleton-paragraph > li {
+        height: 12px;
+        border-radius: @border-radius-sm;
+
+        + li {
+          height: 6px;
+          margin-top: 10px;
+          border-radius: @pl-pill-radius;
+        }
+      }
+    }
+  }
 }
 
-.progress {
-  margin-bottom: 0;
+// Modal "Nova lista": o asterisco vem depois do rótulo, como no protótipo
+.new-list-form ::ng-deep {
+  .ant-form-item {
+    margin-bottom: 0;
+  }
+
+  .ant-form-item-label {
+    padding-bottom: 6px;
+
+    > label {
+      font-weight: 500;
+    }
+
+    > label.ant-form-item-required:not(.ant-form-item-required-mark-optional)::before {
+      order: 1;
+      margin: 0 0 0 4px;
+    }
+  }
+
+  .ant-form-item-extra {
+    margin-top: 12px;
+    font-size: 13px;
+  }
 }
 
+// Tooltip do limite (fica no overlay, fora do componente): 12 px, até 260 px de largura
+::ng-deep .pl-limit-tooltip {
+  max-width: 260px;
 
-.hint {
-  margin: 8px 0 0;
+  .ant-tooltip-inner {
+    font-size: 12px;
+    line-height: 1.4;
+  }
 }

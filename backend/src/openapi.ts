@@ -157,12 +157,13 @@ export const openApiDocument: OpenAPIV3.Document = {
           { $ref: '#/components/schemas/List' },
           {
             type: 'object',
-            description: 'Contagem de "X de Y Items completos"',
+            description: 'Contagem de "X de Y Items completos" e de Guests',
             properties: {
               itemCount: { type: 'integer', description: 'Y: total de Items' },
               completeItemCount: { type: 'integer', description: 'X: Items Complete' },
+              guestCount: { type: 'integer', description: 'Guests distintos (por Guest name) com Claim na List' },
             },
-            required: ['itemCount', 'completeItemCount'],
+            required: ['itemCount', 'completeItemCount', 'guestCount'],
           },
         ],
       },
