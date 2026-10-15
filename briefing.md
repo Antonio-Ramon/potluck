@@ -180,6 +180,7 @@ Pontos de atenção:
 | `MAX_LISTS_PER_HOST` (5), `MAX_ITEMS_PER_LIST` (100) | limites |
 | `PORT` (3000) | porta HTTP (o Cloud Run define sozinho) |
 | `STORE_DRIVER` (`memory`) | `memory` ou `supabase`; as variáveis do Supabase só são exigidas com `supabase` |
+| `SUPABASE_PUBLISHABLE_KEY` | só testes: `npm run test:supabase -w backend` roda a suíte da API contra o projeto real (lê as `SUPABASE_*` do ambiente ou do `backend/.env`, apaga o que gravou) e confere que esta chave não lê nem grava nada |
 | `ENABLE_API_DOCS` | `true`/`false`; Swagger em `/docs`. Padrão: ligado fora de produção (`NODE_ENV=production`) |
 
 ### 6.2 Sessão e login

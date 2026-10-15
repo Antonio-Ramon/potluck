@@ -3,7 +3,7 @@ import type { Request } from 'express';
 import type TestAgent from 'supertest/lib/agent.js';
 import { createApp } from '../src/app.js';
 import type { RealtimeTimings } from '../src/realtime.js';
-import { createMemoryStore } from '../src/store/memory.js';
+import { createTestStore } from './test-store.js';
 import type { Config } from '../src/config.js';
 import { createMemoryImageStorage } from '../src/images/memory.js';
 import type { ImageStorage } from '../src/images/storage.js';
@@ -42,10 +42,11 @@ export function testConfig(overrides: Partial<Config> = {}): Config {
   };
 }
 
-// Monta o app como os testes o enxergam: tudo em memória e login simulado.
+// Monta o app como os testes o enxergam: login simulado, imagens em memória e o Store da suíte
+// (em memória, ou o Supabase real com `npm run test:supabase`; ver test-store.ts).
 export function buildTestApp(
   overrides: Partial<Config> = {},
-  store: Store = createMemoryStore(),
+  store: Store = createTestStore(),
   images: ImageStorage = createMemoryImageStorage(),
   realtimeTimings: Partial<RealtimeTimings> = {},
 ) {

@@ -1,7 +1,7 @@
 import request from 'supertest';
 import type TestAgent from 'supertest/lib/agent.js';
 import { describe, expect, it } from 'vitest';
-import { createMemoryStore } from '../src/store/memory.js';
+import { createTestStore } from './test-store.js';
 import type { Store } from '../src/store/store.js';
 import { TEST_BASE_URL, buildTestApp, signInAsHost } from './helpers.js';
 
@@ -36,7 +36,7 @@ async function itemNames(store: Store, listId: string) {
 
 // App com o Store à mão, um Host logado e uma List dele
 async function setup(overrides: Parameters<typeof buildTestApp>[0] = {}) {
-  const store = createMemoryStore();
+  const store = createTestStore();
   const app = buildTestApp(overrides, store);
   const agent = await hostAgent(app);
   const list = await createList(agent);

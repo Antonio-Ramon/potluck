@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { createApp } from '../src/app.js';
 import { createGoogleStrategy } from '../src/auth/google.js';
 import { createMemoryImageStorage } from '../src/images/memory.js';
-import { createMemoryStore } from '../src/store/memory.js';
+import { createTestStore } from './test-store.js';
 import { TEST_BASE_URL, buildTestApp, signInAsHost, testConfig } from './helpers.js';
 
 describe('login do Host', () => {
@@ -120,7 +120,7 @@ describe('sessão entre processos', () => {
   }
 
   it('continua valendo em outro processo com o mesmo segredo (Cloud Run trocou a instância)', async () => {
-    const store = createMemoryStore();
+    const store = createTestStore();
     const cookies = await signedInCookies(buildTestApp({}, store));
 
     const res = await request(buildTestApp({}, store)).get('/api/me').set('Cookie', cookies);
@@ -128,7 +128,7 @@ describe('sessão entre processos', () => {
   });
 
   it('não vale com outro segredo', async () => {
-    const store = createMemoryStore();
+    const store = createTestStore();
     const cookies = await signedInCookies(buildTestApp({}, store));
 
     const res = await request(buildTestApp({ sessionSecret: 'outro-segredo' }, store)).get('/api/me').set('Cookie', cookies);
@@ -136,7 +136,7 @@ describe('sessão entre processos', () => {
   });
 
   it('não vale se o conteúdo do cookie for trocado', async () => {
-    const store = createMemoryStore();
+    const store = createTestStore();
     const app = buildTestApp({}, store);
     const cookies = await signedInCookies(app);
     const bia = await signInAsHost(request.agent(app), { sub: 'google-2' });
@@ -168,7 +168,7 @@ describe('início do login com o Google de verdade', () => {
   it('redireciona ao Google pedindo openid, email e profile, com o callback na origem pública', async () => {
     const config = testConfig({ google: { clientId: 'client-id', clientSecret: 'client-secret' } });
     const googleStrategy = createGoogleStrategy(config.google!, config.publicBaseUrl);
-    const app = createApp({ config, store: createMemoryStore(), googleStrategy, images: createMemoryImageStorage() });
+    const app = createApp({ config, store: createTestStore(), googleStrategy, images: createMemoryImageStorage() });
 
     const res = await request(app).get('/auth/google');
     expect(res.status).toBe(302);
@@ -180,7 +180,7 @@ describe('início do login com o Google de verdade', () => {
   });
 
   it('responde 503 quando o login com Google não está configurado', async () => {
-    const app = createApp({ config: testConfig(), store: createMemoryStore(), googleStrategy: null, images: createMemoryImageStorage() });
+    const app = createApp({ config: testConfig(), store: createTestStore(), googleStrategy: null, images: createMemoryImageStorage() });
     expect((await request(app).get('/auth/google')).status).toBe(503);
     expect((await request(app).get('/auth/google/callback')).status).toBe(503);
   });

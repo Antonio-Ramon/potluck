@@ -4,11 +4,11 @@ import { ConfigError, loadConfig, type StoreConfig } from './config.js';
 import { createMemoryImageStorage } from './images/memory.js';
 import { createMemoryStore } from './store/memory.js';
 import type { Store } from './store/store.js';
+import { createSupabaseStore } from './store/supabase.js';
 
 function createStore(config: StoreConfig): Store {
   if (config.driver === 'memory') return createMemoryStore();
-  // A implementação Supabase chega na fase do banco de dados
-  throw new ConfigError('STORE_DRIVER=supabase ainda não está implementado.');
+  return createSupabaseStore({ url: config.url, secretKey: config.secretKey });
 }
 
 try {

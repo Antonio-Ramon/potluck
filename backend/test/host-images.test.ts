@@ -4,7 +4,7 @@ import request from 'supertest';
 import type TestAgent from 'supertest/lib/agent.js';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { createMemoryImageStorage, type MemoryImageStorage } from '../src/images/memory.js';
-import { createMemoryStore } from '../src/store/memory.js';
+import { createTestStore } from './test-store.js';
 import type { Store } from '../src/store/store.js';
 import { TEST_BASE_URL, buildTestApp, signInAsHost } from './helpers.js';
 
@@ -31,7 +31,7 @@ async function smallPng() {
 
 // App com Store e armazenamento de imagens à mão, um Host logado e uma List dele
 async function setup() {
-  const store = createMemoryStore();
+  const store = createTestStore();
   const images = createMemoryImageStorage();
   const app = buildTestApp({}, store, images);
   const agent = request.agent(app);
@@ -368,7 +368,7 @@ describe('apagar a List com imagens', () => {
   });
 
   it('remove as imagens antes de apagar os dados', async () => {
-    const store: Store = createMemoryStore();
+    const store: Store = createTestStore();
     const images = createMemoryImageStorage();
     // Registra se a List ainda existia no momento em que o prefixo foi removido
     let listExistedWhenRemoving: boolean | null = null;
@@ -388,7 +388,7 @@ describe('apagar a List com imagens', () => {
   });
 
   it('se a remoção das imagens falha, a List não é apagada', async () => {
-    const store: Store = createMemoryStore();
+    const store: Store = createTestStore();
     const images = createMemoryImageStorage();
     images.removePrefix = async () => {
       throw new Error('Storage fora do ar');

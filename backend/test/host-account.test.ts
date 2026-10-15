@@ -3,7 +3,7 @@ import request from 'supertest';
 import type TestAgent from 'supertest/lib/agent.js';
 import { describe, expect, it } from 'vitest';
 import { createMemoryImageStorage } from '../src/images/memory.js';
-import { createMemoryStore } from '../src/store/memory.js';
+import { createTestStore } from './test-store.js';
 import type { Store } from '../src/store/store.js';
 import { TEST_BASE_URL, buildTestApp, signInAsHost } from './helpers.js';
 
@@ -17,7 +17,7 @@ interface CreatedList {
 }
 
 // App com Store e armazenamento de imagens à mão e dois Hosts logados: Ana (que exclui a conta) e Bia
-async function setup(store: Store = createMemoryStore(), images = createMemoryImageStorage()) {
+async function setup(store: Store = createTestStore(), images = createMemoryImageStorage()) {
   const app = buildTestApp({}, store, images);
   const ana = request.agent(app);
   await signInAsHost(ana, { sub: 'google-ana' });
@@ -133,7 +133,7 @@ describe('excluir a conta do Host', () => {
   });
 
   it('apaga as imagens antes de apagar o Host e as Lists', async () => {
-    const store = createMemoryStore();
+    const store = createTestStore();
     const images = createMemoryImageStorage();
     // Registra, para cada prefixo removido, se a List ainda existia naquele momento
     const listExistedWhenRemoving: boolean[] = [];
@@ -152,7 +152,7 @@ describe('excluir a conta do Host', () => {
   });
 
   it('se a remoção das imagens falha, nada é apagado e a sessão continua', async () => {
-    const store = createMemoryStore();
+    const store = createTestStore();
     const images = createMemoryImageStorage();
     images.removePrefix = async () => {
       throw new Error('Storage fora do ar');

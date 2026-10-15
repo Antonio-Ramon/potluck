@@ -3,7 +3,7 @@ import request from 'supertest';
 import { describe, expect, it } from 'vitest';
 import { createMemoryImageStorage } from '../src/images/memory.js';
 import type { ImageStorage } from '../src/images/storage.js';
-import { createMemoryStore } from '../src/store/memory.js';
+import { createTestStore } from './test-store.js';
 import { TEST_BASE_URL, buildTestApp, signInAsHost } from './helpers.js';
 
 const ORIGIN = { Origin: TEST_BASE_URL };
@@ -17,7 +17,7 @@ async function smallPng() {
 describe('imagens em memória servidas por HTTP (só desenvolvimento)', () => {
   it('a URL devolvida no upload abre a imagem gravada', async () => {
     const images = createMemoryImageStorage();
-    const agent = request.agent(buildTestApp({}, createMemoryStore(), images));
+    const agent = request.agent(buildTestApp({}, createTestStore(), images));
     await signInAsHost(agent, { sub: 'google-1' });
     const list = (await agent.post('/api/lists').set(ORIGIN).send({ title: 'Chá da Ana' })).body;
 
@@ -30,7 +30,7 @@ describe('imagens em memória servidas por HTTP (só desenvolvimento)', () => {
     // Relativa: no desenvolvimento o front repassa /dev ao back-end pelo proxy
     expect(url).toMatch(/^\/dev\/images\/lists\//);
 
-    const res = await request(buildTestApp({}, createMemoryStore(), images)).get(url).buffer(true);
+    const res = await request(buildTestApp({}, createTestStore(), images)).get(url).buffer(true);
     expect(res.status).toBe(200);
     expect(res.headers['content-type']).toBe('image/webp');
     const [path] = images.paths();
@@ -47,10 +47,10 @@ describe('imagens em memória servidas por HTTP (só desenvolvimento)', () => {
     const images = createMemoryImageStorage();
     await images.put('lists/l1/cover-a.webp', Buffer.from('webp'), 'image/webp');
 
-    const dev = await request(buildTestApp({}, createMemoryStore(), images)).get('/dev/images/lists/l1/cover-a.webp');
+    const dev = await request(buildTestApp({}, createTestStore(), images)).get('/dev/images/lists/l1/cover-a.webp');
     expect(dev.status).toBe(200);
 
-    const prod = await request(buildTestApp({ production: true }, createMemoryStore(), images)).get(
+    const prod = await request(buildTestApp({ production: true }, createTestStore(), images)).get(
       '/dev/images/lists/l1/cover-a.webp',
     );
     expect(prod.status).toBe(404);
@@ -69,14 +69,14 @@ describe('imagens em memória servidas por HTTP (só desenvolvimento)', () => {
     // Mesmo que alguém tente ler pelos caminhos internos
     Object.assign(external, { read: (path: string) => ({ data: files.get(path), contentType: 'image/webp' }) });
 
-    const res = await request(buildTestApp({}, createMemoryStore(), external)).get('/dev/images/lists/l1/cover-a.webp');
+    const res = await request(buildTestApp({}, createTestStore(), external)).get('/dev/images/lists/l1/cover-a.webp');
     expect(res.status).toBe(404);
   });
 
   it('não conta no limite geral de requisições: uma List com muitas imagens carrega inteira', async () => {
     const images = createMemoryImageStorage();
     await images.put('lists/l1/cover-a.webp', Buffer.from('webp'), 'image/webp');
-    const app = buildTestApp({}, createMemoryStore(), images);
+    const app = buildTestApp({}, createTestStore(), images);
 
     for (let i = 0; i < 130; i++) {
       const res = await request(app).get('/dev/images/lists/l1/cover-a.webp');

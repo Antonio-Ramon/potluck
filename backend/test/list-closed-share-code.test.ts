@@ -3,7 +3,7 @@ import type TestAgent from 'supertest/lib/agent.js';
 import { describe, expect, it } from 'vitest';
 import { openApiDocument } from '../src/openapi.js';
 import { ShareCodeTakenError } from '../src/share-code.js';
-import { createMemoryStore } from '../src/store/memory.js';
+import { createTestStore } from './test-store.js';
 import type { Store } from '../src/store/store.js';
 import { TEST_BASE_URL, buildTestApp, signInAsHost } from './helpers.js';
 
@@ -279,22 +279,22 @@ describe('POST /api/lists/:id/share-code', () => {
   });
 
   it('código sorteado que já pertence a outra List: sorteia outro', async () => {
-    const memory = createMemoryStore();
-    const app = buildTestApp({}, memory);
+    const inner = createTestStore();
+    const app = buildTestApp({}, inner);
     const host = request.agent(app);
     await signInAsHost(host, { sub: 'google-ana' });
     const a = (await host.post('/api/lists').set(ORIGIN).send({ title: 'A' })).body as CreatedList;
     const b = (await host.post('/api/lists').set(ORIGIN).send({ title: 'B' })).body as CreatedList;
-    // Pelo Store em memória, a mesma regra do `unique` do banco: o código de B não serve para A
-    await expect(memory.changeShareCode(a.id, b.shareCode)).rejects.toBeInstanceOf(ShareCodeTakenError);
+    // No Store (em memória ou no banco), a regra do `unique` em lists.share_code: o código de B não serve para A
+    await expect(inner.changeShareCode(a.id, b.shareCode)).rejects.toBeInstanceOf(ShareCodeTakenError);
 
     // A primeira tentativa colide; a rota sorteia de novo
     let attempts = 0;
     const store: Store = {
-      ...memory,
+      ...inner,
       async changeShareCode(id, shareCode) {
         attempts++;
-        return memory.changeShareCode(id, attempts === 1 ? b.shareCode : shareCode);
+        return inner.changeShareCode(id, attempts === 1 ? b.shareCode : shareCode);
       },
     };
     const retrying = request.agent(buildTestApp({}, store));
@@ -303,7 +303,7 @@ describe('POST /api/lists/:id/share-code', () => {
     expect(res.status).toBe(200);
     expect(attempts).toBe(2);
     expect(res.body.shareCode).not.toBe(b.shareCode);
-    expect((await memory.findList(b.id))?.shareCode).toBe(b.shareCode);
+    expect((await inner.findList(b.id))?.shareCode).toBe(b.shareCode);
   });
 
   it('sem sessão responde 401 e sem Origin responde 403', async () => {

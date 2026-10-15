@@ -37,6 +37,8 @@ interface CreatedList {
 }
 
 // App rodando numa porta, com um Host logado (Ana) e uma List dela
+// Store em memória também no modo Supabase: lá o feed de mudanças vem do Realtime, que chega na issue #17
+// (até então, subscribeToChanges do Supabase não avisa nada e estes testes não teriam o que observar).
 async function setup({
   config = {},
   timings = {},

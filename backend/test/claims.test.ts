@@ -4,7 +4,7 @@ import request from 'supertest';
 import type TestAgent from 'supertest/lib/agent.js';
 import { describe, expect, it } from 'vitest';
 import { openApiDocument } from '../src/openapi.js';
-import { createMemoryStore } from '../src/store/memory.js';
+import { createTestStore } from './test-store.js';
 import type { NewClaim, Store } from '../src/store/store.js';
 import { TEST_BASE_URL, buildTestApp, signInAsHost } from './helpers.js';
 
@@ -23,7 +23,7 @@ interface CreatedList {
 }
 
 // App com um Host logado (Ana) e uma List dela. O Guest chama sem sessão nenhuma.
-async function setup(store: Store = createMemoryStore()) {
+async function setup(store: Store = createTestStore()) {
   const app = buildTestApp({}, store);
   const host = request.agent(app);
   await signInAsHost(host, { sub: 'google-ana', email: 'ana@example.com', name: 'Ana' });
@@ -77,13 +77,13 @@ describe('POST /api/public/lists/:shareCode/items/:itemId/claims', () => {
   });
 
   it('o cancelToken é aleatório e só o hash SHA-256 chega ao Store', async () => {
-    const memory = createMemoryStore();
+    const inner = createTestStore();
     const received: NewClaim[] = [];
     const store: Store = {
-      ...memory,
+      ...inner,
       async claimItem(input) {
         received.push(input);
-        return memory.claimItem(input);
+        return inner.claimItem(input);
       },
     };
     const { host, list, guest } = await setup(store);

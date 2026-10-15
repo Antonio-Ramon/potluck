@@ -3,13 +3,13 @@ import { describe, expect, it } from 'vitest';
 import { createApp } from '../src/app.js';
 import { ConfigError, loadConfig } from '../src/config.js';
 import { createMemoryImageStorage } from '../src/images/memory.js';
-import { createMemoryStore } from '../src/store/memory.js';
+import { createTestStore } from './test-store.js';
 import type { Config } from '../src/config.js';
 import { buildTestApp, testConfig } from './helpers.js';
 
 // App sem Google configurado, como no desenvolvimento local sem credenciais
 function appWithoutGoogle(overrides: Partial<Config> = {}) {
-  return createApp({ config: testConfig(overrides), store: createMemoryStore(), googleStrategy: null, images: createMemoryImageStorage() });
+  return createApp({ config: testConfig(overrides), store: createTestStore(), googleStrategy: null, images: createMemoryImageStorage() });
 }
 
 describe('login de desenvolvimento ligado', () => {

@@ -4,7 +4,7 @@ import request from 'supertest';
 import type TestAgent from 'supertest/lib/agent.js';
 import { describe, expect, it } from 'vitest';
 import { openApiDocument } from '../src/openapi.js';
-import { createMemoryStore } from '../src/store/memory.js';
+import { createTestStore } from './test-store.js';
 import type { ReduceClaim, Store } from '../src/store/store.js';
 import { TEST_BASE_URL, buildTestApp, signInAsHost } from './helpers.js';
 
@@ -27,7 +27,7 @@ interface CreatedClaim {
 type Guest = ReturnType<typeof request>;
 
 // App com um Host logado (Ana), uma List dela e o Item "Copos" (Needed 10). O Guest chama sem sessão nenhuma.
-async function setup(store: Store = createMemoryStore()) {
+async function setup(store: Store = createTestStore()) {
   const app = buildTestApp({}, store);
   const host = request.agent(app);
   await signInAsHost(host, { sub: 'google-ana', email: 'ana@example.com', name: 'Ana' });
@@ -133,13 +133,13 @@ describe('POST /api/public/claims/:claimId/reduce', () => {
   });
 
   it('só o hash SHA-256 do token chega ao Store, como Reduction de Guest', async () => {
-    const memory = createMemoryStore();
+    const inner = createTestStore();
     const received: ReduceClaim[] = [];
     const store: Store = {
-      ...memory,
+      ...inner,
       async reduceClaim(input) {
         received.push(input);
-        return memory.reduceClaim(input);
+        return inner.reduceClaim(input);
       },
     };
     const { list, copos, guest } = await setup(store);
@@ -232,13 +232,13 @@ describe('POST /api/claims/:id/reduce (Host)', () => {
   });
 
   it('chega ao Store como Reduction de Host, sem token', async () => {
-    const memory = createMemoryStore();
+    const inner = createTestStore();
     const received: ReduceClaim[] = [];
     const store: Store = {
-      ...memory,
+      ...inner,
       async reduceClaim(input) {
         received.push(input);
-        return memory.reduceClaim(input);
+        return inner.reduceClaim(input);
       },
     };
     const { host, list, copos, guest } = await setup(store);

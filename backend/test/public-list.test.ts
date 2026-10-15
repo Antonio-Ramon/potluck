@@ -4,7 +4,7 @@ import request from 'supertest';
 import type TestAgent from 'supertest/lib/agent.js';
 import { describe, expect, it } from 'vitest';
 import { createMemoryImageStorage } from '../src/images/memory.js';
-import { createMemoryStore } from '../src/store/memory.js';
+import { createTestStore } from './test-store.js';
 import type { Store } from '../src/store/store.js';
 import { TEST_BASE_URL, buildTestApp, signInAsHost } from './helpers.js';
 
@@ -19,7 +19,7 @@ interface CreatedList {
 }
 
 // App com um Host logado (Ana) e uma List dela. O Guest chama sem sessão nenhuma.
-async function setup(store: Store = createMemoryStore()) {
+async function setup(store: Store = createTestStore()) {
   const app = buildTestApp({}, store);
   const host = request.agent(app);
   await signInAsHost(host, { sub: 'google-ana', email: 'ana@example.com', name: 'Ana' });
@@ -216,7 +216,7 @@ describe('GET /api/public/lists/:shareCode', () => {
 
   it('traz as URLs públicas da capa e das imagens dos Items enviadas pelo Host', async () => {
     const images = createMemoryImageStorage();
-    const app = buildTestApp({}, createMemoryStore(), images);
+    const app = buildTestApp({}, createTestStore(), images);
     const host = request.agent(app);
     await signInAsHost(host, { sub: 'google-ana' });
     const list = (await host.post('/api/lists').set(ORIGIN).send({ title: 'Chá da Ana' })).body as CreatedList;
