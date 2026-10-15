@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import type { ImageStorage } from './storage.js';
+import { assertFolderPrefix, type ImageStorage } from './storage.js';
 
 export interface StoredImage {
   data: Buffer;
@@ -37,6 +37,7 @@ export function createMemoryImageStorage(): MemoryImageStorage {
     },
 
     async removePrefix(prefix) {
+      assertFolderPrefix(prefix);
       for (const path of [...files.keys()]) if (path.startsWith(prefix)) files.delete(path);
     },
 

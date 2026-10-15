@@ -10,11 +10,14 @@ export const supabaseMode = process.env.STORE_DRIVER === 'supabase';
 
 // Prefixo do google_sub de tudo o que este arquivo de teste grava no banco: a execução (POTLUCK_TEST_RUN)
 // e o arquivo. Apagar os Hosts com o prefixo apaga, em cascata, as Lists, os Items e os Claims deles.
-const RUN_PREFIX = `test:${process.env.POTLUCK_TEST_RUN ?? 'local'}:`;
-const FILE_PREFIX = `${RUN_PREFIX}${randomUUID()}:`;
+// Os mesmos identificadores separam as imagens de teste no bucket (ver test-images.ts).
+export const TEST_RUN_ID = process.env.POTLUCK_TEST_RUN ?? 'local';
+export const TEST_FILE_ID = randomUUID();
+const RUN_PREFIX = `test:${TEST_RUN_ID}:`;
+const FILE_PREFIX = `${RUN_PREFIX}${TEST_FILE_ID}:`;
 let storeCount = 0;
 
-function supabaseCredentials() {
+export function supabaseCredentials() {
   const url = process.env.SUPABASE_URL;
   const secretKey = process.env.SUPABASE_SECRET_KEY;
   if (!url || !secretKey) throw new Error('SUPABASE_URL e SUPABASE_SECRET_KEY são obrigatórias com STORE_DRIVER=supabase');

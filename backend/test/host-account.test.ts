@@ -2,7 +2,7 @@ import sharp from 'sharp';
 import request from 'supertest';
 import type TestAgent from 'supertest/lib/agent.js';
 import { describe, expect, it } from 'vitest';
-import { createMemoryImageStorage } from '../src/images/memory.js';
+import { createTestImageStorage } from './test-images.js';
 import { createTestStore } from './test-store.js';
 import type { Store } from '../src/store/store.js';
 import { TEST_BASE_URL, buildTestApp, signInAsHost } from './helpers.js';
@@ -17,7 +17,7 @@ interface CreatedList {
 }
 
 // App com Store e armazenamento de imagens à mão e dois Hosts logados: Ana (que exclui a conta) e Bia
-async function setup(store: Store = createTestStore(), images = createMemoryImageStorage()) {
+async function setup(store: Store = createTestStore(), images = createTestImageStorage()) {
   const app = buildTestApp({}, store, images);
   const ana = request.agent(app);
   await signInAsHost(ana, { sub: 'google-ana' });
@@ -124,17 +124,17 @@ describe('excluir a conta do Host', () => {
     await putItemImage(ana, item.id);
     const biaList = await createList(bia, 'Chá da Bia');
     await putCover(bia, biaList.id);
-    const biaPaths = images.paths().filter((p) => p.startsWith(`lists/${biaList.id}/`));
+    const biaPaths = (await images.paths()).filter((p) => p.startsWith(`lists/${biaList.id}/`));
     expect(biaPaths).toHaveLength(1);
-    expect(images.paths()).toHaveLength(4);
+    expect(await images.paths()).toHaveLength(4);
 
     expect((await deleteAccount(ana)).status).toBe(204);
-    expect(images.paths()).toEqual(biaPaths);
+    expect(await images.paths()).toEqual(biaPaths);
   });
 
   it('apaga as imagens antes de apagar o Host e as Lists', async () => {
     const store = createTestStore();
-    const images = createMemoryImageStorage();
+    const images = createTestImageStorage();
     // Registra, para cada prefixo removido, se a List ainda existia naquele momento
     const listExistedWhenRemoving: boolean[] = [];
     const removePrefix = images.removePrefix.bind(images);
@@ -153,7 +153,7 @@ describe('excluir a conta do Host', () => {
 
   it('se a remoção das imagens falha, nada é apagado e a sessão continua', async () => {
     const store = createTestStore();
-    const images = createMemoryImageStorage();
+    const images = createTestImageStorage();
     images.removePrefix = async () => {
       throw new Error('Storage fora do ar');
     };

@@ -13,6 +13,12 @@ export interface ImageStorage {
   publicUrl(path: string): string;
 }
 
+// O removePrefix só aceita uma pasta (`.../`): prefixo vazio apagaria o bucket inteiro, e sem a barra
+// `lists/<id>` pegaria também `lists/<id>x/`
+export function assertFolderPrefix(prefix: string) {
+  if (!prefix.endsWith('/') || prefix === '/') throw new Error(`Prefixo de imagens inválido: "${prefix}" (precisa ser uma pasta, terminada em /)`);
+}
+
 // Tudo de uma List fica sob este prefixo, para ser apagado de uma vez junto com ela
 export const listImagesPrefix = (listId: string) => `lists/${listId}/`;
 

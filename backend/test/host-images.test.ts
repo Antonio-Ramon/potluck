@@ -3,7 +3,7 @@ import sharp from 'sharp';
 import request from 'supertest';
 import type TestAgent from 'supertest/lib/agent.js';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { createMemoryImageStorage, type MemoryImageStorage } from '../src/images/memory.js';
+import { createTestImageStorage, type TestImageStorage } from './test-images.js';
 import { createTestStore } from './test-store.js';
 import type { Store } from '../src/store/store.js';
 import { TEST_BASE_URL, buildTestApp, signInAsHost } from './helpers.js';
@@ -29,10 +29,10 @@ async function smallPng() {
   return sharp({ create: { width: 40, height: 30, channels: 3, background: '#4a9' } }).png().toBuffer();
 }
 
-// App com Store e armazenamento de imagens à mão, um Host logado e uma List dele
+// App com Store e armazenamento de imagens (os da suíte: memória ou Supabase) à mão, um Host logado e uma List dele
 async function setup() {
   const store = createTestStore();
-  const images = createMemoryImageStorage();
+  const images = createTestImageStorage();
   const app = buildTestApp({}, store, images);
   const agent = request.agent(app);
   await signInAsHost(agent, { sub: 'google-1' });
@@ -61,8 +61,8 @@ function putItemImage(agent: TestAgent, itemId: string, file: Buffer, filename =
 }
 
 // O único arquivo gravado, conferido contra a URL devolvida
-function onlyStoredPath(images: MemoryImageStorage) {
-  const paths = images.paths();
+async function onlyStoredPath(images: TestImageStorage) {
+  const paths = await images.paths();
   expect(paths).toHaveLength(1);
   return paths[0]!;
 }
@@ -90,8 +90,8 @@ describe('capa da List', () => {
     const res = await putCover(agent, list.id, bigPhoto);
 
     expect(res.status).toBe(200);
-    const path = onlyStoredPath(images);
-    const stored = images.read(path)!;
+    const path = await onlyStoredPath(images);
+    const stored = (await images.read(path))!;
     expect(stored.contentType).toBe('image/webp');
     const output = await sharp(stored.data).metadata();
     expect(output.format).toBe('webp');
@@ -111,7 +111,7 @@ describe('capa da List', () => {
     const res = await putCover(agent, list.id, await phonePhoto(800, 600));
 
     expect(res.status).toBe(200);
-    const output = await sharp(images.read(onlyStoredPath(images))!.data).metadata();
+    const output = await sharp((await images.read(await onlyStoredPath(images)))!.data).metadata();
     expect([output.width, output.height]).toEqual([600, 800]);
   });
 
@@ -120,7 +120,7 @@ describe('capa da List', () => {
     const res = await putCover(agent, list.id, await smallPng(), 'capa.png', 'image/png');
 
     expect(res.status).toBe(200);
-    const path = onlyStoredPath(images);
+    const path = await onlyStoredPath(images);
     expect(path).toMatch(new RegExp(`^lists/${list.id}/cover-${UUID}\\.webp$`));
     expect(res.body).toMatchObject({ id: list.id, coverUrl: images.publicUrl(path) });
     expect(res.body.coverUrl).not.toBe(path);
@@ -138,12 +138,12 @@ describe('capa da List', () => {
   it('trocar a capa grava a nova, atualiza o caminho e apaga a antiga', async () => {
     const { images, agent, list } = await setup();
     const first = await putCover(agent, list.id, await smallPng(), 'a.png', 'image/png');
-    const oldPath = onlyStoredPath(images);
+    const oldPath = await onlyStoredPath(images);
 
     const second = await putCover(agent, list.id, await smallPng(), 'b.png', 'image/png');
 
     expect(second.status).toBe(200);
-    const newPath = onlyStoredPath(images);
+    const newPath = await onlyStoredPath(images);
     expect(newPath).not.toBe(oldPath);
     expect(second.body.coverUrl).toBe(images.publicUrl(newPath));
     expect(second.body.coverUrl).not.toBe(first.body.coverUrl);
@@ -157,7 +157,7 @@ describe('capa da List', () => {
     const res = await agent.delete(`/api/lists/${list.id}/cover`).set(ORIGIN);
 
     expect(res.status).toBe(204);
-    expect(images.paths()).toEqual([]);
+    expect(await images.paths()).toEqual([]);
     expect((await agent.get(`/api/lists/${list.id}`)).body.coverUrl).toBeNull();
   });
 
@@ -174,7 +174,7 @@ describe('capa da List', () => {
 
     expect(put.status).toBe(401);
     expect(del.status).toBe(401);
-    expect(images.paths()).toEqual([]);
+    expect(await images.paths()).toEqual([]);
   });
 
   it('List de outro Host responde 404 e não grava nada', async () => {
@@ -187,7 +187,7 @@ describe('capa da List', () => {
 
     expect(put.status).toBe(404);
     expect(del.status).toBe(404);
-    expect(images.paths()).toEqual([]);
+    expect(await images.paths()).toEqual([]);
   });
 
   it('recusa escrita vinda de outra origem', async () => {
@@ -197,7 +197,7 @@ describe('capa da List', () => {
       .set({ Origin: 'https://evil.test' })
       .attach('image', await smallPng(), 'a.png');
     expect(res.status).toBe(403);
-    expect(images.paths()).toEqual([]);
+    expect(await images.paths()).toEqual([]);
   });
 });
 
@@ -208,7 +208,7 @@ describe('arquivo recusado', () => {
 
     expect(res.status).toBe(413);
     expect(res.body.error).toBe('A imagem pode ter até 10 MB.');
-    expect(images.paths()).toEqual([]);
+    expect(await images.paths()).toEqual([]);
   });
 
   it('recusa arquivo que não é image/*', async () => {
@@ -217,7 +217,7 @@ describe('arquivo recusado', () => {
 
     expect(res.status).toBe(400);
     expect(res.body.error).toBe('O arquivo precisa ser uma imagem.');
-    expect(images.paths()).toEqual([]);
+    expect(await images.paths()).toEqual([]);
   });
 
   it('recusa arquivo que diz ser imagem mas não é', async () => {
@@ -226,7 +226,7 @@ describe('arquivo recusado', () => {
 
     expect(res.status).toBe(400);
     expect(res.body.error).toBe('O arquivo precisa ser uma imagem.');
-    expect(images.paths()).toEqual([]);
+    expect(await images.paths()).toEqual([]);
   });
 
   it('exige o arquivo no campo "image"', async () => {
@@ -241,17 +241,17 @@ describe('arquivo recusado', () => {
     expect(none.body.error).toBe('Envie a imagem no campo "image".');
     expect(otherField.status).toBe(400);
     expect(otherField.body.error).toBe('Envie a imagem no campo "image".');
-    expect(images.paths()).toEqual([]);
+    expect(await images.paths()).toEqual([]);
   });
 
   it('a capa anterior continua quando a nova é recusada', async () => {
     const { images, agent, list } = await setup();
     const ok = await putCover(agent, list.id, await smallPng(), 'a.png', 'image/png');
-    const path = onlyStoredPath(images);
+    const path = await onlyStoredPath(images);
 
     await putCover(agent, list.id, Buffer.from('lixo'), 'b.png', 'image/png');
 
-    expect(images.paths()).toEqual([path]);
+    expect(await images.paths()).toEqual([path]);
     expect((await agent.get(`/api/lists/${list.id}`)).body.coverUrl).toBe(ok.body.coverUrl);
   });
 });
@@ -270,12 +270,12 @@ describe('imagem do Item', () => {
     const res = await putItemImage(agent, item.id, await smallPng());
 
     expect(res.status).toBe(200);
-    const path = onlyStoredPath(images);
+    const path = await onlyStoredPath(images);
     expect(path).toMatch(new RegExp(`^lists/${list.id}/items/${item.id}-${UUID}\\.webp$`));
     expect(res.body).toMatchObject({ id: item.id, imageUrl: images.publicUrl(path) });
     expect(res.body).not.toHaveProperty('imagePath');
-    expect(images.read(path)!.contentType).toBe('image/webp');
-    expect((await sharp(images.read(path)!.data).metadata()).format).toBe('webp');
+    expect((await images.read(path))!.contentType).toBe('image/webp');
+    expect((await sharp((await images.read(path))!.data).metadata()).format).toBe('webp');
   });
 
   it('a imagem continua no Item editado', async () => {
@@ -291,11 +291,11 @@ describe('imagem do Item', () => {
     const { images, agent, list } = await setup();
     const item = await createItem(agent, list.id);
     await putItemImage(agent, item.id, await smallPng());
-    const oldPath = onlyStoredPath(images);
+    const oldPath = await onlyStoredPath(images);
 
     const res = await putItemImage(agent, item.id, await smallPng());
 
-    const newPath = onlyStoredPath(images);
+    const newPath = await onlyStoredPath(images);
     expect(newPath).not.toBe(oldPath);
     expect(res.body.imageUrl).toBe(images.publicUrl(newPath));
   });
@@ -309,7 +309,7 @@ describe('imagem do Item', () => {
     const edited = await agent.patch(`/api/items/${item.id}`).set(ORIGIN).send({});
 
     expect(res.status).toBe(204);
-    expect(images.paths()).toEqual([]);
+    expect(await images.paths()).toEqual([]);
     expect(edited.body.imageUrl).toBeNull();
   });
 
@@ -318,11 +318,11 @@ describe('imagem do Item', () => {
     const kept = await createItem(agent, list.id, 'Fica');
     const removed = await createItem(agent, list.id, 'Sai');
     await putItemImage(agent, kept.id, await smallPng());
-    const keptPath = onlyStoredPath(images);
+    const keptPath = await onlyStoredPath(images);
     await putItemImage(agent, removed.id, await smallPng());
 
     expect((await agent.delete(`/api/items/${removed.id}`).set(ORIGIN)).status).toBe(204);
-    expect(images.paths()).toEqual([keptPath]);
+    expect(await images.paths()).toEqual([keptPath]);
   });
 
   it('recusa arquivo que não é imagem', async () => {
@@ -331,7 +331,7 @@ describe('imagem do Item', () => {
     const res = await putItemImage(agent, item.id, Buffer.from('texto'), 'nota.txt', 'text/plain');
 
     expect(res.status).toBe(400);
-    expect(images.paths()).toEqual([]);
+    expect(await images.paths()).toEqual([]);
   });
 
   it('Item de outro Host responde 404 e não grava nada', async () => {
@@ -345,7 +345,7 @@ describe('imagem do Item', () => {
 
     expect(put.status).toBe(404);
     expect(del.status).toBe(404);
-    expect(images.paths()).toEqual([]);
+    expect(await images.paths()).toEqual([]);
   });
 });
 
@@ -361,15 +361,15 @@ describe('apagar a List com imagens', () => {
     await putItemImage(agent, item.id, await smallPng());
     const otherList = await createList(agent, 'Outra');
     await putCover(agent, otherList.id, await smallPng(), 'b.png', 'image/png');
-    const otherPath = images.paths().find((p) => p.startsWith(`lists/${otherList.id}/`))!;
+    const otherPath = (await images.paths()).find((p) => p.startsWith(`lists/${otherList.id}/`))!;
 
     expect((await deleteList(agent, list)).status).toBe(204);
-    expect(images.paths()).toEqual([otherPath]);
+    expect(await images.paths()).toEqual([otherPath]);
   });
 
   it('remove as imagens antes de apagar os dados', async () => {
     const store: Store = createTestStore();
-    const images = createMemoryImageStorage();
+    const images = createTestImageStorage();
     // Registra se a List ainda existia no momento em que o prefixo foi removido
     let listExistedWhenRemoving: boolean | null = null;
     const removePrefix = images.removePrefix.bind(images);
@@ -389,7 +389,7 @@ describe('apagar a List com imagens', () => {
 
   it('se a remoção das imagens falha, a List não é apagada', async () => {
     const store: Store = createTestStore();
-    const images = createMemoryImageStorage();
+    const images = createTestImageStorage();
     images.removePrefix = async () => {
       throw new Error('Storage fora do ar');
     };

@@ -165,6 +165,7 @@ Pontos de atenção:
   - Item: `lists/<listId>/items/<itemId>-<uuid>.webp`
 - O `<img>` do front carrega a URL pública direto. É só leitura de arquivo e nenhuma chave vai ao navegador, então o ADR 0001 continua valendo. A alternativa seria o Node servir as imagens, gastando banda do Cloud Run.
 - Ao trocar uma imagem, o Node grava a nova, atualiza o caminho no banco e apaga a antiga.
+- Com `STORE_DRIVER=supabase` as imagens vão para o bucket (`backend/src/images/supabase.ts`), com `Cache-Control: max-age=3600`: o caminho nunca se repete, mas o arquivo pode ser apagado, e 1 hora é o TTL que o Supabase recomenda nesse caso. Com `memory`, ficam em memória (seção 6.5).
 
 ## 6. Back-end (Node / Express)
 
@@ -180,7 +181,7 @@ Pontos de atenção:
 | `MAX_LISTS_PER_HOST` (5), `MAX_ITEMS_PER_LIST` (100) | limites |
 | `PORT` (3000) | porta HTTP (o Cloud Run define sozinho) |
 | `STORE_DRIVER` (`memory`) | `memory` ou `supabase`; as variáveis do Supabase só são exigidas com `supabase` |
-| `SUPABASE_PUBLISHABLE_KEY` | só testes: `npm run test:supabase -w backend` roda a suíte da API contra o projeto real (lê as `SUPABASE_*` do ambiente ou do `backend/.env`, apaga o que gravou) e confere que esta chave não lê nem grava nada |
+| `SUPABASE_PUBLISHABLE_KEY` | só testes: `npm run test:supabase -w backend` roda a suíte da API contra o projeto real, banco e bucket `images` (lê as `SUPABASE_*` do ambiente ou do `backend/.env`, apaga o que gravou; as imagens de teste ficam sob `tests/` no bucket) e confere que esta chave não lê nem grava nada |
 | `ENABLE_API_DOCS` | `true`/`false`; Swagger em `/docs`. Padrão: ligado fora de produção (`NODE_ENV=production`) |
 
 ### 6.2 Sessão e login
@@ -253,7 +254,7 @@ A tela do Host usa o mesmo stream, pelo Share link da List.
 - `sharp`: `rotate()` (respeita o EXIF), redimensiona para no máximo 1200 px de largura (`withoutEnlargement`) e converte para WebP com qualidade ~80. Remove os metadados, inclusive o GPS.
 - O front também reduz a imagem antes de enviar (canvas, lado maior 1600 px, JPEG 0,85). Isso deixa o upload leve no 4G (uma foto reduzida costuma ter menos de 1 MB). O `sharp` continua sendo a validação final.
 - Limite de corpo no rewrite da Vercel (verificado em 14/10/2026): a documentação de [rewrites](https://vercel.com/docs/routing/rewrites) e de [limites](https://vercel.com/docs/limits) não fixa um tamanho máximo de corpo para o rewrite a um destino externo; para ele, só documenta o tempo máximo de 120 s por requisição. O único limite de corpo publicado é o de **4,5 MB** das [Vercel Functions](https://vercel.com/docs/functions/limitations#request-body-size), que o rewrite não usa. Por precaução, o front trata 4,5 MB como teto: não envia imagem que, depois de reduzida, passe de **4 MB**, e avisa o Host para escolher outra foto.
-- Fora de produção, com as imagens em memória, o back-end serve os arquivos em `GET /dev/images/<caminho>` (rota só de desenvolvimento, fora do OpenAPI e dos limites de requisição), e o `ng serve` repassa `/dev` ao back-end. Em produção a rota não existe, e as URLs vêm do Supabase Storage.
+- Com `STORE_DRIVER=memory` (fora de produção), com as imagens em memória, o back-end serve os arquivos em `GET /dev/images/<caminho>` (rota só de desenvolvimento, fora do OpenAPI e dos limites de requisição), e o `ng serve` repassa `/dev` ao back-end. Em produção a rota não existe. Com `STORE_DRIVER=supabase` as URLs são as públicas do bucket, e o front as carrega direto.
 
 ### 6.6 Limite de requisições
 - `express-rate-limit` em memória.
