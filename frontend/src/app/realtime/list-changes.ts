@@ -1,6 +1,10 @@
-import type { ClaimGroup, ItemStatus, PublicList } from '../../api-types';
+import type { ClaimGroup, ItemStatus, PublicList } from '../api-types';
 
-// O que mudou entre dois estados da List, para os realces do tempo real (documentação, seção 4)
+// O que mudou entre dois estados da List, para os realces do tempo real (documentação, seção 4).
+// Usado pela tela do Guest e pelo editor do Host.
+
+// Só os Items contam: o editor compara a lista dele, na ordem do Host
+type ListItems = Pick<PublicList, 'items'>;
 
 // O que o Guest vê de um Item (a ordem não conta: reordenar não realça)
 function snapshot(item: ItemStatus): string {
@@ -15,7 +19,7 @@ function snapshot(item: ItemStatus): string {
 }
 
 // Items novos ou alterados (pl-flash no card)
-export function changedItems(before: PublicList, after: PublicList): string[] {
+export function changedItems(before: ListItems, after: ListItems): string[] {
   const previous = new Map(before.items.map((item) => [item.id, snapshot(item)]));
   return after.items.filter((item) => previous.get(item.id) !== snapshot(item)).map((item) => item.id);
 }
@@ -34,7 +38,7 @@ export function splitChipKey(key: string): [string, string] {
 
 // Chips novos ou com mais unidades (pl-pop), como "itemId/guest_name_key". Num Item novo não conta:
 // o card inteiro já aparece.
-export function grownChips(before: PublicList, after: PublicList): string[] {
+export function grownChips(before: ListItems, after: ListItems): string[] {
   const previous = new Map(before.items.map((item) => [item.id, item]));
   const grown: string[] = [];
   for (const item of after.items) {

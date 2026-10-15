@@ -1,34 +1,131 @@
-<form class="item-form" (ngSubmit)="submit()">
-  <label>
-    Nome
-    <input nz-input name="name" maxlength="120" placeholder="Ex.: Jogo de copos" [(ngModel)]="name" />
-  </label>
-  <label class="needed">
-    Quantidade necessária
-    <input nz-input name="needed" type="number" min="1" max="999" step="1" [(ngModel)]="needed" />
-  </label>
-  <label>
-    Descrição <span class="optional">(opcional)</span>
-    <textarea
-      nz-input
-      name="description"
-      maxlength="500"
-      rows="2"
-      placeholder="Cor, tamanho, marca, onde comprar…"
-      [(ngModel)]="description"
-    ></textarea>
-  </label>
+<form nz-form nzLayout="vertical" class="pl-form" (ngSubmit)="submit()">
+  <nz-form-item>
+    <nz-form-label nzFor="item-name" nzRequired>Nome</nz-form-label>
+    <nz-form-control>
+      <input
+        nz-input
+        id="item-name"
+        cdkFocusInitial
+        name="name"
+        maxlength="120"
+        placeholder="Ex.: Jogo de copos"
+        autocomplete="off"
+        [disabled]="busy()"
+        [ngModel]="name()"
+        (ngModelChange)="name.set($event)"
+      />
+    </nz-form-control>
+  </nz-form-item>
 
-  @if (error(); as error) {
-    <nz-alert nzType="error" nzShowIcon [nzMessage]="error" />
-  }
+  <nz-form-item>
+    <nz-form-label nzFor="item-needed" nzRequired>Quantidade necessária</nz-form-label>
+    <nz-form-control [nzValidateStatus]="error() ? 'error' : ''">
+      <nz-input-number
+        class="stepper"
+        name="needed"
+        nzId="item-needed"
+        [nzControls]="false"
+        [nzMin]="minNeeded"
+        [nzMax]="maxNeeded"
+        [nzStep]="1"
+        [nzPrecision]="0"
+        [nzDisabled]="busy()"
+        [ngModel]="needed()"
+        (ngModelChange)="setNeeded($event)"
+      >
+        <button
+          nzInputAddonBefore
+          nz-button
+          nzType="text"
+          type="button"
+          class="step"
+          aria-label="Menos uma unidade"
+          [disabled]="busy() || (needed() ?? minNeeded) <= minNeeded"
+          (click)="step(-1)"
+        >
+          <nz-icon nzType="minus" aria-hidden="true" />
+        </button>
+        <button
+          nzInputAddonAfter
+          nz-button
+          nzType="text"
+          type="button"
+          class="step"
+          aria-label="Mais uma unidade"
+          [disabled]="busy() || (needed() ?? 0) >= maxNeeded"
+          (click)="step(1)"
+        >
+          <nz-icon nzType="plus" aria-hidden="true" />
+        </button>
+      </nz-input-number>
+      <span class="hint">De 1 a 999 unidades.</span>
+      @if (error(); as error) {
+        <nz-alert class="form-error" nzType="error" nzShowIcon [nzIcon]="errorIcon" [nzMessage]="error" role="alert" />
+        <ng-template #errorIcon><nz-icon nzType="close-circle" aria-hidden="true" /></ng-template>
+      }
+    </nz-form-control>
+  </nz-form-item>
 
-  <div class="actions">
-    @if (cancelable()) {
-      <button nz-button type="button" (click)="cancelled.emit()">Cancelar</button>
-    }
-    <button nz-button nzType="primary" type="submit" [disabled]="!valid()" [nzLoading]="busy()">
-      {{ submitLabel() }}
-    </button>
-  </div>
+  <nz-form-item>
+    <nz-form-label nzFor="item-description">Descrição <span class="optional">(opcional)</span></nz-form-label>
+    <nz-form-control>
+      <textarea
+        nz-input
+        id="item-description"
+        name="description"
+        rows="3"
+        maxlength="500"
+        placeholder="Cor, tamanho, marca, onde comprar…"
+        [disabled]="busy()"
+        [ngModel]="description()"
+        (ngModelChange)="description.set($event)"
+      ></textarea>
+      <span class="hint counter">até 500 caracteres</span>
+    </nz-form-control>
+  </nz-form-item>
+
+  <nz-form-item class="image-item">
+    <nz-form-label nzFor="item-image">Imagem <span class="optional">(opcional)</span></nz-form-label>
+    <nz-form-control>
+      <div class="image-row">
+        <nz-upload
+          class="image-upload"
+          nzId="item-image"
+          nzListType="picture-card"
+          nzAccept="image/*"
+          [nzShowUploadList]="false"
+          [nzDisabled]="busy() || imageBusy()"
+          [nzBeforeUpload]="choose"
+        >
+          @if (imageUrl(); as url) {
+            <img class="image-preview" [class.image-busy]="imageBusy()" [src]="url" alt="Imagem do item" />
+          } @else {
+            <span class="image-empty">
+              <nz-icon [nzType]="imageBusy() ? 'loading' : 'plus'" aria-hidden="true" />Enviar
+            </span>
+          }
+        </nz-upload>
+        <div class="image-side">
+          <p class="hint">
+            JPG ou PNG. A imagem é reduzida no aparelho antes de enviar, para carregar rápido no celular dos convidados.
+          </p>
+          @if (imageUrl()) {
+            <button
+              nz-button
+              nzType="link"
+              nzDanger
+              nzSize="small"
+              type="button"
+              class="image-remove"
+              [nzLoading]="imageBusy()"
+              [disabled]="busy()"
+              (click)="imageRemoved.emit()"
+            >
+              Remover imagem
+            </button>
+          }
+        </div>
+      </div>
+    </nz-form-control>
+  </nz-form-item>
 </form>

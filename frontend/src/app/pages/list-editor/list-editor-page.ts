@@ -1,115 +1,259 @@
-import { Component, DestroyRef, inject, signal, viewChild } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
+import { HttpErrorResponse } from '@angular/common/http';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  WritableSignal,
+  computed,
+  effect,
+  inject,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { NzAlertModule } from 'ng-zorro-antd/alert';
+import {
+  ArrowDownOutline,
+  ArrowLeftOutline,
+  ArrowUpOutline,
+  CalendarOutline,
+  CheckOutline,
+  CloseOutline,
+  CopyOutline,
+  DeleteOutline,
+  EditOutline,
+  EnvironmentOutline,
+  EyeOutline,
+  InboxOutline,
+  LockOutline,
+  MessageOutline,
+  MinusOutline,
+  PictureOutline,
+  PlusOutline,
+  ShareAltOutline,
+  TeamOutline,
+  UnlockOutline,
+  UpOutline,
+} from '@ant-design/icons-angular/icons';
+import { NzAffixModule } from 'ng-zorro-antd/affix';
 import { NzButtonModule } from 'ng-zorro-antd/button';
 import { NzCardModule } from 'ng-zorro-antd/card';
+import { NzCollapseModule } from 'ng-zorro-antd/collapse';
+import { NzDatePickerModule } from 'ng-zorro-antd/date-picker';
+import { NzDrawerModule } from 'ng-zorro-antd/drawer';
+import { NzEmptyModule } from 'ng-zorro-antd/empty';
+import { NzFormModule } from 'ng-zorro-antd/form';
+import { NzGridModule } from 'ng-zorro-antd/grid';
+import { NzIconModule, provideNzIconsPatch } from 'ng-zorro-antd/icon';
 import { NzInputModule } from 'ng-zorro-antd/input';
+import { NzListModule } from 'ng-zorro-antd/list';
 import { NzMessageService } from 'ng-zorro-antd/message';
-import { NzModalModule, NzModalService } from 'ng-zorro-antd/modal';
-import { NzTagModule } from 'ng-zorro-antd/tag';
-import { NzTypographyModule } from 'ng-zorro-antd/typography';
+import { NzModalModule } from 'ng-zorro-antd/modal';
+import { NzResultModule } from 'ng-zorro-antd/result';
 import type { Subscription } from 'rxjs';
 import { apiErrorMessage } from '../../api-error';
 import type { ClaimGroup, ItemStatus, PublicList } from '../../api-types';
-import { ClaimChip } from '../../claims/claim-chip';
-import { fromLocalInput, toLocalInput } from '../../host/datetime-local';
 import { HostList, HostListService, ItemFields, hostOrder } from '../../host/host-list.service';
+import { WIDE_SCREEN, mediaQuery } from '../../media-query';
+import { changedItems, grownChips, splitChipKey } from '../../realtime/list-changes';
 import { ListStreamService } from '../../realtime/list-stream.service';
-import { ImageField } from './image-field';
+import { EditorItem } from './editor-item';
+import { EditorSidebar } from './editor-sidebar';
+import { EditorSkeleton } from './editor-skeleton';
 import { ItemForm } from './item-form';
+import { ListHeader } from './list-header';
 
-// Editor da List (/minhas-listas/:id): dados da List, Share link, Closed, apagar e os Items
+// Limite de Items por List (briefing, seção 6: MAX_ITEMS_PER_LIST)
+export const MAX_ITEMS = 100;
+
+// Duração das microanimações (documentação, seção 4): realce ao vivo e chip novo
+const FLASH_MS = 1600;
+const POP_MS = 400;
+
+// Drawer do Item: adicionar ou editar um Item. `session` muda a cada abertura, para o formulário começar do zero
+type ItemDrawer = ({ mode: 'add' } | { mode: 'edit'; itemId: string }) & { session: number };
+
+// Editor da List (/minhas-listas/:id): cabeçalho com capa e dados, Items, zona de perigo e a lateral com
+// resumo e compartilhamento (Share link, QR Code, Closed). O tempo real chega pelo stream do Share link,
+// que também acende o indicador "ao vivo" do cabeçalho (LiveStatus).
 @Component({
   selector: 'app-list-editor-page',
   imports: [
     FormsModule,
+    NgTemplateOutlet,
     RouterLink,
-    NzAlertModule,
+    NzAffixModule,
     NzButtonModule,
     NzCardModule,
+    NzCollapseModule,
+    NzDatePickerModule,
+    NzDrawerModule,
+    NzEmptyModule,
+    NzFormModule,
+    NzGridModule,
+    NzIconModule,
     NzInputModule,
+    NzListModule,
     NzModalModule,
-    NzTagModule,
-    NzTypographyModule,
-    ClaimChip,
-    ImageField,
+    NzResultModule,
+    EditorItem,
+    EditorSidebar,
+    EditorSkeleton,
     ItemForm,
+    ListHeader,
   ],
+  providers: [
+    provideNzIconsPatch([
+      ArrowLeftOutline,
+      CalendarOutline,
+      EnvironmentOutline,
+      MessageOutline,
+      EditOutline,
+      PictureOutline,
+      DeleteOutline,
+      PlusOutline,
+      MinusOutline,
+      ArrowUpOutline,
+      ArrowDownOutline,
+      LockOutline,
+      UnlockOutline,
+      ShareAltOutline,
+      CopyOutline,
+      CheckOutline,
+      EyeOutline,
+      TeamOutline,
+      CloseOutline,
+      UpOutline,
+      InboxOutline,
+    ]),
+  ],
+  changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './list-editor-page.html',
   styleUrl: './list-editor-page.less',
 })
 export class ListEditorPage {
   private readonly hostLists = inject(HostListService);
   private readonly message = inject(NzMessageService);
-  private readonly modal = inject(NzModalService);
   private readonly router = inject(Router);
   private readonly stream = inject(ListStreamService);
   private readonly listId = inject(ActivatedRoute).snapshot.paramMap.get('id')!;
 
+  // ≥ lg: duas colunas, lateral fixa (Affix) e drawers à direita; abaixo, uma coluna e formulários em tela cheia
+  protected readonly wide = mediaQuery(WIDE_SCREEN);
+  protected readonly maxItems = MAX_ITEMS;
+
   protected readonly list = signal<HostList | null>(null);
   // Na ordem do Host; null = carregando
   protected readonly items = signal<ItemStatus[] | null>(null);
-  protected readonly loadError = signal<string | null>(null);
+  // `not-found` = List apagada, de outro Host ou endereço errado (não adianta tentar de novo)
+  protected readonly loadError = signal<'not-found' | 'error' | null>(null);
 
-  // Dados da List
-  protected title = '';
-  protected eventAt = '';
-  protected location = '';
-  protected listMessage = '';
+  // --- Dados da List (drawer "Editar dados")
+  protected readonly detailsOpen = signal(false);
+  protected readonly title = signal('');
+  protected readonly eventAt = signal<Date | null>(null);
+  protected readonly location = signal('');
+  protected readonly listMessage = signal('');
   protected readonly savingDetails = signal(false);
 
-  // Items: um formulário de edição aberto por vez
-  private readonly addForm = viewChild<ItemForm>('addForm');
-  protected readonly adding = signal(false);
-  protected readonly addError = signal<string | null>(null);
-  protected readonly editingId = signal<string | null>(null);
+  // --- Items: um drawer de adicionar/editar por vez
+  private readonly itemForm = viewChild(ItemForm);
+  protected readonly itemDrawerOpen = signal(false);
+  // O último aberto: continua na tela enquanto o drawer fecha
+  protected readonly itemDrawer = signal<ItemDrawer>({ mode: 'add', session: 0 });
+  protected readonly itemTitle = computed(() => (this.itemDrawer().mode === 'edit' ? 'Editar item' : 'Adicionar item'));
+  protected readonly itemFormValid = computed(() => this.itemForm()?.valid() ?? false);
   protected readonly savingItem = signal(false);
-  protected readonly editError = signal<string | null>(null);
-  // Erro de apagar ou mover, mostrado no próprio Item
-  protected readonly rowError = signal<{ itemId: string; message: string } | null>(null);
-  protected readonly busyItemId = signal<string | null>(null);
-  // "−1"/"Desfazer" do Host: uma Reduction por vez
-  protected readonly reducing = signal(false);
-
-  // Imagens: capa da List e imagem do Item em edição, uma operação por vez em cada uma
-  protected readonly coverBusy = signal(false);
+  // Erro do back-end no formulário (ex.: proteção dos Claims), sem fechar o drawer
+  protected readonly itemError = signal<string | null>(null);
+  // Item em edição (some se for apagado em outro lugar)
+  protected readonly editingItem = computed(() => {
+    const drawer = this.itemDrawer();
+    if (drawer.mode !== 'edit') return null;
+    return this.items()?.find((item) => item.id === drawer.itemId) ?? null;
+  });
+  // Imagem escolhida para um Item novo: sobe depois que o Item é criado
+  protected readonly pendingImage = signal<File | null>(null);
+  protected readonly pendingImageUrl = signal<string | null>(null);
+  // Imagem do Item em edição: vale na hora, fora do "Salvar"
   protected readonly itemImageBusy = signal(false);
 
-  // Apagar a List: o OK só libera com o título digitado
+  // Erro de apagar, mover ou reduzir, mostrado no próprio Item
+  protected readonly rowError = signal<{ itemId: string; message: string } | null>(null);
+  // ↑/↓: a ordem é global, então as ações de todos os Items esperam a resposta
+  protected readonly moving = signal(false);
+  // "−1"/"Desfazer" do Host: uma Reduction por vez (o chip dela fica meio apagado)
+  protected readonly reducingChip = signal<{ itemId: string; key: string } | null>(null);
+
+  // --- Lateral no celular: recolhida por padrão; o resumo aparece no cabeçalho dela
+  protected readonly asideOpen = signal(false);
+  protected readonly completeCount = computed(() => this.items()?.filter((item) => item.quantity_remaining === 0).length ?? 0);
+
+  // --- Capa, Closed e apagar a List
+  protected readonly coverBusy = signal(false);
+  protected readonly toggling = signal(false);
   protected readonly deletingList = signal(false);
   protected readonly confirmTitle = signal('');
   protected readonly removingList = signal(false);
+  protected readonly titleConfirmed = computed(() => this.confirmTitle().trim() === this.list()?.title);
 
-  // Tempo real: stream aberto pelo Share link atual da List
+  // --- Tempo real: realces de mudanças feitas por outros (pl-flash no Item, pl-pop no chip)
+  protected readonly flashing = signal<ReadonlySet<string>>(new Set());
+  private readonly popping = signal<ReadonlySet<string>>(new Set());
+  protected readonly freshByItem = computed(() => {
+    const byItem = new Map<string, Set<string>>();
+    for (const key of this.popping()) {
+      const [itemId, chip] = splitChipKey(key);
+      byItem.set(itemId, (byItem.get(itemId) ?? new Set()).add(chip));
+    }
+    return byItem;
+  });
+  protected readonly noChips: ReadonlySet<string> = new Set();
+  private readonly flashTokens = new Map<string, number>();
+  private readonly popTokens = new Map<string, number>();
+  // Item de uma ação deste aparelho em andamento (ou `new` ao adicionar): a mudança dele não pisca
+  private actingItemId: string | null = null;
   private watching: { shareCode: string; subscription: Subscription } | null = null;
 
   constructor() {
-    inject(DestroyRef).onDestroy(() => this.watching?.subscription.unsubscribe());
+    inject(DestroyRef).onDestroy(() => {
+      this.watching?.subscription.unsubscribe();
+      this.setPendingImage(null);
+    });
+    // Item em edição apagado em outro lugar: o drawer fecha
+    effect(() => {
+      if (this.itemDrawerOpen() && this.itemDrawer().mode === 'edit' && this.items() && !this.editingItem()) {
+        this.itemDrawerOpen.set(false);
+      }
+    });
     void this.load();
   }
 
   protected async load() {
     this.loadError.set(null);
+    this.list.set(null);
+    this.items.set(null);
     try {
       const list = await this.hostLists.getList(this.listId);
       this.showList(list);
       await this.refreshItems();
       this.watch(list.shareCode);
     } catch (error) {
-      this.loadError.set(apiErrorMessage(error, 'Não foi possível carregar a lista.'));
+      this.loadError.set(isNotFound(error) ? 'not-found' : 'error');
     }
   }
 
   // `previous` = a List mostrada antes de uma mudança que chegou pelo stream: um campo que o Host
-  // está editando (rascunho diferente do valor anterior) não é sobrescrito.
+  // está editando no drawer (rascunho diferente do valor anterior) não é sobrescrito.
   private showList(list: HostList, previous?: HostList) {
     this.list.set(list);
-    const keep = (draft: string, before: string) => previous !== undefined && draft !== before;
-    if (!keep(this.title, previous?.title ?? '')) this.title = list.title;
-    if (!keep(this.eventAt, toLocalInput(previous?.eventAt ?? null))) this.eventAt = toLocalInput(list.eventAt);
-    if (!keep(this.location, previous?.location ?? '')) this.location = list.location ?? '';
-    if (!keep(this.listMessage, previous?.message ?? '')) this.listMessage = list.message ?? '';
+    const keep = <T>(draft: T, before: T, same: (a: T, b: T) => boolean = Object.is) =>
+      previous !== undefined && !same(draft, before);
+    if (!keep(this.title(), previous?.title ?? '')) this.title.set(list.title);
+    if (!keep(this.eventAt(), toDate(previous?.eventAt ?? null), sameDate)) this.eventAt.set(toDate(list.eventAt));
+    if (!keep(this.location(), previous?.location ?? '')) this.location.set(list.location ?? '');
+    if (!keep(this.listMessage(), previous?.message ?? '')) this.listMessage.set(list.message ?? '');
   }
 
   // --- Tempo real
@@ -129,7 +273,7 @@ export class ListEditorPage {
   private applyState(state: PublicList) {
     const current = this.list();
     if (!current) return;
-    this.items.set(hostOrder(state.items));
+    this.showItems(hostOrder(state.items), true);
     const list: HostList = {
       ...current,
       title: state.title,
@@ -151,28 +295,88 @@ export class ListEditorPage {
       this.list.set(list);
       this.watch(list.shareCode);
     } catch (error) {
-      this.loadError.set(apiErrorMessage(error, 'Não foi possível carregar a lista.'));
+      this.loadError.set(isNotFound(error) ? 'not-found' : 'error');
     }
   }
 
   private async refreshItems() {
     const list = this.list();
-    if (list) this.items.set(await this.hostLists.items(list.shareCode));
+    if (list) this.showItems(await this.hostLists.items(list.shareCode), false);
+  }
+
+  // `live` = veio pelo stream. Um estado igual ao da tela (o eco de uma ação deste aparelho) não realça
+  // nada; o Item da ação em andamento também não pisca. Chips novos ou maiores entram com pl-pop.
+  private showItems(items: ItemStatus[], live: boolean) {
+    const previous = this.items();
+    this.items.set(items);
+    if (!previous) return;
+    const before = { items: previous };
+    const after = { items };
+    if (live) {
+      const known = new Set(previous.map((item) => item.id));
+      const changed = changedItems(before, after).filter(
+        (id) => id !== this.actingItemId && !(this.actingItemId === 'new' && !known.has(id)),
+      );
+      this.pulse(this.flashing, this.flashTokens, changed, FLASH_MS);
+    }
+    const grown = grownChips(before, after).filter((key) => splitChipKey(key)[0] !== this.actingItemId);
+    this.pulse(this.popping, this.popTokens, grown, POP_MS);
+  }
+
+  // Liga a classe da microanimação nas chaves e desliga depois de `ms`, a não ser que tenham sido religadas
+  private pulse(target: WritableSignal<ReadonlySet<string>>, tokens: Map<string, number>, keys: string[], ms: number) {
+    if (!keys.length) return;
+    target.update((current) => new Set([...current, ...keys]));
+    for (const key of keys) {
+      const token = (tokens.get(key) ?? 0) + 1;
+      tokens.set(key, token);
+      setTimeout(() => {
+        if (tokens.get(key) !== token) return;
+        tokens.delete(key);
+        target.update((current) => new Set([...current].filter((k) => k !== key)));
+      }, ms);
+    }
+  }
+
+  // Relê os Items depois de uma ação deste aparelho; uma falha passageira mantém a tela como está
+  private async refreshQuietly() {
+    try {
+      await this.refreshItems();
+    } catch {
+      // A próxima mudança (ou o stream) traz o estado certo
+    }
   }
 
   // --- Dados da List
 
+  // Abre o drawer com os valores atuais da List
+  protected openDetails() {
+    const list = this.list();
+    if (!list) return;
+    this.title.set(list.title);
+    this.eventAt.set(toDate(list.eventAt));
+    this.location.set(list.location ?? '');
+    this.listMessage.set(list.message ?? '');
+    this.detailsOpen.set(true);
+  }
+
+  protected closeDetails() {
+    if (!this.savingDetails()) this.detailsOpen.set(false);
+  }
+
   protected async saveDetails() {
-    if (!this.title.trim()) return;
+    const title = this.title().trim();
+    if (!title || this.savingDetails()) return;
     this.savingDetails.set(true);
     try {
       const list = await this.hostLists.updateList(this.listId, {
-        title: this.title.trim(),
-        eventAt: fromLocalInput(this.eventAt),
-        location: this.location.trim() || null,
-        message: this.listMessage.trim() || null,
+        title,
+        eventAt: this.eventAt()?.toISOString() ?? null,
+        location: this.location().trim() || null,
+        message: this.listMessage().trim() || null,
       });
       this.showList(list);
+      this.detailsOpen.set(false);
       this.message.success('Lista salva.');
     } catch (error) {
       this.message.error(apiErrorMessage(error));
@@ -189,6 +393,7 @@ export class ListEditorPage {
     try {
       const updated = await this.hostLists.setCover(this.listId, file);
       this.list.update((list) => list && { ...list, coverUrl: updated.coverUrl });
+      this.message.success('Capa enviada.');
     } catch (error) {
       this.message.error(apiErrorMessage(error, 'Não foi possível enviar a imagem.'));
     } finally {
@@ -201,6 +406,7 @@ export class ListEditorPage {
     try {
       await this.hostLists.removeCover(this.listId);
       this.list.update((list) => list && { ...list, coverUrl: null });
+      this.message.success('Capa removida.');
     } catch (error) {
       this.message.error(apiErrorMessage(error));
     } finally {
@@ -219,49 +425,38 @@ export class ListEditorPage {
     }
   }
 
-  protected confirmNewLink() {
-    this.modal.confirm({
-      nzTitle: 'Gerar um novo link?',
-      nzContent: 'O link atual para de funcionar na hora. Quem só tem o link antigo vai precisar do novo.',
-      nzOkText: 'Gerar novo link',
-      nzCancelText: 'Cancelar',
-      nzOnOk: () => this.newLink(),
-    });
+  protected linkCopied() {
+    this.message.success('Link copiado.');
   }
 
-  private async newLink() {
+  // OK do Popconfirm "Gerar novo link": fica em loading até responder; com erro, o Popconfirm continua aberto
+  protected readonly newLink = async (): Promise<boolean> => {
     try {
       const list = await this.hostLists.newShareLink(this.listId);
       this.list.set(list);
       this.watch(list.shareCode);
-      this.message.success('Novo link gerado. Envie-o aos convidados.');
+      this.message.success('Novo link gerado. O antigo parou de funcionar.');
+      return true;
     } catch (error) {
       this.message.error(apiErrorMessage(error));
+      return false;
     }
-  }
+  };
 
-  // --- Closed
+  // --- Closed: switch do rodapé da lateral e botão da aba Resumo, sem confirmação (dá para reabrir)
 
-  protected toggleClosed() {
-    if (this.list()!.closed) {
-      void this.setClosed(false);
-      return;
-    }
-    this.modal.confirm({
-      nzTitle: 'Encerrar a lista?',
-      nzContent: 'Os convidados continuam vendo a lista, mas não podem mais escolher itens nem desfazer escolhas. Você pode reabrir depois.',
-      nzOkText: 'Encerrar lista',
-      nzCancelText: 'Cancelar',
-      nzOnOk: () => this.setClosed(true),
-    });
-  }
-
-  private async setClosed(closed: boolean) {
+  protected async toggleClosed() {
+    const list = this.list();
+    if (!list || this.toggling()) return;
+    const closed = !list.closed;
+    this.toggling.set(true);
     try {
       this.list.set(await this.hostLists.setClosed(this.listId, closed));
       this.message.success(closed ? 'Lista encerrada.' : 'Lista reaberta.');
     } catch (error) {
       this.message.error(apiErrorMessage(error));
+    } finally {
+      this.toggling.set(false);
     }
   }
 
@@ -272,12 +467,12 @@ export class ListEditorPage {
     this.deletingList.set(true);
   }
 
-  protected titleConfirmed(): boolean {
-    return this.confirmTitle().trim() === this.list()?.title;
+  protected closeDeleteList() {
+    if (!this.removingList()) this.deletingList.set(false);
   }
 
   protected async deleteList() {
-    if (!this.titleConfirmed()) return;
+    if (!this.titleConfirmed() || this.removingList()) return;
     this.removingList.set(true);
     try {
       await this.hostLists.deleteList(this.listId, this.confirmTitle().trim());
@@ -291,86 +486,148 @@ export class ListEditorPage {
     }
   }
 
-  // --- Items
+  // --- Items: adicionar e editar
 
-  protected async addItem(fields: ItemFields) {
-    this.adding.set(true);
-    this.addError.set(null);
-    try {
-      await this.hostLists.createItem(this.listId, fields);
-      this.addForm()?.reset();
-      await this.refreshItems();
-    } catch (error) {
-      this.addError.set(apiErrorMessage(error));
-    } finally {
-      this.adding.set(false);
-    }
+  protected openAdd() {
+    this.itemError.set(null);
+    this.setPendingImage(null);
+    this.openItemDrawer({ mode: 'add' });
   }
 
-  protected startEdit(item: ItemStatus) {
-    this.editError.set(null);
+  protected openEdit(item: ItemStatus) {
+    this.itemError.set(null);
     this.rowError.set(null);
-    this.editingId.set(item.id);
+    this.openItemDrawer({ mode: 'edit', itemId: item.id });
+  }
+
+  private openItemDrawer(drawer: { mode: 'add' } | { mode: 'edit'; itemId: string }) {
+    this.itemDrawer.set({ ...drawer, session: this.itemDrawer().session + 1 });
+    this.itemDrawerOpen.set(true);
+  }
+
+  protected closeItemDrawer() {
+    if (this.savingItem()) return;
+    this.itemDrawerOpen.set(false);
+    this.setPendingImage(null);
+  }
+
+  // Botão principal do rodapé do drawer
+  protected submitItem() {
+    this.itemForm()?.submit();
   }
 
   protected itemFields(item: ItemStatus): ItemFields {
     return { name: item.name, needed: item.quantity_needed, description: item.description };
   }
 
-  protected async saveItem(item: ItemStatus, fields: ItemFields) {
+  protected async saveItem(fields: ItemFields) {
+    const drawer = this.itemDrawer();
+    if (!this.itemDrawerOpen() || this.savingItem()) return;
     this.savingItem.set(true);
-    this.editError.set(null);
+    this.itemError.set(null);
+    this.actingItemId = drawer.mode === 'edit' ? drawer.itemId : 'new';
     try {
-      await this.hostLists.updateItem(item.id, fields);
-      this.editingId.set(null);
-      await this.refreshItems();
+      if (drawer.mode === 'edit') {
+        await this.hostLists.updateItem(drawer.itemId, fields);
+      } else {
+        const created = await this.hostLists.createItem(this.listId, fields);
+        const image = this.pendingImage();
+        if (image) await this.uploadNewItemImage(created.id, image);
+      }
+      await this.refreshQuietly();
+      this.itemDrawerOpen.set(false);
+      this.setPendingImage(null);
+      this.message.success(drawer.mode === 'edit' ? 'Item salvo.' : 'Item adicionado.');
     } catch (error) {
-      // Ex.: Needed abaixo do Claimed (proteção dos Claims): a mensagem fica no formulário
-      this.editError.set(apiErrorMessage(error));
+      // Ex.: Needed abaixo do Claimed (proteção dos Claims) ou o limite de Items: a mensagem fica no formulário
+      this.itemError.set(apiErrorMessage(error));
     } finally {
       this.savingItem.set(false);
+      this.actingItemId = null;
     }
   }
 
-  // Imagem do Item: vale na hora, sem esperar o "Salvar" do formulário
-  protected async setItemImage(item: ItemStatus, file: File) {
-    await this.changeItemImage(() => this.hostLists.setItemImage(item.id, file), 'Não foi possível enviar a imagem.');
+  // O Item já existe: uma falha na imagem não desfaz o Item, só avisa
+  private async uploadNewItemImage(itemId: string, file: File) {
+    try {
+      await this.hostLists.setItemImage(itemId, file);
+    } catch (error) {
+      this.message.error(apiErrorMessage(error, 'Não foi possível enviar a imagem.'));
+    }
   }
 
-  protected async removeItemImage(item: ItemStatus) {
-    await this.changeItemImage(() => this.hostLists.removeItemImage(item.id));
+  // Imagem: no Item novo fica guardada até "Adicionar"; no Item em edição, vale na hora
+  protected async pickItemImage(file: File) {
+    const item = this.editingItem();
+    if (!item) {
+      this.setPendingImage(file);
+      return;
+    }
+    await this.changeItemImage(item, () => this.hostLists.setItemImage(item.id, file), 'Imagem enviada.', 'Não foi possível enviar a imagem.');
   }
 
-  private async changeItemImage(change: () => Promise<unknown>, fallback?: string) {
+  protected async removeItemImage() {
+    const item = this.editingItem();
+    if (!item) {
+      this.setPendingImage(null);
+      return;
+    }
+    await this.changeItemImage(item, () => this.hostLists.removeItemImage(item.id), 'Imagem removida.');
+  }
+
+  private async changeItemImage(item: ItemStatus, change: () => Promise<unknown>, done: string, fallback?: string) {
     this.itemImageBusy.set(true);
+    this.actingItemId = item.id;
     try {
       await change();
-      await this.refreshItems();
+      await this.refreshQuietly();
+      this.message.success(done);
     } catch (error) {
       this.message.error(apiErrorMessage(error, fallback));
     } finally {
       this.itemImageBusy.set(false);
+      this.actingItemId = null;
     }
   }
 
-  protected confirmDeleteItem(item: ItemStatus) {
-    this.modal.confirm({
-      nzTitle: `Apagar “${item.name}”?`,
-      nzOkText: 'Apagar',
-      nzOkDanger: true,
-      nzCancelText: 'Cancelar',
-      nzOnOk: () => this.deleteItem(item),
-    });
+  private setPendingImage(file: File | null) {
+    const url = this.pendingImageUrl();
+    if (url) URL.revokeObjectURL(url);
+    this.pendingImage.set(file);
+    this.pendingImageUrl.set(file ? previewUrl(file) : null);
   }
 
-  private async deleteItem(item: ItemStatus) {
+  // --- Items: apagar, mover e reduzir
+
+  // OK do Popconfirm: fica em loading até responder. Uma recusa (Item com Claims) aparece no próprio Item.
+  protected readonly deleteItem = async (item: ItemStatus): Promise<boolean> => {
     this.rowError.set(null);
+    this.actingItemId = item.id;
     try {
       await this.hostLists.deleteItem(item.id);
+      await this.refreshQuietly();
+      this.message.success('Item apagado.');
+    } catch (error) {
+      this.rowError.set({ itemId: item.id, message: apiErrorMessage(error) });
+    } finally {
+      this.actingItemId = null;
+    }
+    return true;
+  };
+
+  protected async move(item: ItemStatus, direction: -1 | 1) {
+    if (this.moving()) return;
+    this.rowError.set(null);
+    this.moving.set(true);
+    this.actingItemId = item.id;
+    try {
+      await this.hostLists.moveItem(item.id, direction);
       await this.refreshItems();
     } catch (error) {
-      // Ex.: Item com Claims (proteção dos Claims)
       this.rowError.set({ itemId: item.id, message: apiErrorMessage(error) });
+    } finally {
+      this.moving.set(false);
+      this.actingItemId = null;
     }
   }
 
@@ -378,34 +635,48 @@ export class ListEditorPage {
   // Reduz o Claim mais recente do chip (os Claims vêm do mais antigo para o mais novo).
   protected async reduceClaim(item: ItemStatus, group: ClaimGroup) {
     const target = group.claims.at(-1);
-    if (!target || this.reducing()) return;
+    if (!target || this.reducingChip()) return;
     this.rowError.set(null);
-    this.reducing.set(true);
+    this.reducingChip.set({ itemId: item.id, key: group.guest_name_key });
+    this.actingItemId = item.id;
     try {
       await this.hostLists.reduceClaim(target.id);
+      this.message.success('Escolha desfeita.');
     } catch (error) {
       // Ex.: o Guest desfez a escolha nesse meio-tempo (404)
       this.rowError.set({ itemId: item.id, message: apiErrorMessage(error) });
     }
-    try {
-      await this.refreshItems();
-    } catch {
-      // Falha passageira ao reler: a tela fica como está
-    } finally {
-      this.reducing.set(false);
-    }
+    await this.refreshQuietly();
+    this.reducingChip.set(null);
+    this.actingItemId = null;
   }
 
-  protected async move(item: ItemStatus, direction: -1 | 1) {
-    this.rowError.set(null);
-    this.busyItemId.set(item.id);
-    try {
-      await this.hostLists.moveItem(item.id, direction);
-      await this.refreshItems();
-    } catch (error) {
-      this.rowError.set({ itemId: item.id, message: apiErrorMessage(error) });
-    } finally {
-      this.busyItemId.set(null);
-    }
+  protected busyChip(item: ItemStatus): string | null {
+    const chip = this.reducingChip();
+    return chip?.itemId === item.id ? chip.key : null;
   }
+
+}
+
+function isNotFound(error: unknown): boolean {
+  return error instanceof HttpErrorResponse && error.status === 404;
+}
+
+// Prévia local da imagem escolhida; sem suporte (ex.: jsdom), fica sem prévia
+function previewUrl(file: File): string | null {
+  try {
+    return URL.createObjectURL(file);
+  } catch {
+    return null;
+  }
+}
+
+function toDate(iso: string | null): Date | null {
+  if (!iso) return null;
+  const date = new Date(iso);
+  return Number.isNaN(date.getTime()) ? null : date;
+}
+
+function sameDate(a: Date | null, b: Date | null): boolean {
+  return (a?.getTime() ?? null) === (b?.getTime() ?? null);
 }

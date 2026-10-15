@@ -1,0 +1,205 @@
+@import '../../../theme/tokens.less';
+
+:host {
+  display: block;
+}
+
+.sidebar-card {
+  border-radius: @card-radius;
+  box-shadow: @card-shadow;
+
+  ::ng-deep > .ant-card-body {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+}
+
+// Segmented de 36 px (32 + 2 de folga), 13 px
+.tabs ::ng-deep {
+  .ant-segmented-item-label {
+    min-height: 32px;
+    font-size: 13px;
+    line-height: 32px;
+  }
+
+  .ant-segmented-item-selected {
+    font-weight: 500;
+  }
+}
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+
+  ::ng-deep {
+    .ant-statistic-title {
+      margin-bottom: 0;
+      font-size: 12px;
+    }
+
+    .ant-statistic-content {
+      font-size: 24px;
+      font-weight: 500;
+      line-height: 1.2;
+    }
+
+    .ant-statistic-content-suffix {
+      margin-left: 4px;
+      font-size: 13px;
+      font-weight: 400;
+      color: @text-color-secondary;
+    }
+  }
+
+  .guests ::ng-deep .ant-statistic-content-prefix {
+    font-size: 18px;
+    color: @disabled-color;
+  }
+}
+
+.overall {
+  display: block;
+  line-height: 0;
+
+  ::ng-deep {
+    .ant-progress,
+    .ant-progress-outer,
+    .ant-progress-inner {
+      display: block;
+      margin: 0;
+      padding: 0;
+      line-height: 0;
+    }
+  }
+}
+
+// Bloco de estado: verde aberta, amarelo encerrada
+.state {
+  display: flex;
+  gap: 10px;
+  padding: 10px 12px;
+  background: @success-color-deprecated-bg;
+  border: 1px solid @success-color-deprecated-border;
+  border-radius: @border-radius-base;
+
+  nz-icon {
+    margin-top: 4px;
+    color: @success-color;
+  }
+
+  &.state-closed {
+    background: @warning-color-deprecated-bg;
+    border-color: @warning-color-deprecated-border;
+
+    nz-icon {
+      color: @warning-color;
+    }
+  }
+}
+
+.state-title {
+  font-weight: 500;
+}
+
+.state-hint {
+  font-size: 12px;
+  color: @text-color-secondary;
+}
+
+.share {
+  gap: 14px;
+}
+
+.qr {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 4px 0;
+}
+
+// Caixa branca de 180 px, raio 12, borda clara (o QR precisa de fundo claro mesmo no tema escuro)
+.qr-box {
+  box-sizing: border-box;
+  width: 180px;
+  height: 180px;
+  padding: 6px;
+  background: @white;
+  border: 1px solid @border-color-split;
+  border-radius: @card-radius;
+
+  ::ng-deep .ant-qrcode {
+    padding: 0;
+  }
+}
+
+// Bloco com a largura do card: o nzEllipsis mede a largura do elemento
+.share-url {
+  display: block;
+  width: 100%;
+  margin: 0;
+  text-align: center;
+  font-family: @code-family;
+  font-size: 13px;
+  color: @text-color-secondary;
+}
+
+.guest-view {
+  padding: 0 4px;
+  font-size: 13px;
+  font-weight: 400;
+  white-space: nowrap;
+
+  // 6 px entre o ícone e o texto, como no protótipo (o padrão é 8)
+  ::ng-deep .anticon + span {
+    margin-left: 6px;
+  }
+}
+
+.qr-hint {
+  margin: 0;
+  font-size: 12px;
+  color: @text-color-secondary;
+  text-align: center;
+  text-wrap: pretty;
+}
+
+.footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 14px;
+  font-size: 13px;
+  border-top: 1px solid @border-color-split;
+}
+
+.new-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: -8px;
+  font-size: 13px;
+  font-weight: 400;
+  color: @text-color-secondary;
+
+  &:hover {
+    color: @primary-color;
+  }
+}
+
+.state-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: @text-color-secondary;
+  cursor: pointer;
+}

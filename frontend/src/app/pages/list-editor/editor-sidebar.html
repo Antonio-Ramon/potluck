@@ -1,0 +1,100 @@
+<nz-card class="sidebar-card" [nzBordered]="false">
+  <nz-segmented
+    class="tabs"
+    nzBlock
+    name="sidebarTab"
+    aria-label="Resumo ou compartilhamento"
+    [nzOptions]="tabs"
+    [ngModel]="tab()"
+    (ngModelChange)="tab.set($event)"
+  />
+
+  @if (tab() === summaryTab) {
+    <div class="panel" role="tabpanel" aria-label="Resumo">
+      <div class="stats">
+        <nz-statistic nzTitle="Itens completos" [nzValue]="complete()" [nzSuffix]="'/ ' + total()" />
+        <nz-statistic nzTitle="Unidades" [nzValue]="units()" [nzSuffix]="'/ ' + needed()" />
+        <nz-statistic class="guests" nzTitle="Convidados" [nzValue]="guests()" [nzPrefix]="teamIcon" />
+        <ng-template #teamIcon><nz-icon nzType="team" aria-hidden="true" /></ng-template>
+      </div>
+      <nz-progress
+        class="overall"
+        [nzPercent]="percent()"
+        [nzShowInfo]="false"
+        [nzStrokeWidth]="8"
+        role="progressbar"
+        aria-valuemin="0"
+        aria-valuemax="100"
+        [attr.aria-valuenow]="percent()"
+        aria-label="Itens completos"
+      />
+      <div class="state" [class.state-closed]="list().closed">
+        <nz-icon [nzType]="list().closed ? 'lock' : 'check-circle'" aria-hidden="true" />
+        <div>
+          <div class="state-title">{{ list().closed ? 'Lista encerrada' : 'Lista aberta' }}</div>
+          <div class="state-hint">
+            {{ list().closed ? 'Convidados só veem; não escolhem.' : 'Convidados podem escolher itens.' }}
+          </div>
+        </div>
+      </div>
+      <button nz-button nzBlock type="button" [disabled]="toggling()" (click)="toggle()">
+        <nz-icon [nzType]="list().closed ? 'unlock' : 'lock'" aria-hidden="true" />{{ toggleLabel() }}
+      </button>
+    </div>
+  } @else {
+    <div class="panel share" role="tabpanel" aria-label="Compartilhar">
+      <div class="qr">
+        <!-- QR Code sempre em caixa branca: precisa de fundo claro para a câmera ler -->
+        <div class="qr-box">
+          <nz-qrcode nzType="svg" [nzValue]="list().shareUrl" [nzSize]="166" [nzBordered]="false" />
+        </div>
+        <span
+          class="share-url"
+          nz-typography
+          nzCopyable
+          nzEllipsis
+          [nzContent]="shortUrl()"
+          [nzCopyText]="list().shareUrl"
+          [nzCopyTooltips]="['Copiar', 'Copiado']"
+          (nzCopy)="copied.emit()"
+        ></span>
+      </div>
+      <div nz-row [nzGutter]="8">
+        <div nz-col [nzSpan]="12">
+          <button nz-button nzType="primary" nzBlock type="button" (click)="copy.emit()">
+            <nz-icon nzType="copy" aria-hidden="true" />Copiar
+          </button>
+        </div>
+        <div nz-col [nzSpan]="12">
+          <a nz-button nzBlock class="guest-view" [href]="'/l/' + list().shareCode" target="_blank" rel="noopener">
+            <nz-icon nzType="eye" aria-hidden="true" />Ver como convidado
+          </a>
+        </div>
+      </div>
+      <p class="qr-hint">Quem apontar a câmera para o código abre a lista direto, sem digitar nada.</p>
+    </div>
+  }
+
+  <div class="footer">
+    <button
+      nz-button
+      nzType="text"
+      nzSize="small"
+      type="button"
+      class="new-link"
+      nz-popconfirm
+      nzPopconfirmTitle="O link atual para de funcionar na hora. Quem já recebeu precisa do novo."
+      nzPopconfirmPlacement="topLeft"
+      nzPopconfirmOverlayClassName="pl-popconfirm"
+      nzOkText="Gerar novo link"
+      nzCancelText="Cancelar"
+      [nzBeforeConfirm]="newLink()"
+    >
+      <nz-icon nzType="reload" aria-hidden="true" />Gerar novo link
+    </button>
+    <label class="state-switch">
+      <span>{{ list().closed ? 'Lista encerrada' : 'Lista aberta' }}</span>
+      <nz-switch nzControl [ngModel]="!list().closed" [nzLoading]="toggling()" (click)="toggle()" />
+    </label>
+  </div>
+</nz-card>

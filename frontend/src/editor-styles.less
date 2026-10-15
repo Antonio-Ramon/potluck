@@ -1,0 +1,122 @@
+// CSS dos componentes NG-ZORRO que só o editor da List usa (documentação, seção 5: "só no chunk do editor").
+// Não entra no bundle inicial: o angular.json gera este arquivo à parte (inject: false) e a rota do editor
+// o carrega antes de abrir a tela (lazy-styles.ts). Importa só o index/patch de cada componente: as
+// dependências (input, tag, button, progress, tooltip, empty, grid) já estão no styles.less global.
+@root-entry-name: default;
+@import 'ng-zorro-antd/affix/style/index.less';
+@import 'ng-zorro-antd/affix/style/patch.less';
+@import 'ng-zorro-antd/collapse/style/index.less';
+@import 'ng-zorro-antd/collapse/style/patch.less';
+@import 'ng-zorro-antd/date-picker/style/index.less';
+@import 'ng-zorro-antd/date-picker/style/patch.less';
+@import 'ng-zorro-antd/time-picker/style/index.less';
+@import 'ng-zorro-antd/drawer/style/index.less';
+@import 'ng-zorro-antd/drawer/style/patch.less';
+@import 'ng-zorro-antd/list/style/index.less';
+@import 'ng-zorro-antd/list/style/patch.less';
+@import 'ng-zorro-antd/popover/style/index.less';
+@import 'ng-zorro-antd/popover/style/patch.less';
+@import 'ng-zorro-antd/popconfirm/style/patch.less';
+@import 'ng-zorro-antd/qr-code/style/index.less';
+@import 'ng-zorro-antd/segmented/style/index.less';
+@import 'ng-zorro-antd/spin/style/index.less';
+@import 'ng-zorro-antd/spin/style/patch.less';
+@import 'ng-zorro-antd/statistic/style/index.less';
+@import 'ng-zorro-antd/switch/style/index.less';
+@import 'ng-zorro-antd/switch/style/patch.less';
+@import 'ng-zorro-antd/upload/style/index.less';
+
+// Tokens do Potluck por último, como no styles.less
+@import './theme/tokens.less';
+
+// --- Ajustes globais do editor: o conteúdo de drawers, modais e popconfirms fica no overlay, fora do
+// componente, então os estilos dos componentes do NG-ZORRO precisam ser globais (mas só no editor)
+
+// Drawers "Dados da lista" e "Adicionar/Editar item" (nzWrapClassName="pl-drawer")
+.pl-drawer {
+  .ant-drawer-header {
+    padding: 16px 16px 16px 24px;
+  }
+
+  .ant-drawer-title {
+    font-size: 16px;
+    font-weight: 600;
+  }
+
+  .ant-drawer-footer {
+    padding: 16px 24px;
+  }
+}
+
+// Item no celular (nzWrapClassName="pl-fullscreen-modal"): modal em tela cheia, como um drawer de baixo
+.pl-fullscreen-modal {
+  overflow: hidden;
+
+  .ant-modal {
+    top: 0;
+    width: 100% !important; // o nzWidth vem em style inline
+    max-width: none;
+    height: 100%;
+    margin: 0;
+    padding: 0;
+  }
+
+  .ant-modal-content {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    border-radius: 0;
+  }
+
+  .ant-modal-title {
+    font-size: 16px;
+    font-weight: 600;
+  }
+
+  .ant-modal-body {
+    flex: 1;
+    overflow: hidden auto;
+  }
+
+  .ant-modal-footer {
+    padding: 16px 24px;
+  }
+}
+
+// Formulários dos drawers (nz-form vertical): rótulo 500, "*" depois do texto, 20 px entre os campos
+.pl-form {
+  .ant-form-item {
+    margin-bottom: 20px;
+  }
+
+  .ant-form-item:last-child {
+    margin-bottom: 0;
+  }
+
+  .ant-form-item-label {
+    padding-bottom: 6px;
+  }
+
+  .ant-form-item-label > label {
+    font-weight: 500;
+  }
+
+  .ant-form-item-label > label.ant-form-item-required:not(.ant-form-item-required-mark-optional)::before {
+    order: 1;
+    margin: 0 0 0 4px;
+  }
+
+  .ant-form-item-extra {
+    min-height: 0;
+    margin-top: 6px;
+  }
+}
+
+// Popconfirms de "Apagar item" e "Gerar novo link": 13 px, largura do protótipo
+.pl-popconfirm {
+  max-width: 280px;
+
+  .ant-popover-message {
+    font-size: 13px;
+  }
+}

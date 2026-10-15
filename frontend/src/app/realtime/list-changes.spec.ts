@@ -1,4 +1,4 @@
-import type { ClaimGroup, ItemStatus, PublicList } from '../../api-types';
+import type { ClaimGroup, ItemStatus, PublicList } from '../api-types';
 import { changedItems, grownChips, hostMessageLegend, splitChipKey } from './list-changes';
 
 function group(name: string, quantity: number): ClaimGroup {

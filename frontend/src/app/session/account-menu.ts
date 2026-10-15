@@ -9,6 +9,7 @@ import { NzMenuModule } from 'ng-zorro-antd/menu';
 import { NzMessageService } from 'ng-zorro-antd/message';
 import { NzModalModule } from 'ng-zorro-antd/modal';
 import { apiErrorMessage } from '../api-error';
+import { loadStylesheet } from '../lazy-styles';
 import { Host, SessionService } from './session.service';
 
 // Menu da conta do Host no cabeçalho: avatar com Dropdown (Minhas listas, Sair, Excluir minha conta).
@@ -26,6 +27,11 @@ export class AccountMenu {
   private readonly router = inject(Router);
 
   readonly host = input.required<Host>();
+
+  constructor() {
+    // CSS do Dropdown e do Menu, fora do bundle inicial; chega antes de alguém abrir o menu
+    void loadStylesheet('account-menu-styles.css');
+  }
 
   protected readonly initial = computed(() => {
     const host = this.host();

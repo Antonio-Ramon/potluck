@@ -1,0 +1,11 @@
+// CSS do Dropdown e do Menu, que só o menu da conta (cabeçalho, em @defer) usa. Fica fora do bundle
+// inicial: o angular.json gera este arquivo à parte (inject: false) e o AccountMenu o carrega ao ser
+// criado (lazy-styles.ts), antes de alguém abrir o menu.
+@root-entry-name: default;
+@import 'ng-zorro-antd/dropdown/style/index.less';
+@import 'ng-zorro-antd/dropdown/style/patch.less';
+@import 'ng-zorro-antd/menu/style/index.less';
+@import 'ng-zorro-antd/menu/style/patch.less';
+
+// Tokens do Potluck por último, como no styles.less
+@import './theme/tokens.less';

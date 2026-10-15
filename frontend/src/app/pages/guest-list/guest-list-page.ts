@@ -36,7 +36,7 @@ import { PublicListService } from '../../guest/public-list.service';
 import { ListStreamService } from '../../realtime/list-stream.service';
 import { GuestItemCard } from './guest-item-card';
 import { GuestListSkeleton } from './guest-list-skeleton';
-import { changedItems, grownChips, hostMessageLegend, splitChipKey } from './list-changes';
+import { changedItems, grownChips, hostMessageLegend, splitChipKey } from '../../realtime/list-changes';
 
 // Fluxo 4.2, passo 7: o back-end responde 404 com esta mesma mensagem
 export const LIST_GONE = 'Esta lista não existe ou o link mudou. Peça o link novo a quem te convidou.';

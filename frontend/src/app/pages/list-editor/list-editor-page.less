@@ -1,125 +1,330 @@
 @import '../../../theme/tokens.less';
-// Coluna única centralizada (largura de antes do redesign desta tela)
+
 :host {
   display: block;
   width: 100%;
-  max-width: 672px;
+}
+
+// Botões secundários com peso 400, como no protótipo (os primários ficam com o 500 do tema)
+.ant-btn:not(.ant-btn-primary) {
+  font-weight: 400;
+}
+
+// Conteúdo de até 1200 px, centralizado; no celular, 12 px de respiro
+.page {
+  width: 100%;
+  max-width: 1248px;
   margin: 0 auto;
-  padding: 24px 16px;
+  padding: 12px 12px 24px;
+
+  @media (min-width: @screen-md) {
+    padding: 24px 24px 40px;
+  }
 }
 
 .back {
-  display: inline-block;
-  margin-bottom: 12px;
-}
-
-.heading {
-  display: flex;
-  flex-wrap: wrap;
+  display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
+  min-height: 32px;
   margin-bottom: 16px;
+  font-size: 13px;
+  color: @text-color-secondary;
 
-  h1 {
-    margin-bottom: 0;
+  nz-icon {
+    font-size: 12px;
+  }
+
+  &:hover {
+    color: @primary-color;
   }
 }
 
-.section {
-  margin-bottom: 16px;
+// Em ≥ lg, a lateral tem 340 px (mais os 24 px do gutter) e a coluna principal fica com o resto
+@media (min-width: @screen-lg) {
+  .main {
+    flex: 1 1 0;
+    max-width: none;
+    min-width: 0;
+  }
+
+  .aside {
+    flex: 0 0 364px;
+    max-width: 364px;
+  }
 }
 
-.fields {
+.main {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 16px;
+}
 
-  label {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
+.items-card {
+  overflow: hidden;
+  border-radius: @card-radius;
+  box-shadow: @card-shadow;
+
+  ::ng-deep {
+    > .ant-card-head {
+      padding: 0 20px;
+    }
+
+    > .ant-card-head .ant-card-head-title,
+    > .ant-card-head .ant-card-extra {
+      padding: 16px 0;
+    }
+
+    > .ant-card-body {
+      padding: 0;
+    }
   }
 }
 
-.optional {
-  opacity: 0.6;
-}
-
-.hint {
-  font-size: 12px;
-}
-
-.share-url {
-  margin-bottom: 12px;
-}
-
-.actions {
+.items-title {
   display: flex;
-  justify-content: flex-end;
+  align-items: baseline;
   gap: 8px;
 
-  &.wrap {
-    flex-wrap: wrap;
+  h2 {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 600;
   }
+}
 
-  &.start {
-    justify-content: flex-start;
-  }
+.items-count {
+  font-size: 12px;
+  font-weight: 400;
+  color: @text-color-secondary;
 }
 
 .item {
-  padding: 12px 0;
-  border-bottom: 1px solid @border-color-split;
+  align-items: flex-start;
+  padding: 16px 20px;
 }
 
-.item-main {
+.empty {
+  margin: 0;
+  padding: 48px 24px;
+
+  ::ng-deep .ant-empty-image {
+    height: auto;
+    margin-bottom: 8px;
+  }
+}
+
+.empty-image {
+  font-size: 48px;
+  color: @disabled-color;
+}
+
+.empty-title {
+  font-weight: 500;
+  color: @text-color;
+}
+
+.empty-hint {
+  max-width: 320px;
+  margin: 8px auto 0;
+  text-wrap: pretty;
+}
+
+.danger-zone {
+  border-color: @error-color-deprecated-border;
+  border-radius: @card-radius;
+
+  ::ng-deep > .ant-card-body {
+    padding: 16px 20px;
+  }
+}
+
+.danger-row {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   justify-content: space-between;
+  gap: 12px;
+}
+
+.danger-title {
+  font-weight: 600;
+  color: @error-color;
+}
+
+.danger-hint {
+  margin: 0;
+  font-size: 13px;
+  color: @text-color-secondary;
+}
+
+// Lateral recolhível no celular: o cabeçalho do painel parece um botão
+.aside-collapse ::ng-deep {
+  > .ant-collapse-item > .ant-collapse-header {
+    min-height: 48px;
+    padding: 0 16px;
+    align-items: center;
+    background: @component-background;
+    border: 1px solid @border-color-split;
+    border-radius: @card-radius;
+    box-shadow: @card-shadow;
+  }
+
+  > .ant-collapse-item > .ant-collapse-header .ant-collapse-header-text {
+    flex: auto;
+    min-width: 0;
+  }
+
+  .ant-collapse-body {
+    padding: 16px 0 0;
+  }
+}
+
+.aside-toggle {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-weight: 500;
+}
+
+.aside-label,
+.aside-summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+}
+
+.aside-summary {
+  font-size: 12px;
+  font-weight: 400;
+  color: @text-color-secondary;
+}
+
+// Estados de tela inteira: 404 e erro de rede
+.state-result {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 72px 24px;
+
+  ::ng-deep {
+    .ant-result-icon {
+      margin-bottom: 16px;
+
+      > .anticon {
+        font-size: 56px;
+      }
+    }
+
+    .ant-result-title {
+      font-size: 20px;
+      font-weight: 600;
+      line-height: 1.4;
+    }
+
+    .ant-result-subtitle {
+      max-width: 360px;
+      margin: 8px auto 0;
+      font-size: @font-size-base;
+      text-wrap: pretty;
+    }
+
+    .ant-result-extra {
+      margin-top: 24px;
+    }
+  }
+}
+
+.not-found-code {
+  font-size: 64px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -2px;
+  color: @disabled-color;
+}
+
+// Campos dos drawers. O rótulo é flex, que come o espaço antes do "(opcional)"
+.optional {
+  margin-left: 4px;
+  font-weight: 400;
+  color: @text-color-secondary;
+}
+
+// Ícone do local apagado, 8 px antes do texto
+.location-input {
+  nz-icon {
+    color: @disabled-color;
+  }
+
+  ::ng-deep .ant-input-prefix {
+    margin-right: 8px;
+  }
+}
+
+.field-hint {
+  display: block;
+  margin-top: 6px;
+  font-size: 12px;
+  color: @text-color-secondary;
+}
+
+.counter {
+  text-align: right;
+}
+
+.event-at {
+  width: 100%;
+}
+
+.location-warning {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: @warning-color;
+}
+
+.drawer-close {
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  color: @text-color-secondary;
+}
+
+.drawer-footer {
+  display: flex;
+  justify-content: flex-end;
   gap: 8px;
 }
 
-.item-thumb {
-  width: 64px;
-  height: 64px;
-  object-fit: cover;
-  border-radius: @border-radius-base;
+.delete-heading {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+
+  nz-icon {
+    font-size: 22px;
+    color: @error-color;
+  }
 }
 
-.item-image-edit {
+// Só o texto alinha com o título, depois do ícone; o campo ocupa a largura toda
+.delete-form {
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  margin-top: 12px;
+  gap: 6px;
+
+  label {
+    margin-top: 8px;
+    font-size: 13px;
+  }
 }
 
-.cover-section .hint {
-  display: block;
-  margin-bottom: 8px;
-}
-
-.item-text {
-  flex: 1 1 200px;
-}
-
-.item-actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  gap: 4px;
-}
-
-.chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-  margin-top: 8px;
-}
-
-.item nz-alert {
-  margin-top: 8px;
-}
-
-.add-title {
-  margin-top: 16px;
+.delete-text {
+  margin: 0;
+  padding-left: 34px;
+  color: @text-color-secondary;
+  text-wrap: pretty;
 }

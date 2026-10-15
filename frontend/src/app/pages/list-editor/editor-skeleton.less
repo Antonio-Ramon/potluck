@@ -1,0 +1,213 @@
+@import '../../../theme/tokens.less';
+
+:host {
+  display: block;
+}
+
+.skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+// Blocos simples: largura e altura vêm daqui, raio de 6 px
+.back,
+.items-title,
+.line,
+.stat,
+.bar {
+  display: block;
+
+  ::ng-deep .ant-skeleton-input,
+  ::ng-deep .ant-skeleton-button {
+    display: block;
+    width: 100%;
+    min-width: 0;
+    border-radius: @border-radius-sm;
+  }
+}
+
+.back {
+  width: 120px;
+
+  ::ng-deep .ant-skeleton-input {
+    height: 14px;
+  }
+}
+
+// Duas colunas em ≥ lg; abaixo, uma só (como no protótipo, a lateral vem depois enquanto carrega)
+.columns {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+
+  @media (min-width: @screen-lg) {
+    flex-direction: row;
+    align-items: flex-start;
+    gap: 24px;
+  }
+}
+
+.main {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+.aside {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+
+  @media (min-width: @screen-lg) {
+    flex: 0 0 33.333%;
+  }
+}
+
+.card {
+  overflow: hidden;
+  background: @component-background;
+  border-radius: @card-radius;
+}
+
+.pad {
+  padding: 20px;
+}
+
+.cover-card .pad {
+  display: block;
+}
+
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+// Imagens: sem o ícone de foto do skeleton
+nz-skeleton-element[nzType="image"] ::ng-deep {
+  .ant-skeleton-element {
+    display: block;
+  }
+
+  .ant-skeleton-image-svg {
+    display: none;
+  }
+}
+
+nz-skeleton-element.cover ::ng-deep .ant-skeleton-image {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 21 / 9;
+  max-height: 280px;
+  border-radius: 0;
+}
+
+// O nz-skeleton é display: table; com display: block o conteúdo (table-cell) ficaria com largura 0
+nz-skeleton {
+  width: 100%;
+
+  ::ng-deep .ant-skeleton-content {
+    .ant-skeleton-title {
+      height: 24px;
+      margin: 0;
+      border-radius: @border-radius-sm;
+    }
+
+    .ant-skeleton-paragraph {
+      margin: 10px 0 0; // é um <ul>
+    }
+
+    .ant-skeleton-paragraph > li {
+      height: 14px;
+      border-radius: @border-radius-sm;
+    }
+  }
+}
+
+.items {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.items-title {
+  width: 30%;
+
+  ::ng-deep .ant-skeleton-input {
+    height: 18px;
+  }
+}
+
+.item {
+  display: flex;
+  gap: 12px;
+}
+
+nz-skeleton-element.thumb {
+  flex: none;
+
+  ::ng-deep .ant-skeleton-image {
+    width: 56px;
+    height: 56px;
+    border-radius: @border-radius-base;
+  }
+}
+
+// Nome 14 px e a barra de 6 px
+.item-lines ::ng-deep .ant-skeleton-content {
+  .ant-skeleton-title {
+    height: 14px;
+  }
+
+  .ant-skeleton-paragraph {
+    margin-top: 8px;
+  }
+
+  .ant-skeleton-paragraph > li {
+    height: 6px;
+    border-radius: @pl-pill-radius;
+  }
+}
+
+.line {
+  width: 40%;
+
+  ::ng-deep .ant-skeleton-input {
+    height: 14px;
+  }
+
+  &.wide {
+    width: 50%;
+  }
+}
+
+.stats {
+  display: flex;
+  gap: 16px;
+}
+
+.stat {
+  flex: 1;
+
+  ::ng-deep .ant-skeleton-button {
+    height: 48px;
+  }
+}
+
+.bar ::ng-deep .ant-skeleton-button {
+  height: 40px;
+  border-radius: @border-radius-base;
+}
+
+nz-skeleton-element.qr {
+  align-self: center;
+
+  ::ng-deep .ant-skeleton-image {
+    width: 120px;
+    height: 120px;
+    border-radius: @border-radius-base;
+  }
+}

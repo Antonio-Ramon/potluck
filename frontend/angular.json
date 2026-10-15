@@ -31,7 +31,17 @@
               }
             ],
             "styles": [
-              "src/styles.less"
+              "src/styles.less",
+              {
+                "input": "src/editor-styles.less",
+                "bundleName": "editor-styles",
+                "inject": false
+              },
+              {
+                "input": "src/account-menu-styles.less",
+                "bundleName": "account-menu-styles",
+                "inject": false
+              }
             ]
           },
           "configurations": {

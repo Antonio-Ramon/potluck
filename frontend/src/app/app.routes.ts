@@ -1,4 +1,6 @@
 import { Routes } from '@angular/router';
+import { provideNzNativeDateAdapter } from 'ng-zorro-antd/core/time';
+import { loadStylesheet } from './lazy-styles';
 import { hostGuard, landingGuard } from './session/guards';
 
 export const routes: Routes = [
@@ -19,7 +21,14 @@ export const routes: Routes = [
     path: 'minhas-listas/:id',
     title: 'Editar lista · Potluck',
     canActivate: [hostGuard],
-    loadComponent: () => import('./pages/list-editor/list-editor-page').then((m) => m.ListEditorPage),
+    // Datas do DatePicker com Date e Intl nativos, em português, semana começando no domingo
+    providers: [provideNzNativeDateAdapter({ locale: 'pt-BR', firstDayOfWeek: 0 })],
+    // O CSS dos componentes que só o editor usa (drawer, date-picker, upload...) vem junto, fora do bundle inicial
+    loadComponent: () =>
+      Promise.all([
+        import('./pages/list-editor/list-editor-page').then((m) => m.ListEditorPage),
+        loadStylesheet('editor-styles.css'),
+      ]).then(([page]) => page),
   },
   {
     path: 'l/:shareCode',
