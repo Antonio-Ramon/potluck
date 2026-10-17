@@ -8,14 +8,19 @@
   margin: 0 auto;
 }
 
+// Largura explícita: com aspect-ratio e largura automática, o max-height encolheria
+// a largura (260 × 16/9 ≈ 462 px) e a capa ficaria mais estreita que a coluna.
+// Assim ela ocupa a coluna toda e a altura para em 260 px, recortando a foto.
 .cover {
   position: relative;
+  width: 100%;
   aspect-ratio: 16 / 9;
   max-height: 260px;
   overflow: hidden;
   background: @background-color-base;
 
   @media (min-width: @screen-md) {
+    width: calc(100% - 32px);
     margin: 16px 16px 0;
     border-radius: @card-radius;
   }
