@@ -282,7 +282,7 @@ describe('ListEditorPage', { timeout: 20_000 }, () => {
   describe('lateral', () => {
     it('Compartilhar (padrão): link sem o https://, QR Code e "Ver como convidado"', async () => {
       await open([]);
-      expect(shareUrl()).toBe('potluck.test/l/abcdefghij012345');
+      expect(shareUrl()).toBe(`${window.location.host}/l/abcdefghij012345`);
       expect(page.querySelector('nz-qrcode')).not.toBeNull();
       expect(button(page, 'Ver como convidado').getAttribute('href')).toBe('/l/abcdefghij012345');
       expect(page.textContent).toContain('Quem apontar a câmera para o código abre a lista direto, sem digitar nada.');
@@ -294,7 +294,7 @@ describe('ListEditorPage', { timeout: 20_000 }, () => {
       vi.stubGlobal('navigator', { ...navigator, clipboard: { writeText } });
       button(page, 'Copiar').click();
       await settle();
-      expect(writeText).toHaveBeenCalledWith(LIST.shareUrl);
+      expect(writeText).toHaveBeenCalledWith(`${window.location.origin}/l/${LIST.shareCode}`);
       expect(messages()).toContain('Link copiado.');
     });
 
@@ -324,7 +324,7 @@ describe('ListEditorPage', { timeout: 20_000 }, () => {
       expect(req.request.method).toBe('POST');
       req.flush({ ...LIST, shareCode: 'zzzzzzzzzz999999', shareUrl: 'https://potluck.test/l/zzzzzzzzzz999999' });
       await settle();
-      expect(shareUrl()).toBe('potluck.test/l/zzzzzzzzzz999999');
+      expect(shareUrl()).toBe(`${window.location.host}/l/zzzzzzzzzz999999`);
       expect(button(page, 'Ver como convidado').getAttribute('href')).toBe('/l/zzzzzzzzzz999999');
       expect(messages()).toContain('Novo link gerado. O antigo parou de funcionar.');
     });
@@ -378,7 +378,7 @@ describe('ListEditorPage', { timeout: 20_000 }, () => {
       header.click();
       await settle();
       expect(page.querySelector('.ant-collapse-item-active')).not.toBeNull();
-      expect(shareUrl()).toBe('potluck.test/l/abcdefghij012345');
+      expect(shareUrl()).toBe(`${window.location.host}/l/abcdefghij012345`);
     });
   });
 
@@ -827,7 +827,7 @@ describe('ListEditorPage', { timeout: 20_000 }, () => {
       await settle();
 
       expect(stream().url).toBe(streamUrl(NEW_CODE));
-      expect(shareUrl()).toBe(`potluck.test/l/${NEW_CODE}`);
+      expect(shareUrl()).toBe(`${window.location.host}/l/${NEW_CODE}`);
       await push(publicList([item({ name: 'Pratos' })]));
       expect(itemNames()).toEqual(['Pratos']);
     });

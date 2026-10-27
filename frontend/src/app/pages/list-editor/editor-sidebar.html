@@ -46,15 +46,14 @@
       <div class="qr">
         <!-- QR Code sempre em caixa branca: precisa de fundo claro para a câmera ler -->
         <div class="qr-box">
-          <nz-qrcode nzType="svg" [nzValue]="list().shareUrl" [nzSize]="166" [nzBordered]="false" />
+          <nz-qrcode nzType="svg" [nzValue]="shareUrl()" [nzSize]="166" [nzBordered]="false" />
         </div>
         <span
           class="share-url"
           nz-typography
           nzCopyable
-          nzEllipsis
           [nzContent]="shortUrl()"
-          [nzCopyText]="list().shareUrl"
+          [nzCopyText]="shareUrl()"
           [nzCopyTooltips]="['Copiar', 'Copiado']"
           (nzCopy)="copied.emit()"
         ></span>

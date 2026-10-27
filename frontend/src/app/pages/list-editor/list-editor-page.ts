@@ -55,6 +55,7 @@ import type { Subscription } from 'rxjs';
 import { apiErrorMessage } from '../../api-error';
 import type { ClaimGroup, ItemStatus, PublicList } from '../../api-types';
 import { HostList, HostListService, ItemFields, hostOrder } from '../../host/host-list.service';
+import { shareLink } from '../../share-link';
 import { WIDE_SCREEN, mediaQuery } from '../../media-query';
 import { changedItems, grownChips, splitChipKey } from '../../realtime/list-changes';
 import { ListStreamService } from '../../realtime/list-stream.service';
@@ -418,7 +419,7 @@ export class ListEditorPage {
 
   protected async copyLink() {
     try {
-      await navigator.clipboard.writeText(this.list()!.shareUrl);
+      await navigator.clipboard.writeText(shareLink(this.list()!.shareCode));
       this.message.success('Link copiado.');
     } catch {
       this.message.error('Não foi possível copiar. Selecione o link e copie à mão.');

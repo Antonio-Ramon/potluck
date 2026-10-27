@@ -23,6 +23,7 @@ import { NzSwitchModule } from 'ng-zorro-antd/switch';
 import { NzTypographyModule } from 'ng-zorro-antd/typography';
 import type { ItemStatus } from '../../api-types';
 import type { HostList } from '../../host/host-list.service';
+import { shareLink } from '../../share-link';
 
 const SUMMARY = 'Resumo';
 const SHARE = 'Compartilhar';
@@ -77,8 +78,9 @@ export class EditorSidebar {
     () => new Set(this.items().flatMap((item) => item.groups.map((group) => group.guest_name_key))).size,
   );
   protected readonly percent = computed(() => (this.total() ? Math.round((this.complete() / this.total()) * 100) : 0));
+  protected readonly shareUrl = computed(() => shareLink(this.list().shareCode));
   // O link sem o "https://", como no protótipo
-  protected readonly shortUrl = computed(() => this.list().shareUrl.replace(/^https?:\/\//, ''));
+  protected readonly shortUrl = computed(() => this.shareUrl().replace(/^https?:\/\//, ''));
   protected readonly toggleLabel = computed(() => (this.list().closed ? 'Reabrir lista' : 'Encerrar lista'));
 
   constructor() {
