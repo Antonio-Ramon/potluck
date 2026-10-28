@@ -21,6 +21,8 @@ class FakeCropper {
   readonly aspectRatio = input<number>();
   readonly maintainAspectRatio = input<boolean>();
   readonly transform = input<ImageTransform>();
+  readonly allowMoveImage = input<boolean>();
+  readonly transformChange = output<ImageTransform>();
   readonly imageQuality = input<number>();
   readonly backgroundColor = input<string>();
   readonly format = input<string>();
@@ -106,7 +108,7 @@ describe('ImageCropModal', () => {
     labelled(root, 'Mais zoom').click();
     fixture.detectChanges();
     expect(label()).toBe('Zoom 125%');
-    expect(cropper.transform()).toEqual({ scale: MIN_ZOOM + ZOOM_STEP });
+    expect(cropper.transform()).toEqual({ scale: MIN_ZOOM + ZOOM_STEP, translateUnit: 'px' });
 
     for (let i = 0; i < 20; i++) {
       if (labelled(root, 'Mais zoom').disabled) break;
@@ -115,6 +117,22 @@ describe('ImageCropModal', () => {
     }
     expect(label()).toBe(`Zoom ${MAX_ZOOM * 100}%`);
     expect(labelled(root, 'Mais zoom').disabled).toBe(true);
+  });
+
+  it('a imagem pode ser arrastada, e o zoom mantém a posição em que ela ficou', () => {
+    const fixture = open();
+    const root = fixture.nativeElement as HTMLElement;
+    const cropper = fixture.debugElement.children.find((c) => c.name === 'image-cropper')!.componentInstance as FakeCropper;
+    expect(cropper.allowMoveImage()).toBe(true);
+    expect(cropper.transform()?.translateUnit).toBe('px');
+
+    cropper.transformChange.emit({ scale: 1, translateH: 40, translateV: -120, translateUnit: 'px' });
+    fixture.detectChanges();
+    expect(cropper.transform()).toEqual({ scale: 1, translateH: 40, translateV: -120, translateUnit: 'px' });
+
+    labelled(root, 'Mais zoom').click();
+    fixture.detectChanges();
+    expect(cropper.transform()).toEqual({ scale: 1.25, translateH: 40, translateV: -120, translateUnit: 'px' });
   });
 
   it('arquivo que não abre mostra o erro e não deixa usar o recorte', () => {

@@ -41,16 +41,21 @@ export function croppedName(name: string): string {
         nzMessage="Não foi possível abrir essa imagem. Escolha um arquivo JPG ou PNG."
       />
     } @else {
-      <p class="hint">Arraste a moldura e ajuste o tamanho para escolher a parte da imagem que vai aparecer.</p>
+      <p class="hint">
+        Arraste a moldura e ajuste o tamanho para escolher a parte da imagem que vai aparecer. Para mover a própria
+        imagem, arraste por fora da moldura.
+      </p>
       <image-cropper
         [imageFile]="data.file"
         [maintainAspectRatio]="true"
         [aspectRatio]="data.aspectRatio"
         [transform]="transform()"
+        [allowMoveImage]="true"
         [imageQuality]="quality"
         [backgroundColor]="'#fff'"
         [disabled]="busy()"
         format="jpeg"
+        (transformChange)="transform.set($event)"
         (loadImageFailed)="failed.set(true)"
       />
       <div class="zoom">
@@ -95,14 +100,17 @@ export class ImageCropModal {
   protected readonly minZoom = MIN_ZOOM;
   protected readonly maxZoom = MAX_ZOOM;
   protected readonly step = ZOOM_STEP;
-  protected readonly scale = signal(MIN_ZOOM);
   protected readonly busy = signal(false);
   protected readonly failed = signal(false);
-  protected readonly transform = computed<ImageTransform>(() => ({ scale: this.scale() }));
+  protected readonly transform = signal<ImageTransform>({ scale: MIN_ZOOM, translateUnit: 'px' });
+  protected readonly scale = computed(() => this.transform().scale ?? MIN_ZOOM);
   protected readonly zoomLabel = computed(() => `${Math.round(this.scale() * 100)}%`);
 
   protected zoom(delta: number) {
-    this.scale.update((scale) => Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, scale + delta)));
+    this.transform.update((transform) => ({
+      ...transform,
+      scale: Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, (transform.scale ?? MIN_ZOOM) + delta)),
+    }));
   }
 
   protected cancel() {
