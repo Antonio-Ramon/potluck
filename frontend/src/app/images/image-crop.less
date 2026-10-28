@@ -1,0 +1,39 @@
+@import '../../theme/tokens.less';
+
+:host {
+  display: block;
+}
+
+.hint {
+  margin: 0 0 12px;
+  font-size: 13px;
+  color: @text-color-secondary;
+}
+
+image-cropper {
+  display: block;
+  max-height: 55vh;
+  border-radius: @border-radius-base;
+}
+
+.zoom {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.zoom-value {
+  min-width: 72px;
+  text-align: center;
+  font-size: 13px;
+  color: @text-color-secondary;
+}
+
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 24px;
+}

@@ -10,6 +10,7 @@ import type { ClaimGroup, ItemStatus, PublicList } from '../../api-types';
 import { environment } from '../../../environments/environment';
 import { HostList } from '../../host/host-list.service';
 import { GLOBAL_ICONS } from '../../icons';
+import { ImageCropService } from '../../images/image-crop';
 import { ImageResizer } from '../../images/image-resizer';
 import { FakeEventSource, provideFakeEventSource } from '../../realtime/fake-event-source';
 import { LiveStatus } from '../../realtime/live-status';
@@ -70,6 +71,10 @@ const NO_CONTENT = { status: 204, statusText: 'No Content' };
 const CONFLICT = { status: 409, statusText: 'Conflict' };
 const NOT_FOUND = { status: 404, statusText: 'Not Found' };
 
+// O modal de recorte fica fora destes testes (o ImageCropService é trocado), mas a biblioteca dele cria um
+// Blob com Uint8Array ao ser importada, o que o jsdom não aceita
+vi.mock('ngx-image-cropper', () => ({ ImageCropperComponent: class ImageCropperComponent {} }));
+
 // A tela é grande (drawers, popconfirms, upload): o primeiro teste compila tudo e passa dos 5 s padrão
 describe('ListEditorPage', { timeout: 20_000 }, () => {
   let http: HttpTestingController;
@@ -83,7 +88,11 @@ describe('ListEditorPage', { timeout: 20_000 }, () => {
     await harness.fixture.whenStable();
   }
 
+  // Por padrão o recorte devolve a própria foto escolhida; um teste pode trocar por um recorte ou por um cancelamento
+  let crop: ReturnType<typeof vi.fn<(file: File, options: { title: string; aspectRatio: number }) => Promise<File | null>>>;
+
   function configure() {
+    crop = vi.fn(async (file: File) => file);
     TestBed.configureTestingModule({
       providers: [
         provideHttpClient(),
@@ -100,6 +109,8 @@ describe('ListEditorPage', { timeout: 20_000 }, () => {
         provideNzIcons(GLOBAL_ICONS),
         // O jsdom não decodifica imagens: a redução é testada à parte (image-resizer.spec.ts)
         { provide: ImageResizer, useValue: { resize: async () => resized } },
+        // O recorte abre um modal com canvas, que o jsdom não tem: ele é testado à parte (image-crop.spec.ts)
+        { provide: ImageCropService, useValue: { crop } },
       ],
     });
     http = TestBed.inject(HttpTestingController);
@@ -947,6 +958,41 @@ describe('ListEditorPage', { timeout: 20_000 }, () => {
       await settle();
       http.expectNone('/api/lists/l1/cover');
       expect(messages()).toContain('grande demais');
+    });
+
+    it('a capa passa pelo recorte em 16:9 e o que é enviado é o recorte', async () => {
+      await open([]);
+      const picked = new File(['foto grande'], 'foto.png', { type: 'image/png' });
+      const cropped = new File(['recorte'], 'foto.jpg', { type: 'image/jpeg' });
+      crop.mockResolvedValueOnce(cropped);
+      pickFile(header(), picked);
+      await settle();
+      expect(crop).toHaveBeenCalledWith(picked, { title: 'Recortar capa', aspectRatio: 16 / 9 });
+      http.expectOne('/api/lists/l1/cover').flush({ ...LIST, coverUrl: '/dev/images/lists/l1/cover-c.webp' });
+      await settle();
+      expect(coverImage()?.getAttribute('src')).toBe('/dev/images/lists/l1/cover-c.webp');
+    });
+
+    it('cancelar o recorte da capa não envia nada', async () => {
+      await open([]);
+      crop.mockResolvedValueOnce(null);
+      pickFile(header());
+      await settle();
+      expect(crop).toHaveBeenCalledTimes(1);
+      http.expectNone('/api/lists/l1/cover');
+      expect(messages()).not.toContain('Capa enviada.');
+    });
+
+    it('a imagem do item passa pelo recorte quadrado, e cancelar não envia nada', async () => {
+      await open([item({ id: 'i1', image_url: null })]);
+      labelled(page, 'Editar item')[0]!.click();
+      await settle();
+      const field = () => drawer()!.querySelector<HTMLElement>('app-item-form')!;
+      crop.mockResolvedValueOnce(null);
+      pickFile(field());
+      await settle();
+      expect(crop).toHaveBeenCalledWith(expect.any(File), { title: 'Recortar imagem do item', aspectRatio: 1 });
+      http.expectNone('/api/items/i1/image');
     });
 
     it('a recusa do back-end aparece em mensagem', async () => {

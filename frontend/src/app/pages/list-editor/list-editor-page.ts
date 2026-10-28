@@ -55,7 +55,11 @@ import type { Subscription } from 'rxjs';
 import { apiErrorMessage } from '../../api-error';
 import type { ClaimGroup, ItemStatus, PublicList } from '../../api-types';
 import { HostList, HostListService, ItemFields, hostOrder } from '../../host/host-list.service';
+import { ImageCropService } from '../../images/image-crop';
 import { shareLink } from '../../share-link';
+
+const COVER_ASPECT_RATIO = 16 / 9;
+const ITEM_IMAGE_ASPECT_RATIO = 1;
 import { WIDE_SCREEN, mediaQuery } from '../../media-query';
 import { changedItems, grownChips, splitChipKey } from '../../realtime/list-changes';
 import { ListStreamService } from '../../realtime/list-stream.service';
@@ -135,6 +139,7 @@ type ItemDrawer = ({ mode: 'add' } | { mode: 'edit'; itemId: string }) & { sessi
 })
 export class ListEditorPage {
   private readonly hostLists = inject(HostListService);
+  private readonly cropper = inject(ImageCropService);
   private readonly message = inject(NzMessageService);
   private readonly router = inject(Router);
   private readonly stream = inject(ListStreamService);
@@ -389,7 +394,9 @@ export class ListEditorPage {
   // --- Capa
 
   // A resposta traz a List inteira, mas só a capa muda: os campos em edição ficam como estão
-  protected async setCover(file: File) {
+  protected async setCover(picked: File) {
+    const file = await this.cropper.crop(picked, { title: 'Recortar capa', aspectRatio: COVER_ASPECT_RATIO });
+    if (!file) return;
     this.coverBusy.set(true);
     try {
       const updated = await this.hostLists.setCover(this.listId, file);
@@ -558,7 +565,9 @@ export class ListEditorPage {
   }
 
   // Imagem: no Item novo fica guardada até "Adicionar"; no Item em edição, vale na hora
-  protected async pickItemImage(file: File) {
+  protected async pickItemImage(picked: File) {
+    const file = await this.cropper.crop(picked, { title: 'Recortar imagem do item', aspectRatio: ITEM_IMAGE_ASPECT_RATIO });
+    if (!file) return;
     const item = this.editingItem();
     if (!item) {
       this.setPendingImage(file);
