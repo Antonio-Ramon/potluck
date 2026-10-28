@@ -4,7 +4,6 @@ import {
   DownOutline,
   ExclamationCircleOutline,
   GoogleOutline,
-  HomeOutline,
   LogoutOutline,
   ReloadOutline,
   UnorderedListOutline,
@@ -15,7 +14,6 @@ import {
 // Os de cada tela ficam no próprio componente lazy (provideNzIconsPatch), para não pesarem no bundle inicial.
 // O google é da inicial, mas o "Entrar" do cabeçalho aparece antes de a página carregar.
 export const GLOBAL_ICONS = [
-  HomeOutline,
   DownOutline,
   UnorderedListOutline,
   LogoutOutline,

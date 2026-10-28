@@ -65,7 +65,7 @@ describe('App', () => {
     expect(brand?.textContent?.trim()).toBe('Potluck');
     expect(brand?.getAttribute('href')).toBe('/');
     expect(brand?.getAttribute('aria-label')).toBe('Potluck, página inicial');
-    expect(brand?.querySelector('nz-icon svg')).not.toBeNull();
+    expect(brand?.querySelector('img')?.getAttribute('src')).toBe('potluck-favicon-64.png');
     expect(link('Privacidade')?.getAttribute('href')).toBe('/privacidade');
   });
 
