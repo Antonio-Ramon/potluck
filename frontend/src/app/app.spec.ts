@@ -69,6 +69,15 @@ describe('App', () => {
     expect(link('Privacidade')?.getAttribute('href')).toBe('/privacidade');
   });
 
+  it('o rodapé traz a assinatura com o nome levando ao GitHub', async () => {
+    await render('/');
+    const github = link('Antonio Ramon');
+    expect(github?.getAttribute('href')).toBe('https://github.com/Antonio-Ramon');
+    expect(github?.getAttribute('target')).toBe('_blank');
+    expect(github?.getAttribute('rel')).toBe('noopener noreferrer');
+    expect(page.querySelector('.signature')?.textContent).toContain(`© ${new Date().getFullYear()}`);
+  });
+
   it('na privacidade, o rodapé leva de volta ao início', async () => {
     await render('/privacidade');
     expect(link('Voltar ao início')?.getAttribute('href')).toBe('/');

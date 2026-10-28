@@ -23,6 +23,7 @@ export class App {
 
   protected readonly host = inject(SessionService).host;
   protected readonly live = inject(LiveStatus).state;
+  protected readonly year = new Date().getFullYear();
 
   // Caminho atual, sem query nem fragmento
   private readonly path = toSignal(
