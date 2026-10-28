@@ -2,5 +2,5 @@
 export const environment = {
   production: false,
   sseBaseUrl: '',
-  contactEmail: '',
+  contactEmail: 'antonio-ramon-dev@outlook.com',
 };

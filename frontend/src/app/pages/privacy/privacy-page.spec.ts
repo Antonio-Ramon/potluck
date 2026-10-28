@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { provideNzIcons } from 'ng-zorro-antd/icon';
+import { environment } from '../../../environments/environment';
 import { GLOBAL_ICONS } from '../../icons';
 import { PrivacyPage } from './privacy-page';
 
@@ -40,7 +41,19 @@ describe('PrivacyPage', () => {
     expect(alert?.textContent).toContain('O antigo para de funcionar na hora.');
   });
 
+  it('com e-mail de contato configurado, mostra o link mailto', async () => {
+    const link = (await render()).querySelector<HTMLAnchorElement>('.contact a');
+    expect(link?.getAttribute('href')).toBe(`mailto:${environment.contactEmail}`);
+    expect(link?.textContent).toBe('antonio-ramon-dev@outlook.com');
+  });
+
   it('sem e-mail de contato configurado, orienta a falar com quem criou a lista', async () => {
-    expect((await render()).textContent).toContain('fale com quem criou a lista');
+    const configured = environment.contactEmail;
+    environment.contactEmail = '';
+    try {
+      expect((await render()).textContent).toContain('fale com quem criou a lista');
+    } finally {
+      environment.contactEmail = configured;
+    }
   });
 });
