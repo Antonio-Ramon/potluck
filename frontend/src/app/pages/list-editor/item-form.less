@@ -88,7 +88,8 @@
 
 .image-row {
   display: flex;
-  align-items: flex-start;
+  flex-direction: column;
+  align-items: center;
   gap: 12px;
 }
 
@@ -97,6 +98,7 @@
   margin: 0;
   overflow: hidden;
   border-radius: @border-radius-base;
+  width: 100%;
 }
 
 .image-preview {
@@ -120,7 +122,11 @@
 }
 
 .image-side {
-  max-width: 220px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  max-width: 280px;
+  text-align: center;
 
   .hint {
     margin: 0;

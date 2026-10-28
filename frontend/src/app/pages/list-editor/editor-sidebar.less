@@ -141,9 +141,10 @@
   }
 }
 
-// Bloco com a largura do card: o nzEllipsis mede a largura do elemento
 .share-url {
-  display: block;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   width: 100%;
   margin: 0;
   text-align: center;
@@ -151,6 +152,10 @@
   font-size: 13px;
   color: @text-color-secondary;
   overflow-wrap: normal;
+
+  ::ng-deep .anticon {
+    font-size: 16px;
+  }
 }
 
 .guest-view {
