@@ -109,6 +109,7 @@ type ItemDrawer = ({ mode: 'add' } | { mode: 'edit'; itemId: string }) & { sessi
     ListHeader,
   ],
   providers: [
+    ImageCropService,
     provideNzIconsPatch([
       ArrowLeftOutline,
       CalendarOutline,

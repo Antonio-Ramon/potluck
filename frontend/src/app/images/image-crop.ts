@@ -128,7 +128,7 @@ export class ImageCropModal {
 }
 
 // Abre o modal de recorte com a proporção da imagem e devolve o recorte, ou null se o Host cancelou
-@Injectable({ providedIn: 'root' })
+@Injectable()
 export class ImageCropService {
   private readonly modal = inject(NzModalService);
 

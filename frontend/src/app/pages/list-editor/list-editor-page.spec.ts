@@ -109,9 +109,12 @@ describe('ListEditorPage', { timeout: 20_000 }, () => {
         provideNzIcons(GLOBAL_ICONS),
         // O jsdom não decodifica imagens: a redução é testada à parte (image-resizer.spec.ts)
         { provide: ImageResizer, useValue: { resize: async () => resized } },
-        // O recorte abre um modal com canvas, que o jsdom não tem: ele é testado à parte (image-crop.spec.ts)
-        { provide: ImageCropService, useValue: { crop } },
       ],
+    });
+    // O recorte abre um modal com canvas, que o jsdom não tem: ele é testado à parte (image-crop.spec.ts)
+    TestBed.overrideComponent(ListEditorPage, {
+      remove: { providers: [ImageCropService] },
+      add: { providers: [{ provide: ImageCropService, useValue: { crop } }] },
     });
     http = TestBed.inject(HttpTestingController);
   }
