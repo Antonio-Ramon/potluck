@@ -66,6 +66,11 @@ describe('AccountMenu', () => {
     expect(page.querySelector('nz-avatar')?.textContent?.trim()).toBe('Z');
   });
 
+  it('mostra a foto da conta Google no avatar, quando houver', async () => {
+    const page = await render({ ...ANA, avatarUrl: 'https://lh3.googleusercontent.com/a/ana' });
+    expect(page.querySelector('nz-avatar img')?.getAttribute('src')).toBe('https://lh3.googleusercontent.com/a/ana');
+  });
+
   it('o menu mostra o e-mail (desabilitado), "Minhas listas", "Sair" e "Excluir minha conta"', async () => {
     const page = await render();
     await openMenu(page);

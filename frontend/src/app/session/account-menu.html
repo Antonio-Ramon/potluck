@@ -8,7 +8,7 @@
   nzPlacement="bottomRight"
   [nzDropdownMenu]="menu"
 >
-  <nz-avatar class="avatar" [nzSize]="32" [nzText]="initial()" />
+  <nz-avatar class="avatar" [nzSize]="32" [nzSrc]="host().avatarUrl ?? undefined" [nzText]="initial()" nzAlt="" />
   <nz-icon nzType="down" class="caret" aria-hidden="true" />
 </button>
 
