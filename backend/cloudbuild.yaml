@@ -11,6 +11,8 @@ steps:
       - .
 images:
   - ${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPOSITORY}/backend:${_TAG}
+options:
+  logging: CLOUD_LOGGING_ONLY
 substitutions:
   _REGION: southamerica-east1
   _REPOSITORY: potluck
