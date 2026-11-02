@@ -89,8 +89,7 @@
           },
           "defaultConfiguration": "development",
           "options": {
-            "proxyConfig": "proxy.conf.json",
-            "allowedHosts": [".ngrok-free.dev"]
+            "proxyConfig": "proxy.conf.json"
           }
         },
         "test": {
