@@ -6,3 +6,6 @@ dist/
 .scratch/
 *.log
 !.env.example
+
+# arquivos de trabalho da taste-skill (screenshots, relatórios)
+.taste-skill/
